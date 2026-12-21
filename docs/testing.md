@@ -8,14 +8,13 @@ start it again. Loading a save again is not enough.
 
 ## Setup
 
-1. `tools/deploy.sh` stages the mod; `tools/deploy.sh .planning/probe/skessel_lns_probe` stages the
-   probe. Both are in `staging_area/` then.
+1. `tools/deploy.sh` stages the mod in `staging_area/`.
 2. Load a save with a mix of lines (the Argentina save is good), save it under a new name, for
    example `lns-test`, and use only that copy.
 3. Turn **Line Roles off** for this save. Two mods that rename lines fight each other.
-4. Turn on **LNS Probe** first (part P), then **Line Name Studio** (parts A to H).
+4. Turn on **Line Name Studio**.
 
-## P. Probe (answers the open questions before the real mod is judged)
+## P. Probe (done 2026-12-21, probe deleted; results in .planning/01-probe-results.md)
 
 Press **LNS probe** in the mod buttons at the top of the screen.
 
