@@ -1,0 +1,197 @@
+--- The blocks a name is built from, their options and the ready patterns.
+-- A pattern is a list of blocks: { b = "<block id>", <option> = <value>, ... }.
+-- Texts are English keys; the window translates them.
+local blocks = {}
+
+blocks.SEPARATORS = { " - ", " | ", " / ", " · ", " > ", " – ", ": ", " ", "-" }
+blocks.MAX_SEPARATOR = 5
+blocks.ROUTE_JOIN = " – "
+
+--- Options: list of { key, label, choices = { { value, label } } } (a switch), or kind = "number"
+-- (min, max) or kind = "text" (max length). The first choice is the default.
+local SHORT = { key = "short", label = "Use short names", choices = { { false, "Off" }, { true, "On" } } }
+
+blocks.LIST = {
+	{ id = "role", name = "Role", help = "The role's code or visible name, as set on the Short names tab.",
+		empty = "Empty when the line has no role.",
+		options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Visible name" } } } } },
+	{ id = "type", name = "Type", help = "What runs on the line: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter.",
+		empty = "Never empty.",
+		options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Name" } } } } },
+	{ id = "number", name = "Number", help = "The line's number within its role and type. Every name needs one, so two lines never share a name.",
+		empty = "Never empty.", required = true,
+		options = {
+			{ key = "style", label = "Write as", choices = { { "digits", "Digits" }, { "letters", "Letters" } } },
+			{ key = "width", label = "Width", kind = "number", min = 1, max = 4, default = 3 },
+		} },
+	{ id = "route", name = "Route", help = "From the first stop to the last. Gets shorter by itself when the name passes the length limit.",
+		empty = "Empty when the line has one stop. Then the text around it is dropped too.",
+		options = {
+			{ key = "source", label = "Write as", choices = { { "towns", "Towns" }, { "stops", "Stops" }, { "codes", "Town codes" }, { "industries", "Industries", freight = true } } },
+			{ key = "span", label = "Between the ends", choices = { { "ends", "First and last only" }, { "all", "Every stop" } } },
+			SHORT,
+			{ key = "once", label = "Same town only once", choices = { { true, "On" }, { false, "Off" } } },
+		} },
+	{ id = "first_stop", name = "First stop", help = "The first stop of the line, or the town it is in.",
+		empty = "Never empty.",
+		options = { { key = "source", label = "Write as", choices = { { "stop", "Stop" }, { "town", "Its town" } } }, SHORT } },
+	{ id = "last_stop", name = "Last stop", help = "The last stop of the line, or the town it is in.",
+		empty = "Empty when the line has one stop.",
+		options = { { key = "source", label = "Write as", choices = { { "stop", "Stop" }, { "town", "Its town" } } }, SHORT } },
+	{ id = "first_town_code", name = "First town code", help = "The code of the town at the first stop, from the Towns list.",
+		empty = "Empty when the first stop is in no town.", options = {} },
+	{ id = "last_town_code", name = "Last town code", help = "The code of the town at the last stop, from the Towns list.",
+		empty = "Empty when the line has one stop or the last stop is in no town.", options = {} },
+	{ id = "first_industry", name = "First industry", help = "The industry or warehouse the first stop serves. Freight lines only.",
+		empty = "Empty when the first stop serves no industry.", freight = true, options = { SHORT } },
+	{ id = "last_industry", name = "Last industry", help = "The industry or warehouse the last stop serves. Freight lines only.",
+		empty = "Empty when the last stop serves no industry.", freight = true, options = { SHORT } },
+	{ id = "cargo", name = "Cargo", help = "The goods the line loads, in the order of the stops.",
+		empty = "Empty when the line loads nothing yet.", freight = true,
+		options = { { key = "max", label = "Up to", kind = "number", min = 1, max = 6, default = 3 }, SHORT } },
+	{ id = "text", name = "Text", help = "Your own words, such as to or via.",
+		empty = "Never empty.",
+		options = { { key = "text", label = "Text", kind = "text", maxLength = 20, default = "to" } } },
+	{ id = "sep", name = "Separator", help = "Goes between two blocks. Pick a common one or type your own, up to 5 characters, spaces count.",
+		empty = "Dropped with an empty neighbor, so no \"| |\" gaps.", separator = true,
+		options = { { key = "text", label = "Separator", kind = "text", maxLength = 5, default = " | " } } },
+}
+
+--- Blocks for vehicle names (Vehicle names tab).
+blocks.VEHICLE_LIST = {
+	{ id = "line_name", name = "Line name", help = "The whole name of the vehicle's line.", empty = "Never empty.", options = {} },
+	{ id = "role", name = "Role", help = "The role's code or visible name.", empty = "Empty when the line has no role.",
+		options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Visible name" } } } } },
+	{ id = "type", name = "Type", help = "What the vehicle is: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter.",
+		empty = "Never empty.", options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Name" } } } } },
+	{ id = "line_number", name = "Line number", help = "The number of the vehicle's line.", empty = "Never empty.",
+		options = { { key = "style", label = "Write as", choices = { { "digits", "Digits" }, { "letters", "Letters" } } },
+			{ key = "width", label = "Width", kind = "number", min = 1, max = 4, default = 3 } } },
+	{ id = "vehicle_number", name = "Vehicle number", help = "The vehicle's place on its line: 1 for the first vehicle, 2 for the next.",
+		empty = "Never empty.", required = true,
+		options = { { key = "width", label = "Width", kind = "number", min = 1, max = 4, default = 2 } } },
+	{ id = "text", name = "Text", help = "Your own words.", empty = "Never empty.",
+		options = { { key = "text", label = "Text", kind = "text", maxLength = 20, default = "#" } } },
+	{ id = "sep", name = "Separator", help = "Goes between two blocks. Pick a common one or type your own, up to 5 characters, spaces count.",
+		empty = "Dropped with an empty neighbor.", separator = true,
+		options = { { key = "text", label = "Separator", kind = "text", maxLength = 5, default = "/" } } },
+}
+
+local function index(list)
+	local by = {}
+	for i, b in ipairs(list) do b.order = i; by[b.id] = b end
+	return by
+end
+blocks.BY_ID = index(blocks.LIST)
+blocks.VEHICLE_BY_ID = index(blocks.VEHICLE_LIST)
+
+function blocks.catalog(mode)
+	if mode == "vehicle" then return blocks.VEHICLE_LIST, blocks.VEHICLE_BY_ID end
+	return blocks.LIST, blocks.BY_ID
+end
+
+--- The blocks that fit a kind: passenger roles don't get the freight-only ones.
+function blocks.palette(kind, mode)
+	local list = blocks.catalog(mode)
+	local out = {}
+	for _i, b in ipairs(list) do
+		if not (b.freight and kind == "pax") then out[#out + 1] = b end
+	end
+	return out
+end
+
+--- The choices of an option that fit a kind (Route's Industries only on freight).
+function blocks.choices(option, kind)
+	local out = {}
+	for _i, c in ipairs(option.choices or {}) do
+		if not (c.freight and kind == "pax") then out[#out + 1] = c end
+	end
+	return out
+end
+
+--- The value of an option on a block, or its default.
+function blocks.option(block, key, mode)
+	local _list, by = blocks.catalog(mode)
+	local def = by[block.b]
+	if block[key] ~= nil then return block[key] end
+	for _i, o in ipairs(def and def.options or {}) do
+		if o.key == key then
+			if o.choices then return o.choices[1][1] end
+			return o.default
+		end
+	end
+	return nil
+end
+
+--- A new block of an id, with its default options.
+function blocks.new(id, mode)
+	local _list, by = blocks.catalog(mode)
+	local def = by[id]
+	local b = { b = id }
+	for _i, o in ipairs(def and def.options or {}) do
+		if o.choices then b[o.key] = o.choices[1][1] else b[o.key] = o.default end
+	end
+	return b
+end
+
+local function sep(t) return { b = "sep", text = t } end
+
+--- The ready patterns: what the studio opens with on the first launch.
+function blocks.defaultPattern(kind, mode)
+	if mode == "vehicle" then
+		return { { b = "role", as = "code" }, sep("-"), { b = "type", as = "code" }, sep("-"),
+			{ b = "line_number", style = "digits", width = 3 }, sep("/"), { b = "vehicle_number", width = 2 } }
+	end
+	local p = {
+		{ b = "role", as = "code" }, sep("-"), { b = "type", as = "code" }, sep("-"), { b = "number", style = "digits", width = 3 },
+		sep(" | "), { b = "route", source = "towns", span = "ends", short = false, once = true },
+	}
+	if kind == "freight" then
+		p[#p + 1] = sep(" | ")
+		p[#p + 1] = { b = "cargo", max = 3, short = false }
+	end
+	return p
+end
+
+--- A copy of a pattern (patterns are lists of flat tables).
+function blocks.copy(pattern)
+	local out = {}
+	for i, b in ipairs(pattern or {}) do
+		local c = {}
+		for k, v in pairs(b) do c[k] = v end
+		out[i] = c
+	end
+	return out
+end
+
+--- The pattern with blocks that don't fit the kind or mode left out, and a Number block added at
+-- the end when it has none (two lines must never share a name).
+function blocks.clean(pattern, kind, mode)
+	local _list, by = blocks.catalog(mode)
+	local out = {}
+	local required = mode == "vehicle" and "vehicle_number" or "number"
+	local hasRequired = false
+	for _i, b in ipairs(pattern or {}) do
+		local def = type(b) == "table" and by[b.b] or nil
+		if def and not (def.freight and kind == "pax") then
+			local c = {}
+			for k, v in pairs(b) do c[k] = v end
+			if def.separator then
+				c.text = tostring(c.text or "")
+				local chars = {}
+				for ch in c.text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do chars[#chars + 1] = ch end
+				if #chars > blocks.MAX_SEPARATOR then c.text = table.concat(chars, "", 1, blocks.MAX_SEPARATOR) end
+			end
+			if c.b == "route" and c.source == "industries" and kind == "pax" then c.source = "towns" end
+			if c.b == required then hasRequired = true end
+			out[#out + 1] = c
+		end
+	end
+	if not hasRequired then
+		if #out > 0 then out[#out + 1] = { b = "sep", text = mode == "vehicle" and "/" or "-" } end
+		out[#out + 1] = blocks.new(required, mode)
+	end
+	return out
+end
+
+return blocks

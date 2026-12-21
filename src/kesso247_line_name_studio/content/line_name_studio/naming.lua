@@ -1,0 +1,207 @@
+--- Names and colors lines (and their vehicles): ties the game facts, the save records, the settings
+-- and the engine together.
+local MOD = "kesso247_line_name_studio"
+local log = require(MOD .. "::/line_name_studio/log.lua")
+local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
+local roles = require(MOD .. "::/line_name_studio/roles.lua")
+local guess = require(MOD .. "::/line_name_studio/guess.lua")
+local engine = require(MOD .. "::/line_name_studio/engine.lua")
+local settings = require(MOD .. "::/line_name_studio/settings.lua")
+local store = require(MOD .. "::/line_name_studio/store.lua")
+local facts = require(MOD .. "::/line_name_studio/facts.lua")
+
+local naming = {}
+
+-- colors for cargo (by the cargo's place in the game's list) when the player set none
+naming.CARGO_PALETTE = { "c4423a", "e7c13a", "3f9a5c", "3a78c4", "8a5a3c", "7a34b8", "1aa3a8", "8fbc2e", "d9772b",
+	"b8336a", "5a6b7c", "2a2f8f", "c9a227", "4f8f6f", "9c4f3a", "6c8fd1" }
+
+--- The role view (code, name, help, color) of a role in the game's language.
+function naming.role(key, s, lang)
+	s = s or store.settings()
+	lang = lang or i18n.lang()
+	return roles.view(key, lang, s.roles[lang], i18n.tr)
+end
+
+function naming.short(s)
+	return { towns = s.towns, words = s.words, cargo = s.cargo }
+end
+
+--- The role a line has: its record's, else the code its name starts with, else the guess.
+function naming.roleOf(entity, f, rec, s)
+	if rec and rec.role and roles.BY_KEY[rec.role] then return rec.role, "set" end
+	local fromName = roles.fromName(facts.name(entity), s.roles, f and f.kind)
+	if fromName then return fromName, "name" end
+	if f then return guess.role(f), "guess" end
+	return nil
+end
+
+function naming.cargoColor(s, cargo)
+	if cargo == nil then return nil end
+	local own = s.colors.cargos[cargo.key]
+	if own then return own end
+	return naming.CARGO_PALETTE[((cargo.id or 0) % #naming.CARGO_PALETTE) + 1]
+end
+
+--- The hex color a line should have, or nil to leave it as it is ("game").
+function naming.lineColor(f, roleKey, s, lang)
+	local by = s.colors.line
+	if by == "role" and roleKey then return naming.role(roleKey, s, lang).color end
+	if by == "type" and f then return settings.typeColor(s, f.typeCode) end
+	if by == "cargo" and f and f.cargos[1] then return naming.cargoColor(s, f.cargos[1]) end
+	-- passenger lines (no cargo) keep their role color when lines follow cargo
+	if by == "cargo" and roleKey then return naming.role(roleKey, s, lang).color end
+	return nil
+end
+
+--- The name a line gets with settings s. Returns name, info (engine.render), role, number.
+function naming.nameFor(entity, f, s, lang, opts)
+	opts = opts or {}
+	local rec = store.line(entity)
+	local roleKey = opts.role or naming.roleOf(entity, f, rec, s)
+	local view = roleKey and naming.role(roleKey, s, lang) or nil
+	local number = store.numberFor(entity, roleKey, f.typeCode)
+	local pattern = settings.patternFor(s, roleKey, f.kind)
+	local name, info = engine.render(pattern, f, {
+		roleCode = view and view.code, roleName = view and view.name, number = number,
+		short = naming.short(s), limit = s.limit,
+	})
+	return name, info, roleKey, number
+end
+
+-- cache of facts while the window is open (reading hundreds of lines on every redraw is too slow)
+local cache = {}
+function naming.clearCache() cache = {} end
+function naming.factsOf(entity)
+	if cache[entity] == nil then cache[entity] = facts.line(entity) or false end
+	return cache[entity] or nil
+end
+
+--- Is the player's own name on this line? (They renamed it after the mod did.)
+local function renamedByHand(rec, current)
+	if rec == nil or rec.name == nil or current == nil then return false end
+	return current ~= rec.name and current ~= rec.prev
+end
+
+--- Names and colors one line now. opts.role sets its role first; opts.force renames even when its
+-- stops and cargo didn't change. Returns "renamed", "same", "locked" or nil (unreadable).
+function naming.update(entity, opts)
+	opts = opts or {}
+	local s = store.settings()
+	local lang = i18n.lang()
+	local f = opts.facts or facts.line(entity)
+	if f == nil then return nil end
+	cache[entity] = f
+	local rec = store.line(entity) or {}
+	local current = facts.name(entity)
+	if renamedByHand(rec, current) and not rec.nameLock then
+		rec.nameLock = true
+		log.info("line " .. tostring(entity) .. " was renamed by hand: name locked")
+	end
+	local name, _info, roleKey, number = naming.nameFor(entity, f, s, lang, { role = opts.role })
+	rec.role, rec.t, rec.n = roleKey, f.typeCode, number
+	rec.sig = facts.signature(f)
+	local result = "same"
+	if rec.nameLock and not opts.unlock then
+		result = "locked"
+	elseif name ~= current and name ~= "" then
+		facts.setName(entity, name)
+		rec.prev, rec.name = current, name
+		result = "renamed"
+	else
+		rec.name = current
+	end
+	if not rec.colorLock then
+		local hex = naming.lineColor(f, roleKey, s, lang)
+		local r, g, b = roles.rgb(hex)
+		if r then
+			local cr, cg, cb = facts.color(entity)
+			local function near(x, y) return x and math.abs(x - y) < 0.004 end
+			if not (near(cr, r) and near(cg, g) and near(cb, b)) then facts.setColor(entity, r, g, b) end
+		end
+	end
+	store.setLine(entity, rec)
+	if s.vehicle.on or s.colors.vehicle ~= "game" then
+		naming.updateVehicles(entity, f, rec, s, lang, rec.nameLock and current or name)
+	end
+	return result
+end
+
+--- Names and colors the vehicles of a line.
+function naming.updateVehicles(entity, f, rec, s, lang, lineName)
+	local view = rec.role and naming.role(rec.role, s, lang) or nil
+	local pattern = settings.patternFor(s, rec.role, f.kind, "vehicle")
+	for i, v in ipairs(facts.vehicles(entity)) do
+		if s.vehicle.on then
+			local name = engine.render(pattern, f, {
+				roleCode = view and view.code, roleName = view and view.name, number = rec.n,
+				lineName = lineName, vehicleNumber = i, short = naming.short(s), limit = s.limit,
+			})
+			if name ~= "" and name ~= facts.name(v) then facts.setName(v, name) end
+		end
+		if s.colors.vehicle == "line" then
+			local x = facts.color(v)
+			if x and x >= 0 then facts.setColor(v, nil) end
+		elseif s.colors.vehicle == "cargo" and f.cargos[1] then
+			local r, g, b = roles.rgb(naming.cargoColor(s, f.cargos[1]))
+			if r then facts.setColor(v, r, g, b) end
+		end
+	end
+end
+
+--- Sets a line's role (line window). Renames it unless its name is locked.
+function naming.setRole(entity, roleKey)
+	local rec = store.line(entity) or {}
+	rec.role = roleKey
+	store.setLine(entity, rec)
+	local result = naming.update(entity, { role = roleKey })
+	store.flush()
+	return result
+end
+
+--- Locks or unlocks a line's name or color. Unlocking the name renames the line right away.
+function naming.setLock(entity, which, locked)
+	local rec = store.line(entity) or {}
+	if which == "name" then rec.nameLock = locked or nil else rec.colorLock = locked or nil end
+	if which == "name" and not locked then rec.name, rec.prev = nil, nil end
+	store.setLine(entity, rec)
+	naming.update(entity, { force = true })
+	store.flush()
+end
+
+--- Up to max of the player's lines that use a pattern: those of a role, or (roleKey nil) those of a
+-- kind that use the kind's default. For the studio's preview.
+function naming.sample(s, kind, roleKey, max)
+	local out = {}
+	for _i, e in ipairs(facts.lines()) do
+		local f = naming.factsOf(e)
+		if f and f.kind == kind then
+			local r = naming.roleOf(e, f, store.line(e), s)
+			local fits
+			if roleKey then fits = r == roleKey else fits = r == nil or s.patterns.roles[r] == nil end
+			if fits then out[#out + 1] = { entity = e, facts = f, role = r } end
+			if #out >= max then break end
+		end
+	end
+	return out
+end
+
+--- How many lines a Save with settings s would rename (lines with a locked name don't count).
+function naming.countChanges(s, lang, limit)
+	local n, seen = 0, 0
+	for _i, e in ipairs(facts.lines()) do
+		seen = seen + 1
+		if limit and seen > limit then return n, true end
+		local rec = store.line(e)
+		if not (rec and rec.nameLock) then
+			local f = naming.factsOf(e)
+			if f then
+				local name = naming.nameFor(e, f, s, lang)
+				if name ~= facts.name(e) then n = n + 1 end
+			end
+		end
+	end
+	return n, false
+end
+
+return naming

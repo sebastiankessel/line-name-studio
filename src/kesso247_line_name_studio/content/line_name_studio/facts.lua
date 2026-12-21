@@ -1,0 +1,285 @@
+--- Reads what the naming engine needs from the game: the player's lines, their stops, towns,
+-- industries and cargo. Every game call is wrapped in pcall: a line the mod can't read is skipped.
+-- API: https://wiki.transportfever3.com/script-doc/ (lineSystem, stationSystem, catchmentAreaSystem).
+local MOD = "kesso247_line_name_studio"
+local log = require(MOD .. "::/line_name_studio/log.lua")
+local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
+local settings = require(MOD .. "::/line_name_studio/settings.lua")
+
+local facts = {}
+
+local function try(fn, ...)
+	local ok, a, b = pcall(fn, ...)
+	if ok then return a, b end
+	return nil
+end
+
+local function ct() return api.type.ComponentType end
+
+function facts.name(entity)
+	local n = try(api.engine.util.getEntityName, entity)
+	if type(n) == "string" then return n end
+	return nil
+end
+
+--- The player's line entities, oldest first.
+function facts.lines()
+	local list = try(function() return api.engine.system.lineSystem.getLinesForPlayer(api.engine.util.getPlayer()) end) or {}
+	local out = {}
+	for i = 1, #list do out[#out + 1] = list[i] end
+	table.sort(out)
+	return out
+end
+
+function facts.isLine(entity)
+	return entity ~= nil and try(api.engine.getComponent, entity, ct().LINE) ~= nil
+end
+
+-- cargo types ------------------------------------------------------------------------------------
+
+local cargoTypes = nil
+--- { [id] = { id, key, name, passenger } } for every cargo type of the game (ids from 0).
+function facts.cargoTypes()
+	if cargoTypes then return cargoTypes end
+	cargoTypes = {}
+	for id = 0, 63 do
+		local c = try(api.res.cargoTypeRep.get, id)
+		if c and c.name and c.name ~= "" then
+			local passenger = false
+			for _k, cls in pairs(c.cargoClasses or {}) do if cls == "PASSENGERS" then passenger = true end end
+			local path = try(api.res.cargoTypeRep.getName, id)
+			local key = type(path) == "string" and path:match("cargos/([^/]+)/") or tostring(id)
+			if id == 0 and not passenger and key:lower():find("passenger") then passenger = true end
+			cargoTypes[id] = { id = id, key = key, name = i18n.tr(c.name), passenger = passenger, icon = c.icon }
+		end
+	end
+	return cargoTypes
+end
+
+--- The freight cargo types, sorted by name.
+function facts.freightCargos()
+	local out = {}
+	for _id, c in pairs(facts.cargoTypes()) do if not c.passenger then out[#out + 1] = c end end
+	table.sort(out, function(a, b) return a.name < b.name end)
+	return out
+end
+
+-- one stop ---------------------------------------------------------------------------------------
+
+local function stationOf(stop)
+	local group = try(api.engine.getComponent, stop.stationGroup, ct().STATION_GROUP)
+	if group == nil or group.stations == nil then return nil end
+	return group.stations[(stop.station or 0) + 1] or group.stations[1]
+end
+
+--- The cargo type ids a stop loads (stopConfig.load is indexed from 1 = cargo id 0).
+local function loads(stop)
+	local out = {}
+	local load = stop.stopConfig and stop.stopConfig.load
+	if load == nil then return out end
+	for k = 1, 64 do
+		local ok, v = pcall(function() return load[k] end)
+		if ok and v == true then out[#out + 1] = k - 1 end
+	end
+	return out
+end
+
+-- words in stop names that mark a station, airport or port (for the Shuttle guess)
+local HUB_WORDS = { "station", "airport", "port", "harbour", "harbor", "terminal", "estacion", "aeropuerto", "puerto",
+	"bahnhof", "flughafen", "hafen", "gare", "aeroport", "stazione", "aeroporto", "porto" }
+
+local function looksLikeHub(name)
+	local key = (name or ""):lower()
+	key = key:gsub("ó", "o"):gsub("é", "e")
+	for _i, w in ipairs(HUB_WORDS) do if key:find(w, 1, true) then return true end end
+	return false
+end
+
+local TYPE_MODES = {
+	{ "TRAM", "TM" }, { "ELECTRIC_TRAM", "TM" }, { "TRAIN", "R" }, { "ELECTRIC_TRAIN", "R" },
+	{ "BUS", "B" }, { "TRUCK", "T" }, { "SHIP", "S" }, { "SMALL_SHIP", "S" },
+	{ "HELICOPTER", "H" }, { "AIRCRAFT", "A" }, { "SMALL_AIRCRAFT", "A" },
+}
+
+local function typeCodeOf(entity, kind)
+	local modes = try(api.engine.util.line.getLineTransportModesUnion, entity)
+	local enum = api.type.enum and api.type.enum.TransportMode
+	if modes and enum then
+		for _i, m in ipairs(TYPE_MODES) do
+			local value = enum[m[1]]
+			if value ~= nil and modes[value] then return m[2] end
+		end
+	end
+	return kind == "freight" and "T" or "B"
+end
+
+-- a run caches what many lines share (station to town map, hub groups) -----------------------------
+
+local run = nil
+
+--- Starts a batch: reads the station-to-town map once. Call facts.finish() after.
+function facts.begin()
+	run = { s2t = try(api.engine.system.stationSystem.getStation2TownMap) or {}, industries = {} }
+end
+
+function facts.finish() run = nil end
+
+local function town(station)
+	local map = run and run.s2t or try(api.engine.system.stationSystem.getStation2TownMap) or {}
+	local t = station and map[station]
+	if t == nil then return nil end
+	return t
+end
+
+--- The industry (or warehouse) a station serves: name, isWarehouse.
+local function industryAt(station)
+	if station == nil then return nil end
+	if run and run.industries[station] ~= nil then
+		local c = run.industries[station]
+		if c == false then return nil end
+		return c.name, c.warehouse
+	end
+	local found = nil
+	local list = try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, true) or {}
+	for i = 1, #list do
+		local e = list[i]
+		if try(api.engine.getComponent, e, ct().WAREHOUSE) then
+			found = { name = facts.name(e), warehouse = true }
+			break
+		end
+		if found == nil and try(api.engine.getComponent, e, ct().INDUSTRY) then
+			found = { name = facts.name(e), warehouse = false }
+		end
+	end
+	if run then run.industries[station] = found or false end
+	if found == nil then return nil end
+	return found.name, found.warehouse
+end
+
+--- The facts of one line (engine.lua describes them), or nil when it can't be read.
+function facts.line(entity)
+	local line = try(api.engine.getComponent, entity, ct().LINE)
+	if line == nil or line.stops == nil then return nil end
+	local types = facts.cargoTypes()
+	local stops, cargos, seenCargo = {}, {}, {}
+	local freightLoads, paxLoads = false, false
+	local cargoStation = nil
+	local raw = {}
+	for i = 1, #line.stops do
+		local stop = line.stops[i]
+		local station = stationOf(stop)
+		raw[i] = { stop = stop, station = station }
+		for _j, id in ipairs(loads(stop)) do
+			local c = types[id]
+			if c and c.passenger then paxLoads = true
+			elseif c then
+				freightLoads = true
+				if not seenCargo[id] then
+					seenCargo[id] = true
+					cargos[#cargos + 1] = { key = c.key, name = c.name, id = id }
+				end
+			end
+		end
+		if i == 1 and station then
+			cargoStation = try(api.engine.util.station.isStationOfType, station, true)
+		end
+	end
+	local kind = "pax"
+	if freightLoads or (not paxLoads and cargoStation == true) then kind = "freight" end
+	for i, r in ipairs(raw) do
+		local t = town(r.station)
+		local s = {
+			name = facts.name(r.stop.stationGroup) or "?",
+			group = r.stop.stationGroup,
+			town = t and facts.name(t) or nil,
+			townKey = t and tostring(t) or nil,
+		}
+		local industry, warehouse = industryAt(r.station)
+		s.industry, s.warehouse = industry, warehouse
+		s.hub = looksLikeHub(s.name)
+		stops[i] = s
+	end
+	local typeCode = typeCodeOf(entity, kind)
+	local typeDef = settings.TYPE_BY_CODE[typeCode]
+	return {
+		entity = entity,
+		kind = kind,
+		typeCode = typeCode,
+		typeName = typeDef and i18n.tr(typeDef.name) or typeCode,
+		stops = stops,
+		cargos = cargos,
+	}
+end
+
+--- A short fingerprint of what a name depends on: stops and cargo. A change means "rename".
+function facts.signature(f)
+	if f == nil then return "" end
+	local parts = { f.kind, f.typeCode }
+	for _i, s in ipairs(f.stops) do parts[#parts + 1] = tostring(s.group) end
+	parts[#parts + 1] = "|"
+	for _i, c in ipairs(f.cargos) do parts[#parts + 1] = c.key end
+	return table.concat(parts, ",")
+end
+
+--- "Tram · 4 stops, 1 town" for the preview.
+function facts.describe(f)
+	if f == nil then return "" end
+	local towns, seen = 0, {}
+	for _i, s in ipairs(f.stops) do
+		if s.townKey and not seen[s.townKey] then seen[s.townKey] = true; towns = towns + 1 end
+	end
+	local stops = #f.stops == 1 and i18n.tr("1 stop") or i18n.tr("{n} stops", { n = #f.stops })
+	local townText = towns == 1 and i18n.tr("1 town") or i18n.tr("{n} towns", { n = towns })
+	return (f.typeName or "") .. " · " .. stops .. ", " .. townText
+end
+
+-- vehicles ---------------------------------------------------------------------------------------
+
+function facts.vehicles(lineEntity)
+	local list = try(api.engine.system.transportVehicleSystem.getLineVehicles, lineEntity) or {}
+	local out = {}
+	for i = 1, #list do out[#out + 1] = list[i] end
+	return out
+end
+
+-- towns ------------------------------------------------------------------------------------------
+
+--- Every town of the map: { { key, name, entity } }, sorted by name.
+function facts.towns()
+	local out = {}
+	local ok, err = pcall(function()
+		api.engine.forEachEntityWithComponent(function(e)
+			out[#out + 1] = { key = tostring(e), entity = e, name = facts.name(e) or "?" }
+		end, ct().TOWN)
+	end)
+	if not ok then log.once("could not list towns: " .. tostring(err)) end
+	table.sort(out, function(a, b) return a.name < b.name end)
+	return out
+end
+
+-- commands ---------------------------------------------------------------------------------------
+
+function facts.setName(entity, name)
+	local ok, err = pcall(function() api.cmd.sendCommand(api.cmd.makeEntitySetNameCmd(entity, name)) end)
+	if not ok then log.once("rename failed: " .. tostring(err)) end
+	return ok
+end
+
+--- Sets an entity's color from a hex value; nil resets it (the vehicle follows its line again).
+function facts.setColor(entity, r, g, b)
+	local ok, err = pcall(function()
+		local c = r and api.type.Vec3f.new(r, g, b) or api.type.Vec3f.new(-1, -1, -1)
+		api.cmd.sendCommand(api.cmd.makeEntitySetColorCmd(entity, c))
+	end)
+	if not ok then log.once("color change failed: " .. tostring(err)) end
+	return ok
+end
+
+--- The current color of an entity as r, g, b (nil when it has none).
+function facts.color(entity)
+	local c = try(api.engine.getComponent, entity, ct().COLOR)
+	if c and c.color then return c.color.x, c.color.y, c.color.z end
+	return nil
+end
+
+return facts

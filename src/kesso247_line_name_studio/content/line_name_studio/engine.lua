@@ -1,0 +1,301 @@
+--- The naming engine: plain Lua, no game calls. It turns a pattern and the facts of a line into a name.
+--
+-- facts = {
+--   kind = "pax" | "freight", typeCode = "TM", typeName = "Tram",
+--   stops = { { name = "Neuquén Oil Field", town = "Neuquén", townKey = "123", industry = "Neuquén Oil Field" }, ... },
+--   cargos = { { key = "fuel", name = "Fuel" }, ... },
+-- }
+-- ctx = {
+--   roleCode = "XF", roleName = "Transfer", number = 2,
+--   short = { towns = { [townKey] = { short =, code = } }, words = { { from =, to = } }, cargo = { [key] = short } },
+--   limit = 60,
+--   -- vehicle names only: lineName, vehicleNumber
+-- }
+local MOD = "kesso247_line_name_studio"
+local text = require(MOD .. "::/line_name_studio/text.lua")
+local blocks = require(MOD .. "::/line_name_studio/blocks.lua")
+
+local engine = {}
+
+engine.DEFAULT_LIMIT = 60
+
+-- numbers ----------------------------------------------------------------------------------------
+
+--- 2 -> "002" (digits, width 3); 1 -> "AAA", 2 -> "AAB" (letters, width 3); 1 -> "A" (letters, width 1).
+function engine.formatNumber(n, style, width)
+	n = math.max(1, math.floor(tonumber(n) or 1))
+	width = math.max(1, math.min(4, math.floor(tonumber(width) or 1)))
+	if style == "letters" then
+		local v, out = n - 1, ""
+		repeat
+			out = string.char(65 + v % 26) .. out
+			v = math.floor(v / 26)
+		until v == 0
+		while #out < width do out = "A" .. out end
+		return out
+	end
+	local s = tostring(n)
+	while #s < width do s = "0" .. s end
+	return s
+end
+
+-- short names ------------------------------------------------------------------------------------
+
+--- A name with the Words list applied: each whole word that matches a "from" (ignoring case and
+-- accents) becomes its "to". Words of several parts ("Buenos Aires") match as a whole.
+function engine.applyWords(name, words)
+	if name == nil or words == nil or #words == 0 then return name end
+	local parts = text.words(name)
+	local out, i = {}, 1
+	while i <= #parts do
+		local matched = false
+		for _j, w in ipairs(words) do
+			local from = text.words(w.from)
+			if #from > 0 and i + #from - 1 <= #parts then
+				local same = true
+				for k = 1, #from do
+					local word = parts[i + k - 1]:gsub("[,;:]$", "")
+					if text.key(word) ~= text.key(from[k]) then same = false; break end
+				end
+				if same then
+					local trailing = parts[i + #from - 1]:match("([,;:])$") or ""
+					if w.to and w.to ~= "" then out[#out + 1] = w.to .. trailing end
+					i = i + #from
+					matched = true
+					break
+				end
+			end
+		end
+		if not matched then
+			out[#out + 1] = parts[i]
+			i = i + 1
+		end
+	end
+	return table.concat(out, " ")
+end
+
+--- A code made from a town name: the first letters of its words (Río Negro -> RN, Tierra del Fuego
+-- -> TDF), or the first three letters of a one-word name (Córdoba -> COR).
+function engine.autoCode(name)
+	local words = {}
+	for _i, w in ipairs(text.words(text.fold(name or ""))) do
+		local letters = {}
+		for _j, ch in ipairs(text.chars(w)) do if text.isLetter(ch) then letters[#letters + 1] = ch end end
+		if #letters > 0 then words[#words + 1] = letters end
+	end
+	if #words == 0 then return nil end
+	if #words == 1 then return text.upper(table.concat(words[1], "", 1, math.min(3, #words[1]))) end
+	local out = ""
+	for i = 1, math.min(4, #words) do out = out .. words[i][1] end
+	return text.upper(out)
+end
+
+local function townEntry(short, key)
+	return short and short.towns and key and short.towns[tostring(key)] or nil
+end
+
+--- The short name of a town: the player's own, else the town's name with the Words list applied.
+function engine.townShort(name, key, short)
+	local e = townEntry(short, key)
+	if e and e.short and e.short ~= "" then return e.short end
+	return engine.applyWords(name, short and short.words)
+end
+
+function engine.townCode(name, key, short)
+	local e = townEntry(short, key)
+	if e and e.code and e.code ~= "" then return e.code end
+	return engine.autoCode(name)
+end
+
+local function nameOf(value, useShort, short)
+	if value == nil or value == "" then return nil end
+	if useShort then return engine.applyWords(value, short and short.words) end
+	return value
+end
+
+-- blocks -----------------------------------------------------------------------------------------
+
+local function stopTown(stop, useShort, short)
+	if stop == nil or stop.town == nil or stop.town == "" then return nil end
+	if useShort then return engine.townShort(stop.town, stop.townKey, short) end
+	return stop.town
+end
+
+local function dedupe(items)
+	local out, seen = {}, {}
+	for _i, v in ipairs(items) do
+		if not seen[v] then seen[v] = true; out[#out + 1] = v end
+	end
+	return out
+end
+
+--- The route items, before they are joined.
+local function routeItems(b, facts, short, over)
+	local stops = facts.stops or {}
+	if #stops < 2 then return nil end
+	local source = over.source or b.source or "towns"
+	if source == "industries" and facts.kind ~= "freight" then source = "towns" end
+	local span = over.span or b.span or "ends"
+	local useShort = over.short or b.short
+	local once = b.once
+	if once == nil then once = true end
+	local picked = {}
+	if span == "all" then
+		for i = 1, #stops do picked[#picked + 1] = stops[i] end
+	else
+		picked = { stops[1], stops[#stops] }
+	end
+	local items = {}
+	for _i, s in ipairs(picked) do
+		local v
+		if source == "stops" then v = nameOf(s.name, useShort, short)
+		elseif source == "codes" then v = s.town and engine.townCode(s.town, s.townKey, short) or nil
+		elseif source == "industries" then v = nameOf(s.industry or s.name, useShort, short)
+		else v = stopTown(s, useShort, short) or nameOf(s.name, useShort, short) end
+		if v and v ~= "" then items[#items + 1] = v end
+	end
+	if once then items = dedupe(items) end
+	if #items == 0 then return nil end
+	return items
+end
+
+--- The text of one block, or nil when it is empty. over = shortening overrides for the route.
+local function value(b, facts, ctx, over)
+	local id = b.b
+	local short = ctx.short
+	local stops = facts.stops or {}
+	if id == "role" then
+		if b.as == "name" then return ctx.roleName end
+		return ctx.roleCode
+	elseif id == "type" then
+		if b.as == "name" then return facts.typeName or facts.typeCode end
+		return facts.typeCode
+	elseif id == "number" or id == "line_number" then
+		return engine.formatNumber(ctx.number or 1, b.style, b.width or 3)
+	elseif id == "vehicle_number" then
+		return engine.formatNumber(ctx.vehicleNumber or 1, "digits", b.width or 2)
+	elseif id == "line_name" then
+		return ctx.lineName
+	elseif id == "route" then
+		local items = routeItems(b, facts, short, over.route or {})
+		if items == nil then return nil end
+		local s = table.concat(items, blocks.ROUTE_JOIN)
+		if over.routeMax and text.len(s) > over.routeMax then s = text.cut(s, over.routeMax) end
+		return s
+	elseif id == "first_stop" or id == "last_stop" then
+		if #stops == 0 or (id == "last_stop" and #stops < 2) then return nil end
+		local s = id == "first_stop" and stops[1] or stops[#stops]
+		local useShort = b.short or over.short
+		if b.source == "town" then return stopTown(s, useShort, short) or nameOf(s.name, useShort, short) end
+		return nameOf(s.name, useShort, short)
+	elseif id == "first_town_code" or id == "last_town_code" then
+		if #stops == 0 or (id == "last_town_code" and #stops < 2) then return nil end
+		local s = id == "first_town_code" and stops[1] or stops[#stops]
+		if s.town == nil or s.town == "" then return nil end
+		return engine.townCode(s.town, s.townKey, short)
+	elseif id == "first_industry" or id == "last_industry" then
+		if facts.kind ~= "freight" or #stops == 0 or (id == "last_industry" and #stops < 2) then return nil end
+		local s = id == "first_industry" and stops[1] or stops[#stops]
+		return nameOf(s.industry, b.short or over.short, short)
+	elseif id == "cargo" then
+		if facts.kind ~= "freight" then return nil end
+		local names = {}
+		local max = math.max(1, math.floor(tonumber(b.max) or 3))
+		for _i, c in ipairs(facts.cargos or {}) do
+			if #names >= max then break end
+			local n = c.name
+			if (b.short or over.short) and short and short.cargo and c.key and short.cargo[c.key] and short.cargo[c.key] ~= "" then
+				n = short.cargo[c.key]
+			end
+			if n and n ~= "" then names[#names + 1] = n end
+		end
+		if #names == 0 then return nil end
+		return table.concat(names, ", ")
+	elseif id == "text" then
+		local t = b.text
+		if t == nil or t == "" then return nil end
+		return t
+	end
+	return nil
+end
+
+--- Joins the block values. A separator stays only between two blocks that have a value; when an
+-- empty block sat between two values, only the first separator before it is kept.
+local function join(pattern, values)
+	local out = {}
+	local pendingSeps, sawEmpty, haveValue = {}, false, false
+	for i, b in ipairs(pattern) do
+		if b.b == "sep" then
+			pendingSeps[#pendingSeps + 1] = b.text or ""
+		else
+			local v = values[i]
+			if v == nil or v == "" then
+				sawEmpty = true
+			else
+				if haveValue then
+					if sawEmpty then
+						if pendingSeps[1] then out[#out + 1] = pendingSeps[1] end
+					else
+						out[#out + 1] = table.concat(pendingSeps)
+					end
+				end
+				out[#out + 1] = v
+				haveValue = true
+				pendingSeps, sawEmpty = {}, false
+			end
+		end
+	end
+	return text.trim(table.concat(out))
+end
+
+local function renderWith(pattern, facts, ctx, over)
+	local values = {}
+	for i, b in ipairs(pattern) do
+		if b.b ~= "sep" then values[i] = value(b, facts, ctx, over) end
+	end
+	return join(pattern, values)
+end
+
+--- The name for a line. Returns name, info = { length, limit, shortened = level (0 = as set) }.
+-- When the name is longer than the limit, it gets shorter step by step: short names, then only the
+-- ends of the route, then town codes in the route, then a cut route, then a cut name.
+function engine.render(pattern, facts, ctx)
+	ctx = ctx or {}
+	facts = facts or {}
+	local limit = math.max(10, math.floor(tonumber(ctx.limit) or engine.DEFAULT_LIMIT))
+	local steps = {
+		{},
+		{ short = true, route = { short = true } },
+		{ short = true, route = { short = true, span = "ends" } },
+		{ short = true, route = { short = true, span = "ends", source = "codes" } },
+	}
+	local name
+	for level, over in ipairs(steps) do
+		name = renderWith(pattern, facts, ctx, over)
+		if text.len(name) <= limit then
+			return name, { length = text.len(name), limit = limit, shortened = level - 1 }
+		end
+	end
+	-- cut the route to whatever room is left
+	local full = renderWith(pattern, facts, ctx, steps[3])
+	local routeBlock
+	for _i, b in ipairs(pattern) do if b.b == "route" then routeBlock = b; break end end
+	local routeNow = routeBlock and value(routeBlock, facts, ctx, steps[3]) or ""
+	local room = text.len(routeNow) - (text.len(full) - limit)
+	if routeBlock and room >= 6 then
+		local over = { short = true, route = { short = true, span = "ends" }, routeMax = room }
+		name = renderWith(pattern, facts, ctx, over)
+		if text.len(name) <= limit then
+			return name, { length = text.len(name), limit = limit, shortened = 4 }
+		end
+	end
+	name = text.cut(name, limit)
+	return name, { length = text.len(name), limit = limit, shortened = 5 }
+end
+
+--- What one block writes for a line (for the help panel's examples).
+function engine.blockValue(b, facts, ctx)
+	return value(b, facts or {}, ctx or {}, {})
+end
+
+return engine

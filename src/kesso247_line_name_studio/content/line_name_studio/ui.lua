@@ -1,0 +1,254 @@
+--- Small GUI building blocks in TF3's own look, shared by the studio window and the line window
+-- panel. What the game does with sizes (from Seb's other mods): a BoxLayout ignores a size, a
+-- Component with a styleSheet keeps it, a TextView with a size makes a fixed gap, layouts never shrink
+-- below their content, and TextViews don't wrap. Buttons get the game's look from the classes
+-- "primary" and "secondary"; this mod's own classes (studio.css.lua) start with "lns-".
+local MOD = "kesso247_line_name_studio"
+local req = ug_require or require
+local builtin = req("::/gui/main/builtin.lua")
+local styleutil = req("::/gui/main/styleutil.tl")
+local log = require(MOD .. "::/line_name_studio/log.lua")
+local roles = require(MOD .. "::/line_name_studio/roles.lua")
+local text = require(MOD .. "::/line_name_studio/text.lua")
+
+local ui = {}
+
+-- TF3's window colors (plan: panels #283037, fields #1d2127, edges #343b41, selected #4a5055,
+-- buttons #405770) and text colors
+local function rgba(hex, a)
+	local r, g, b = roles.rgb(hex)
+	return { r or 1, g or 1, b or 1, a or 1 }
+end
+ui.rgba = rgba
+ui.PANEL = rgba("283037")
+ui.FIELD = rgba("1d2127")
+ui.EDGE = rgba("343b41")
+ui.SELECTED = rgba("4a5055")
+ui.BLOCK = rgba("323b44")
+ui.BLOCK_EDGE = rgba("444e58")
+ui.SEP_EDGE = rgba("56677c")
+ui.WHITE = rgba("ffffff")
+ui.MUTED = rgba("a7b0b8")
+ui.DIM = rgba("7d8790")
+ui.AMBER = rgba("f0b840")
+ui.GREEN = rgba("70d49a")
+ui.RED = rgba("ff8a7a")
+ui.CLEAR = { 0, 0, 0, 0 }
+
+function ui.style(def)
+	local padding = def.padding
+	def.padding = nil
+	local s = styleutil.makeStyle(def)
+	if padding then s.padding = api.type.Vec4f.new(padding[1], padding[2], padding[3], padding[4]) end
+	return s
+end
+
+--- A TextView. Always passes a styleSheet (a node keeps an old inline one otherwise).
+function ui.text(value, color, opts)
+	opts = opts or {}
+	local s = { color = color or ui.WHITE }
+	if opts.width then s.size = { opts.width, -1 }; s.maxSize = { opts.width, -1 } end
+	return builtin.TextView{
+		text = tostring(value or ""),
+		meta = { class = opts.class or "font-scale-body", styleSheet = ui.style(s), tooltip = opts.tooltip },
+	}
+end
+
+function ui.small(value, color, opts)
+	opts = opts or {}
+	opts.class = "font-scale-small"
+	return ui.text(value, color or ui.MUTED, opts)
+end
+
+function ui.layout(orientation, children)
+	return builtin.BoxLayout{ orientation = orientation, children = children }
+end
+function ui.hbox(children) return ui.layout(builtin.type.Orientation.Horizontal, children) end
+function ui.vbox(children) return ui.layout(builtin.type.Orientation.Vertical, children) end
+
+--- A Component around a layout: the only way to give a block a size, a padding, a border or a
+-- background. def: size {w, h} (-1 = free), minSize, padding {top, right, bottom, left},
+-- backgroundColor, borderColor, borderWidth {t, r, b, l}.
+function ui.block(def, child, vertical)
+	return ui.blockOf(def, { child }, vertical)
+end
+
+--- ui.block with several children (vertical = true stacks them).
+function ui.blockOf(def, children, vertical)
+	local s = {}
+	if def.size then s.size = def.size; s.maxSize = def.size end
+	if def.minSize then s.minSize = def.minSize end
+	for _i, k in ipairs({ "backgroundColor", "borderColor", "borderWidth", "padding" }) do
+		if def[k] then s[k] = def[k] end
+	end
+	local layout = vertical and ui.vbox(children) or ui.hbox(children)
+	return builtin.Component{ meta = { styleSheet = ui.style(s), tooltip = def.tooltip, class = def.class }, layout = layout }
+end
+
+--- A fixed gap.
+function ui.gap(w, h)
+	return builtin.TextView{ text = "", meta = { styleSheet = ui.style{ size = { w, h }, maxSize = { w, h } } } }
+end
+
+local function safe(label, fn)
+	return function(...)
+		local ok, err = pcall(fn, ...)
+		if not ok then log.info("'" .. tostring(label) .. "' failed: " .. tostring(err)) end
+	end
+end
+ui.safe = safe
+
+--- A game button. opts: primary, enabled, tooltip, width, height, class.
+function ui.button(label, onClick, opts)
+	opts = opts or {}
+	local meta = { class = opts.class or (opts.primary and "primary" or "secondary"), enabled = opts.enabled ~= false, tooltip = opts.tooltip }
+	if opts.width or opts.height then
+		local size = { opts.width or -1, opts.height or -1 }
+		meta.styleSheet = ui.style{ size = size, maxSize = size }
+	end
+	local content = type(label) == "string" and ui.text(label, opts.color) or label
+	return builtin.Button{ meta = meta, content = content, onClick = safe(type(label) == "string" and label or "button", onClick) }
+end
+
+--- A colored chip as a button: role buttons, blocks in the name strip. opts: fill (hex or rgba),
+-- ink, ring (white edge when selected), dashed (a separator: no fill, a lighter edge), dim, tooltip,
+-- width.
+function ui.chip(label, onClick, opts)
+	opts = opts or {}
+	local fill = opts.fill
+	if type(fill) == "string" then fill = rgba(fill) end
+	fill = fill or ui.BLOCK
+	local ink = opts.ink
+	if type(ink) == "string" then ink = rgba(ink) end
+	ink = ink or ui.WHITE
+	if opts.dim then
+		fill = { fill[1], fill[2], fill[3], (fill[4] or 1) * 0.35 }
+		ink = { ink[1], ink[2], ink[3], 0.55 }
+	end
+	local edge = opts.ring and ui.WHITE or (opts.dashed and ui.SEP_EDGE or (opts.edge or ui.BLOCK_EDGE))
+	local def = {
+		backgroundColor = opts.dashed and ui.CLEAR or fill,
+		borderColor = edge,
+		borderWidth = opts.ring and { 2, 2, 2, 2 } or { 1, 1, 1, 1 },
+		padding = { 4, 10, 4, 10 },
+	}
+	if opts.width then def.size = { opts.width, -1 } end
+	local inner = ui.block(def, ui.text(label, ink))
+	return builtin.Button{
+		meta = { class = "lns-flat", tooltip = opts.tooltip, enabled = opts.enabled ~= false },
+		content = inner,
+		onClick = safe(label, onClick),
+	}
+end
+
+--- A switch shown as a button with a box: "☑ Name new lines by themselves".
+function ui.toggle(label, on, onChange, opts)
+	opts = opts or {}
+	return ui.button((on and "☑ " or "☐ ") .. label, function() onChange(not on) end,
+		{ class = "lns-flat", tooltip = opts.tooltip, color = on and ui.WHITE or ui.MUTED })
+end
+
+--- A row of choice buttons; the chosen one is primary.
+function ui.choices(list, value, onPick, opts)
+	opts = opts or {}
+	local row = {}
+	for i, c in ipairs(list) do
+		if i > 1 then row[#row + 1] = ui.gap(6, 1) end
+		row[#row + 1] = ui.button(c.label, function() onPick(c.value) end,
+			{ primary = c.value == value, tooltip = c.tooltip, width = opts.width })
+	end
+	return ui.hbox(row)
+end
+
+function ui.scroll(content, w, h)
+	return builtin.ScrollArea{
+		meta = { styleSheet = ui.style{ size = { w, h }, maxSize = { w, h } } },
+		horizontalPolicy = builtin.type.ScrollBarPolicy.AlwaysOff,
+		verticalPolicy = builtin.type.ScrollBarPolicy.AsNeededButAlwaysReserveSpace,
+		-- a ScrollArea takes a Component, not a layout; a Component takes a layout
+		content = builtin.Component{ layout = ui.vbox({ content }) },
+	}
+end
+
+--- A text field. opts: width, placeholder, maxLength, tooltip, live (onChange while typing).
+function ui.field(value, onChange, opts)
+	opts = opts or {}
+	local handler = safe("field", function(v) if type(v) == "string" then onChange(v) end end)
+	return ui.block({ size = { opts.width or 160, 32 } }, builtin.TextInputField{
+		meta = { tooltip = opts.tooltip },
+		value = tostring(value or ""),
+		placeholderText = opts.placeholder or "",
+		maxLength = opts.maxLength or 40,
+		acceptOnFocusLoss = true,
+		onValueChange = handler,
+		onTyping = opts.live and handler or nil,
+	})
+end
+
+--- An image from the game (icons).
+function ui.icon(path, size, tooltip)
+	local ok, node = pcall(function()
+		return builtin.ImageView{
+			meta = { tooltip = tooltip, styleSheet = ui.style{ size = { size, size }, maxSize = { size, size } } },
+			path = path,
+			scaling = builtin.type.ImageViewScaling.AutoFit,
+		}
+	end)
+	if ok then return node end
+	return ui.gap(size, size)
+end
+
+ui.ICON_PERSON = "::/gui/line_vehicle_mgmt/icons/symbol_person.tga"
+ui.ICON_CARGO = "::/gui/line_vehicle_mgmt/icons/symbol_cargo.tga"
+ui.ICON_PAINT = "::/gui/line_vehicle_mgmt/icons/symbol_paintbucket.tga"
+
+--- The game's line color palette as Vec3f list (for color pickers), or {}.
+local palette = nil
+function ui.palette()
+	if palette then return palette end
+	palette = {}
+	pcall(function()
+		local data = api.gui.genericRep.get(api.gui.genericRep.find("::/gui/line_vehicle_mgmt/line_colors.gres")).data
+		for _i, c in ipairs(data) do palette[#palette + 1] = api.type.Vec3f.new(c[1], c[2], c[3]) end
+	end)
+	return palette
+end
+
+--- A color picker button in the game's look. onPick(hex or nil for reset).
+function ui.colorPicker(hex, onPick, tooltip, extra)
+	local colors = {}
+	for _i, c in ipairs(extra or {}) do
+		local r, g, b = roles.rgb(c)
+		if r then colors[#colors + 1] = api.type.Vec3f.new(r, g, b) end
+	end
+	for _i, c in ipairs(ui.palette()) do colors[#colors + 1] = c end
+	local ok, node = pcall(function()
+		return builtin.ColorChooserButton{
+			meta = { tooltip = tooltip },
+			colors = colors,
+			image = ui.ICON_PAINT,
+			onValueChange = safe("color", function(c)
+				if c == nil or c.x < 0 then onPick(nil) else onPick(roles.hex(c.x, c.y, c.z)) end
+			end),
+			resetButton = false,
+			innerResetButton = true,
+		}
+	end)
+	local swatch = ui.block({ size = { 22, 22 }, backgroundColor = rgba(hex or "888888"), borderColor = ui.EDGE, borderWidth = { 1, 1, 1, 1 } }, ui.text(""))
+	if ok then return ui.hbox({ swatch, ui.gap(6, 1), node }) end
+	return swatch
+end
+
+--- Splits a long text into lines of at most width characters (TextViews don't wrap).
+function ui.wrap(value, width)
+	local lines, line = {}, ""
+	for _i, word in ipairs(text.words(value)) do
+		if line == "" then line = word
+		elseif text.len(line) + 1 + text.len(word) <= width then line = line .. " " .. word
+		else lines[#lines + 1] = line; line = word end
+	end
+	if line ~= "" then lines[#lines + 1] = line end
+	return table.concat(lines, "\n")
+end
+
+return ui

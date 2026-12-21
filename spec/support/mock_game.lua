@@ -1,0 +1,208 @@
+--- A small stand-in for the parts of the TF3 engine and GUI this mod uses, for the specs.
+-- mock.reset() builds a world with a few lines and installs `api`, `app`, `_` and `ug_require`.
+-- The GUI is fake: builtin widgets return plain tables, recipes are plain functions, hooks keep
+-- their state per recipe call order.
+local mock = {}
+
+local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7 }
+local MODES = { TRAM = 10, TRAIN = 11, BUS = 12, TRUCK = 13, SHIP = 14 }
+
+-- cargo ids from 0: passengers, then goods
+local CARGO = { [0] = "passengers", [1] = "fuel", [2] = "stone", [3] = "fish", [4] = "oil" }
+
+function mock.reset()
+	local w = { components = {}, names = {}, s2t = {}, catch = {}, modes = {}, vehicles = {}, sent = {}, save = {}, userdata = {} }
+	mock.world = w
+	local function add(e, ct, c) w.components[e] = w.components[e] or {}; w.components[e][ct] = c end
+	local function name(e, n) w.names[e] = n end
+
+	-- towns 100.. ; station groups 200.. with one station each (300..)
+	name(100, "Santa Cruz"); add(100, CT.TOWN, {})
+	name(101, "Neuquén"); add(101, CT.TOWN, {})
+	name(102, "Río Negro"); add(102, CT.TOWN, {})
+	local function group(id, n, town, industry)
+		name(id, n)
+		add(id, CT.STATION_GROUP, { stations = { id + 100 } })
+		w.s2t[id + 100] = town
+		if industry then
+			name(id + 500, industry)
+			add(id + 500, CT.INDUSTRY, {})
+			w.catch[id + 100] = { id + 500 }
+		end
+	end
+	group(200, "SC Depot", 100); group(201, "SC Port", 100); group(202, "SC Mill", 100)
+	group(203, "Neuquén Oil Field", 101, "Neuquén Oil Field"); group(204, "Cipolletti Depot", 102, "Río Negro Refinery")
+	group(205, "Neuquén Central Station", 101); group(206, "Neuquén Plaza", 101)
+
+	local function load(ids)
+		local l = {}
+		for _i, id in ipairs(ids) do l[id + 1] = true end
+		return l
+	end
+	local function line(e, n, stops, mode, ids)
+		name(e, n)
+		local list = {}
+		for _i, g in ipairs(stops) do list[#list + 1] = { stationGroup = g, station = 0, stopConfig = { load = load(ids) } } end
+		add(e, CT.LINE, { stops = list })
+		add(e, CT.COLOR, { color = { x = 0.5, y = 0.5, z = 0.5 } })
+		w.modes[e] = { [mode] = true }
+		w.vehicles[e] = { e + 1000, e + 1001 }
+		name(e + 1000, "Vehicle A"); name(e + 1001, "Vehicle B")
+	end
+	line(10, "XF-TM-002 | Santa Cruz", { 200, 201, 202 }, MODES.TRAM, { 1, 2, 3 })
+	line(11, "Line 11", { 203, 204 }, MODES.TRAIN, { 4, 1 })
+	line(12, "Bus line", { 205, 206 }, MODES.BUS, { 0 })
+
+	local function comp(e, ct) return w.components[e] and w.components[e][ct] or nil end
+
+	api = { -- luacheck: ignore 121
+		type = {
+			ComponentType = CT,
+			enum = { TransportMode = MODES },
+			Vec3f = { new = function(x, y, z) return { x = x, y = y, z = z } end },
+			Vec4f = { new = function(a, b, c, d) return { a, b, c, d } end },
+		},
+		engine = {
+			getComponent = comp,
+			forEachEntityWithComponent = function(fn, ct)
+				local ids = {}
+				for e, c in pairs(w.components) do if c[ct] then ids[#ids + 1] = e end end
+				table.sort(ids)
+				for _i, e in ipairs(ids) do fn(e) end
+			end,
+			system = {
+				lineSystem = { getLinesForPlayer = function()
+					local out = {}
+					for e, c in pairs(w.components) do if c[CT.LINE] then out[#out + 1] = e end end
+					table.sort(out)
+					return out
+				end },
+				stationSystem = { getStation2TownMap = function() return w.s2t end },
+				catchmentAreaSystem = { getStationCatchables = function(st) return w.catch[st] or {} end },
+				transportVehicleSystem = { getLineVehicles = function(e) return w.vehicles[e] or {} end },
+			},
+			util = {
+				getEntityName = function(e) return w.names[e] end,
+				getPlayer = function() return 7 end,
+				line = { getLineTransportModesUnion = function(e) return w.modes[e] or {} end },
+				station = { isStationOfType = function() return false end },
+			},
+		},
+		res = { cargoTypeRep = {
+			get = function(id)
+				local n = CARGO[id]
+				if not n then return nil end
+				return { name = n:gsub("^%l", string.upper), cargoClasses = id == 0 and { "PASSENGERS" } or {} }
+			end,
+			getName = function(id) return CARGO[id] and ("::/cargos/" .. CARGO[id] .. "/" .. CARGO[id] .. ".cargo") or nil end,
+		} },
+		cmd = {
+			makeEntitySetNameCmd = function(e, n) return { kind = "name", e = e, name = n } end,
+			makeEntitySetColorCmd = function(e, c) return { kind = "color", e = e, color = c } end,
+			sendCommand = function(cmd)
+				w.sent[#w.sent + 1] = cmd
+				if cmd.kind == "name" then w.names[cmd.e] = cmd.name end
+				if cmd.kind == "color" then add(cmd.e, CT.COLOR, { color = cmd.color }) end
+			end,
+		},
+		gui = {
+			game = {
+				getGuiSaveData = function(id) return w.save[id] end,
+				setGuiSaveData = function(id, data) w.save[id] = data end,
+			},
+			genericRep = { find = function() return 1 end, get = function() return { data = { { 0.1, 0.2, 0.3 } } } end },
+		},
+	}
+	app = { -- luacheck: ignore 121
+		saveUserdata = function(dir, file, data) w.userdata[dir .. "/" .. file] = data end,
+		loadUserdata = function(dir, file) return w.userdata[dir .. "/" .. file] end,
+	}
+	_ = function(s) return s end -- luacheck: ignore 121
+
+	-- the fake GUI
+	local hooks = { list = {}, i = 0 }
+	mock.hooks = hooks
+	local function widget(kind)
+		return function(params) params = params or {}; params.__kind = kind; return params end
+	end
+	local builtin = setmetatable({ type = {
+		Orientation = { Horizontal = 1, Vertical = 2 },
+		ScrollBarPolicy = { AlwaysOff = 1, AsNeededButAlwaysReserveSpace = 2 },
+		ImageViewScaling = { AutoFit = 1 },
+	} }, { __index = function(t, k) local f = widget(k); rawset(t, k, f); return f end })
+	local react = {
+		RegisterRecipe = function(_name, fn) return fn end,
+		RegisterPluginRecipe = function(_point, _name, fn) return fn end,
+		RegisterWrapperRecipe = function(_name, _base, fn) return fn end,
+		useState = function(initial)
+			hooks.i = hooks.i + 1
+			local slot = hooks.list[hooks.i]
+			if slot == nil then slot = { value = initial }; hooks.list[hooks.i] = slot end
+			return { old = function() return slot.value end, set = function(_s, v) slot.value = v end }
+		end,
+		useRef = function()
+			hooks.i = hooks.i + 1
+			local slot = hooks.list[hooks.i] or { value = nil }
+			hooks.list[hooks.i] = slot
+			return { get = function() return slot.value end, set = function(_s, v) slot.value = v end }
+		end,
+		onStep = function(fn) mock.step = fn end,
+		onEvent = function() end,
+	}
+	local windows = { opened = 0 }
+	windows.addSingletonWindow = function() windows.opened = windows.opened + 1 end
+	windows.removeAllWindows = function() end
+	mock.windows = windows
+	local modules = {
+		["::/gui/main/react.lua"] = react,
+		["::/gui/main/builtin.lua"] = builtin,
+		["::/gui/main/styleutil.tl"] = { makeStyle = function(t) return t end },
+		["::/gui/main/game_react_globals.tl"] = { getDefaultWindowApi = function() return windows end },
+		["::/gui/main/main_mod_button_area.tl"] = { MainModButtonAreaExtension = "point" },
+		["::/gui/entity_window/line/line_eow.script.tl"] = { LineEowExtensionPoint = "point" },
+		["::/gui/main/stylesheetutil.lua"] = { makeAdder = function(result) return function(sel, st) result[#result + 1] = { sel, st } end end },
+	}
+	ug_require = function(path) -- luacheck: ignore 121
+		local m = modules[path]
+		if m == nil then error("mock has no module " .. tostring(path)) end
+		return m
+	end
+	package.preload["::/gui/main/stylesheetutil.lua"] = function() return modules["::/gui/main/stylesheetutil.lua"] end
+	-- the mod's modules load fresh each reset
+	for k in pairs(package.loaded) do
+		if k:match("^" .. MOD_ID .. "::") then package.loaded[k] = nil end
+	end
+	return w
+end
+
+--- Renders a recipe like the game: hooks start from the first slot on each call.
+function mock.render(fn, params)
+	mock.hooks.i = 0
+	return fn(params)
+end
+
+--- Every TextView text in a fake node tree, joined with newlines.
+function mock.texts(node, out)
+	out = out or {}
+	if type(node) ~= "table" then return table.concat(out, "\n") end
+	if node.__kind == "TextView" and node.text and node.text ~= "" then out[#out + 1] = node.text end
+	for k, v in pairs(node) do
+		if type(v) == "table" and k ~= "meta" then mock.texts(v, out) end
+	end
+	return table.concat(out, "\n")
+end
+
+--- The first Button whose texts contain label.
+function mock.find(node, label)
+	if type(node) ~= "table" then return nil end
+	if node.__kind == "Button" and mock.texts(node.content or {}):find(label, 1, true) then return node end
+	for k, v in pairs(node) do
+		if type(v) == "table" and k ~= "meta" then
+			local f = mock.find(v, label)
+			if f then return f end
+		end
+	end
+	return nil
+end
+
+return mock

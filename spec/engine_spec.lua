@@ -1,0 +1,123 @@
+local engine = require(MOD_ID .. "::/line_name_studio/engine.lua")
+local blocks = require(MOD_ID .. "::/line_name_studio/blocks.lua")
+
+local function stop(name, town, key, industry, extra)
+	local s = { name = name, town = town, townKey = key, industry = industry }
+	for k, v in pairs(extra or {}) do s[k] = v end
+	return s
+end
+
+local santaCruz = {
+	kind = "freight", typeCode = "TM", typeName = "Tram",
+	stops = { stop("SC Depot", "Santa Cruz", "1"), stop("SC Port", "Santa Cruz", "1"), stop("SC Mill", "Santa Cruz", "1"), stop("SC Yard", "Santa Cruz", "1") },
+	cargos = { { key = "fuel", name = "Fuel" }, { key = "stone", name = "Stone" }, { key = "fish", name = "Fish" } },
+}
+local neuquen = {
+	kind = "freight", typeCode = "R", typeName = "Rail",
+	stops = { stop("Neuquén Oil Field", "Neuquén", "2", "Neuquén Oil Field"), stop("Cipolletti Depot", "Río Negro", "3", "Río Negro Refinery") },
+	cargos = { { key = "oil", name = "Oil" }, { key = "fuel", name = "Fuel" } },
+}
+
+local function ctx(n, extra)
+	local c = { roleCode = "XF", roleName = "Transfer", number = n, short = { towns = {}, words = {}, cargo = {} }, limit = 60 }
+	for k, v in pairs(extra or {}) do c[k] = v end
+	return c
+end
+
+describe("engine.render", function()
+	local freight = blocks.defaultPattern("freight")
+	local pax = blocks.defaultPattern("pax")
+
+	it("writes the design's freight examples", function()
+		assert.equal("XF-TM-002 | Santa Cruz | Fuel, Stone, Fish", (engine.render(freight, santaCruz, ctx(2))))
+		assert.equal("XF-R-004 | Neuquén – Río Negro | Oil, Fuel", (engine.render(freight, neuquen, ctx(4))))
+	end)
+
+	it("drops an empty block with its separator", function()
+		local noCargo = { kind = "freight", typeCode = "R", stops = neuquen.stops, cargos = {} }
+		assert.equal("XF-R-004 | Neuquén – Río Negro", (engine.render(freight, noCargo, ctx(4))))
+		local oneStop = { kind = "freight", typeCode = "R", stops = { neuquen.stops[1] }, cargos = neuquen.cargos }
+		assert.equal("XF-R-004 | Oil, Fuel", (engine.render(freight, oneStop, ctx(4))))
+		local noRole = ctx(4)
+		noRole.roleCode = nil
+		assert.equal("R-004 | Neuquén – Río Negro | Oil, Fuel", (engine.render(freight, neuquen, noRole)))
+	end)
+
+	it("writes towns once unless told otherwise", function()
+		local p = blocks.copy(freight)
+		p[7].once = false
+		assert.equal("XF-TM-002 | Santa Cruz – Santa Cruz | Fuel, Stone, Fish", (engine.render(p, santaCruz, ctx(2))))
+	end)
+
+	it("writes the route as stops, town codes and industries", function()
+		local p = blocks.copy(freight)
+		p[7].source = "stops"
+		assert.equal("XF-R-004 | Neuquén Oil Field – Cipolletti Depot | Oil, Fuel", (engine.render(p, neuquen, ctx(4))))
+		p[7].source = "codes"
+		local c = ctx(4)
+		c.short.towns["2"] = { code = "NQN" }
+		assert.equal("XF-R-004 | NQN – RN | Oil, Fuel", (engine.render(p, neuquen, c)))
+		p[7].source = "industries"
+		assert.equal("XF-R-004 | Neuquén Oil Field – Río Negro Refinery | Oil, Fuel", (engine.render(p, neuquen, ctx(4, { limit = 80 }))))
+	end)
+
+	it("hides industries on passenger lines", function()
+		local p = { { b = "route", source = "industries" } }
+		local paxLine = { kind = "pax", typeCode = "B", stops = neuquen.stops }
+		assert.equal("Neuquén – Río Negro", (engine.render(blocks.clean(p, "pax"), paxLine, ctx(1)):gsub("%-001$", "")))
+	end)
+
+	it("uses short names", function()
+		local p = blocks.copy(pax)
+		p[7].short = true
+		local line = { kind = "pax", typeCode = "S", stops = { stop("Rawson", "Chubut", "4"), stop("Pto. Deseado", "Santa Cruz", "1") } }
+		local c = ctx(1, { roleCode = "IC" })
+		c.short.words = { { from = "Santa", to = "Sta." } }
+		assert.equal("IC-S-001 | Chubut – Sta. Cruz", (engine.render(p, line, c)))
+		c.short.towns["1"] = { short = "S. Cruz" }
+		assert.equal("IC-S-001 | Chubut – S. Cruz", (engine.render(p, line, c)))
+	end)
+
+	it("gets shorter by itself past the limit", function()
+		local long = {
+			kind = "pax", typeCode = "R",
+			stops = { stop("A", "Ciudad Autónoma de Buenos Aires", "5"), stop("B", "Middle Town", "6"), stop("C", "San Carlos de Bariloche", "7") },
+		}
+		local p = blocks.copy(pax)
+		p[7].span = "all"
+		local name, info = engine.render(p, long, ctx(1, { roleCode = "IC", limit = 40 }))
+		assert.truthy(info.length <= 40, name)
+		assert.truthy(info.shortened > 0)
+		local plain, plainInfo = engine.render(p, long, ctx(1, { roleCode = "IC", limit = 120 }))
+		assert.equal(0, plainInfo.shortened)
+		assert.equal("IC-R-001 | Ciudad Autónoma de Buenos Aires – Middle Town – San Carlos de Bariloche", plain)
+	end)
+
+	it("counts characters, not bytes", function()
+		local _n, info = engine.render({ { b = "text", text = "Río" } }, {}, ctx(1))
+		assert.equal(3, info.length)
+	end)
+end)
+
+describe("engine helpers", function()
+	it("formats numbers as digits and letters", function()
+		assert.equal("002", engine.formatNumber(2, "digits", 3))
+		assert.equal("1234", engine.formatNumber(1234, "digits", 2))
+		assert.equal("A", engine.formatNumber(1, "letters", 1))
+		assert.equal("Z", engine.formatNumber(26, "letters", 1))
+		assert.equal("BA", engine.formatNumber(27, "letters", 1))
+		assert.equal("AB", engine.formatNumber(2, "letters", 2))
+	end)
+	it("makes town codes", function()
+		assert.equal("RN", engine.autoCode("Río Negro"))
+		assert.equal("TDF", engine.autoCode("Tierra del Fuego"))
+		assert.equal("COR", engine.autoCode("Córdoba"))
+		assert.equal("НН", engine.autoCode("Нижний Новгород"))
+		assert.equal("МОС", engine.autoCode("москва"))
+	end)
+	it("applies words, also of several parts", function()
+		local words = { { from = "Buenos Aires", to = "Bs. As." }, { from = "Station", to = "Sta." } }
+		assert.equal("Bs. As. Central Sta.", engine.applyWords("Buenos Aires Central Station", words))
+		assert.equal("Stationary", engine.applyWords("Stationary", words))
+	end)
+end)

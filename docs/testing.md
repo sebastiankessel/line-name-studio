@@ -1,0 +1,96 @@
+# Testing Line Name Studio in the game
+
+Build 0.1.0, revision 1. Nobody has run this build in the game yet. It was written and tested
+offline only (42 specs with stand-ins for the engine and the GUI). Use a copy of a save.
+
+New mod code loads only when the game starts. After each new staging, quit TF3 fully (Cmd+Q) and
+start it again. Loading a save again is not enough.
+
+## Setup
+
+1. `tools/deploy.sh` stages the mod; `tools/deploy.sh .planning/probe/skessel_lns_probe` stages the
+   probe. Both are in `staging_area/` then.
+2. Load a save with a mix of lines (the Argentina save is good), save it under a new name, for
+   example `lns-test`, and use only that copy.
+3. Turn **Line Roles off** for this save. Two mods that rename lines fight each other.
+4. Turn on **LNS Probe** first (part P), then **Line Name Studio** (parts A to H).
+
+## P. Probe (answers the open questions before the real mod is judged)
+
+Press **LNS probe** in the mod buttons at the top of the screen.
+
+- [ ] P1. Button looks: which of A to E show their color (teal), and how do they look on hover?
+      (The role chips use C: a colored Component inside a flat button.)
+- [ ] P2. The window opens in the middle of the screen.
+- [ ] P3. The color picker (4) opens the game's palette; the picked color shows.
+- [ ] P4. Save data +1, then save the game, quit, start again, load: does the number keep counting?
+- [ ] P5. Userdata write+read: does the text under it say it read back what it wrote?
+- [ ] P6. Press 7 and 8, then copy the `[lns_probe]` lines from `stdout.txt`. They hold the game
+      language, the line stops, their load fields, towns and cargo names.
+- [ ] P7. Open a line: three small colored buttons show under the line name. Do they keep their
+      colors, and is the dimmed one see-through?
+
+## A. Start
+
+- [ ] A1. The save loads with both mods. If the game refuses it, copy the error text.
+- [ ] A2. **Line names** shows in the mod buttons. Nothing is renamed or recolored yet.
+- [ ] A3. Press it: the studio opens in the middle with four tabs: Line names, Vehicle names,
+      Short names, Colors.
+
+## B. Line names
+
+- [ ] B1. The rail on the left lists Passenger and Freight, then the nine roles.
+- [ ] B2. The pattern shows as blocks in a strip. Click a block: it gets a ring, its help and its
+      options show. ◀ ▶ move it; ✕ removes it (✕ is gray for Number, which every name needs).
+- [ ] B3. "+ Block" items add a block after the selected one; hover shows their help.
+- [ ] B4. The preview on the right shows your own lines with their new names, and
+      "Longest name: n of 60 characters". The − and + change the limit.
+- [ ] B5. A freight line with two stops in other towns, e.g. Neuquén to the Río Negro refinery,
+      reads like `XF-R-004 | Neuquén – Río Negro | Oil, Fuel`.
+
+## C. Vehicle names
+
+- [ ] C1. Off by default. Turn on Name vehicles too: the preview shows `XF-TM-002/1` style names.
+
+## D. Short names
+
+- [ ] D1. Roles: the codes match the game language (English LC SH RG IC EX WK FR XF DL; Spanish
+      LO TS RG IU EX TR CA TF DI). A code edit shows in the preview.
+- [ ] D2. Towns: the search finds a town; a short name or code typed there shows in the preview.
+- [ ] D3. Words: Station → Sta. is listed; + Add a word adds a row.
+- [ ] D4. Cargo: a short name for Oil shows in a freight preview with short names on.
+
+## E. Colors
+
+- [ ] E1. Line colors By role, By vehicle type, By cargo and Game colors switch the pickers shown.
+- [ ] E2. Vehicle colors Follow the line, By cargo, Game colors.
+
+## F. Save
+
+- [ ] F1. The footer says "Save and rename N lines". Press it: the button counts "Renaming x of N",
+      the game does not stall, the window can stay open.
+- [ ] F2. Lines whose old name began with a role code (e.g. `XF-TM-002 | Santa Cruz`) keep that role
+      and their color.
+- [ ] F3. Line colors change as chosen on the Colors tab.
+- [ ] F4. Save the game, quit (Cmd+Q), start, load: the studio shows the same settings.
+
+## G. Line window
+
+- [ ] G1. Open a line: under its name, a person icon with six role chips, then a cargo icon with three.
+      Chips that don't fit the line are dimmed; the line's role has a ring.
+- [ ] G2. Click another role: the line is renamed (and recolored if Color auto).
+- [ ] G3. Rename the line by hand in the game: the mod leaves it, and Name locked shows.
+- [ ] G4. Name auto gives the line back to the mod; Color locked keeps a color you set.
+
+## H. Automatic
+
+- [ ] H1. Build a new line: it gets a role and a name a few seconds later.
+- [ ] H2. Add a stop to a line: its route part changes a few seconds later.
+- [ ] H3. Line Manager → Auto-Rename lists **Line Name Studio** as a scheme.
+- [ ] H4. Start another save: the patterns and codes are there (Same settings in every game), the
+      town short names are not.
+
+## Log
+
+Copy every line starting with `[kesso247_line_name_studio]` from
+`~/Library/Application Support/Steam/userdata/82275375/3493540/local/crash_dump/stdout.txt`.
