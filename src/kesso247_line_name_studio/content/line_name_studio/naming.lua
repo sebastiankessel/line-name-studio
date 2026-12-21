@@ -127,6 +127,25 @@ function naming.update(entity, opts)
 	return result
 end
 
+--- The name for the Line Manager's Auto-Rename dialog. The game applies it, so the line's record takes
+-- it now: its number stays reserved, and the new name is not taken for a rename by hand. A line with
+-- Name locked keeps its current name.
+function naming.planned(entity)
+	local f = facts.line(entity)
+	if f == nil then return nil end
+	local s = store.settings()
+	local rec = store.line(entity) or {}
+	local current = facts.name(entity)
+	if rec.nameLock then return current end
+	local name, _info, roleKey, number = naming.nameFor(entity, f, s, i18n.lang())
+	if name == nil or name == "" then return nil end
+	rec.role, rec.t, rec.n, rec.sig = roleKey, f.typeCode, number, facts.signature(f)
+	if name ~= current then rec.prev, rec.name = current, name end
+	store.setLine(entity, rec)
+	store.flush()
+	return name
+end
+
 --- Names and colors the vehicles of a line.
 function naming.updateVehicles(entity, f, rec, s, lang, lineName)
 	local view = rec.role and naming.role(rec.role, s, lang) or nil
@@ -173,7 +192,7 @@ end
 -- kind that use the kind's default. For the studio's preview.
 function naming.sample(s, kind, roleKey, max)
 	local out = {}
-	for _i, e in ipairs(facts.lines()) do
+	for _i, e in ipairs(facts.lines() or {}) do
 		local f = naming.factsOf(e)
 		if f and f.kind == kind then
 			local r = naming.roleOf(e, f, store.line(e), s)
@@ -189,7 +208,7 @@ end
 --- How many lines a Save with settings s would rename (lines with a locked name don't count).
 function naming.countChanges(s, lang, limit)
 	local n, seen = 0, 0
-	for _i, e in ipairs(facts.lines()) do
+	for _i, e in ipairs(facts.lines() or {}) do
 		seen = seen + 1
 		if limit and seen > limit then return n, true end
 		local rec = store.line(e)

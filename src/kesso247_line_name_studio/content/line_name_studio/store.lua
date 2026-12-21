@@ -52,7 +52,9 @@ function store.write()
 end
 
 --- Marks the data changed; store.flush() writes it (once per batch).
-function store.touch() dirty = true end
+-- bumped on every change to the records, so views know when to count again
+store.version = 0
+function store.touch() dirty = true; store.version = store.version + 1 end
 function store.flush() if dirty then store.write() end end
 
 function store.settings() return store.data().settings end
@@ -63,15 +65,26 @@ function store.key(entity) return tostring(entity) end
 --- The record of a line (nil when the mod never saw it).
 function store.line(entity) return store.data().lines[store.key(entity)] end
 
+-- numbers given to lines that have no record yet (previews, the Auto-Rename dialog), so two such
+-- lines in one group never get the same number. Not saved; a record replaces its entry.
+local pending = {}
+
 function store.setLine(entity, rec)
-	store.data().lines[store.key(entity)] = rec
+	local key = store.key(entity)
+	store.data().lines[key] = rec
+	pending[key] = nil
 	store.touch()
 end
 
 --- Forgets lines that are gone (bulldozed or deleted).
+-- An empty or missing list while records exist is a failed read, not "every line is gone": keep all.
 function store.prune(alive)
+	if alive == nil or (#alive == 0 and next(store.data().lines) ~= nil) then return 0 end
 	local keep = {}
 	for _i, e in ipairs(alive) do keep[store.key(e)] = true end
+	for key in pairs(pending) do
+		if not keep[key] then pending[key] = nil end
+	end
 	local removed = 0
 	for key in pairs(store.data().lines) do
 		if not keep[key] then store.data().lines[key] = nil; removed = removed + 1 end
@@ -90,8 +103,15 @@ function store.numberFor(entity, role, typeCode)
 	for k, r in pairs(store.data().lines) do
 		if k ~= key and r.n and numbering.group(r.role, r.t) == group then used[r.n] = true end
 	end
+	for k, p in pairs(pending) do
+		if k ~= key and store.data().lines[k] == nil and p.group == group then used[p.n] = true end
+	end
 	if rec.n and rec.role == role and rec.t == typeCode and not used[rec.n] then return rec.n end
-	return numbering.nextFree(used)
+	local mine = pending[key]
+	if store.data().lines[key] == nil and mine and mine.group == group and not used[mine.n] then return mine.n end
+	local n = numbering.nextFree(used)
+	if store.data().lines[key] == nil then pending[key] = { group = group, n = n } end
+	return n
 end
 
 --- Saves new settings. With "Same settings in every game" on, they go to the shared file too.
@@ -130,6 +150,6 @@ function store.adoptShared()
 end
 
 --- For the specs: forget what was read.
-function store.reset() data = nil; dirty = false end
+function store.reset() data = nil; dirty = false; pending = {} end
 
 return store

@@ -52,6 +52,8 @@ function mock.reset()
 	line(10, "XF-TM-002 | Santa Cruz", { 200, 201, 202 }, MODES.TRAM, { 1, 2, 3 })
 	line(11, "Line 11", { 203, 204 }, MODES.TRAIN, { 4, 1 })
 	line(12, "Bus line", { 205, 206 }, MODES.BUS, { 0 })
+	w.addLine = line -- addLine(entity, name, stopGroups, mode, cargoIds)
+	w.MODES = MODES
 
 	local function comp(e, ct) return w.components[e] and w.components[e][ct] or nil end
 

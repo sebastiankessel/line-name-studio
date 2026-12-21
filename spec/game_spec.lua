@@ -58,6 +58,67 @@ describe("naming", function()
 	end)
 end)
 
+describe("background work", function()
+	local function started(m)
+		m.store.saveSettings(m.store.settings())
+		m.store.write()
+	end
+	local function steps(m, n) for _i = 1, n do m.auto.tick() end end
+
+	it("keeps every record when the game cannot list the lines", function()
+		local m = load()
+		started(m)
+		m.naming.update(10); m.naming.update(11)
+		local lines = api.engine.system.lineSystem
+		local real = lines.getLinesForPlayer
+		lines.getLinesForPlayer = function() error("not now") end
+		steps(m, m.auto.LIST_EVERY + m.auto.SCAN_EVERY)
+		lines.getLinesForPlayer = function() return {} end
+		steps(m, m.auto.LIST_EVERY + m.auto.SCAN_EVERY)
+		lines.getLinesForPlayer = real
+		assert.truthy(m.store.line(10))
+		assert.truthy(m.store.line(11))
+	end)
+
+	it("names a new line on the next scan", function()
+		local m = load()
+		started(m)
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		steps(m, m.auto.SCAN_EVERY) -- a first scan lists the lines
+		mock.world.addLine(13, "Line 13", { 205, 206 }, mock.world.MODES.BUS, { 0 })
+		steps(m, m.auto.SCAN_EVERY)
+		assert.truthy(m.store.line(13))
+		assert.truthy(mock.world.names[13] ~= "Line 13", mock.world.names[13])
+	end)
+
+	it("goes on with the next line when one fails", function()
+		local m = load()
+		started(m)
+		local update = m.naming.update
+		m.naming.update = function(e, o) if e == 10 then error("broken line") end return update(e, o) end
+		steps(m, m.auto.SCAN_EVERY)
+		m.naming.update = update
+		assert.falsy(m.store.line(10))
+		assert.truthy(m.store.line(11))
+		assert.truthy(m.store.line(12))
+	end)
+end)
+
+describe("Auto-Rename dialog", function()
+	it("gives lines of one group different numbers and records the names", function()
+		local m = load()
+		mock.world.addLine(13, "XF tram", { 200, 201, 202 }, mock.world.MODES.TRAM, { 1, 2, 3 })
+		local scheme = require(MOD_ID .. "::/line_name_studio/scheme_component.script.lua")
+		local a = scheme.renameFn({ lineEntity = 10 })
+		local b = scheme.renameFn({ lineEntity = 13 })
+		assert.truthy(a ~= b, a .. " = " .. b)
+		mock.world.names[10], mock.world.names[13] = a, b
+		m.naming.update(10)
+		assert.falsy(m.store.line(10).nameLock)
+		assert.equal(a, mock.world.names[10])
+	end)
+end)
+
 describe("studio window", function()
 	it("renders every tab and saves", function()
 		local m = load()
@@ -74,9 +135,15 @@ describe("studio window", function()
 		assert.falsy(texts:find("hit an error", 1, true), texts)
 		local save = mock.find(content, "Save and rename")
 		assert.truthy(save, texts)
+		m.auto.QUEUE_PER_STEP = 1
 		save.onClick()
 		assert.truthy(m.store.started())
+		m.auto.tick()
+		local busy = mock.texts(mock.render(m.studio.Window, {}).content.children[1])
+		assert.truthy(busy:find("Renaming 1 of 3", 1, true), busy)
 		for _i = 1, 10 do m.auto.tick() end
+		local idle = mock.texts(mock.render(m.studio.Window, {}).content.children[1])
+		assert.truthy(idle:find("Nothing to save", 1, true), idle)
 		assert.equal("XF-TM-001 | Santa Cruz | Fuel, Stone, Fish", mock.world.names[10])
 		assert.truthy(mock.world.names[11]:find(" | Neuquén – Río Negro", 1, true), mock.world.names[11])
 		-- the other tabs

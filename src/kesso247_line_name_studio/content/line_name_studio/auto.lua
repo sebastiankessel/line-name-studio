@@ -12,9 +12,9 @@ local auto = {}
 auto.QUEUE_PER_STEP = 4 -- lines renamed per step while the queue runs
 auto.SCAN_EVERY = 45 -- steps between two scans
 auto.SCAN_LINES = 6 -- lines looked at per scan
-auto.LIST_EVERY = 900 -- steps between two reads of the line list
+auto.LIST_EVERY = 900 -- steps between two clean-ups of records of removed lines
 
-local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedAt = -1e9, cursor = 1, onDone = nil }
+local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedAt = -1e9, cursor = 1, onDone = nil, skip = {} }
 
 --- Renames every line in the queue, a few per step. onDone(count) runs when it is empty.
 function auto.renameAll(entities, onDone)
@@ -30,13 +30,17 @@ function auto.progress()
 	return state.done, state.queued
 end
 
+local function try(what, e, fn, ...)
+	local ok, err = pcall(fn, ...)
+	if not ok then log.once("could not " .. what .. " line " .. tostring(e) .. ": " .. tostring(err)) end
+end
+
 local function runQueue()
 	facts.begin()
 	local n = 0
 	while n < auto.QUEUE_PER_STEP and #state.queue > 0 do
 		local e = table.remove(state.queue, 1)
-		local ok, err = pcall(naming.update, e, { force = true })
-		if not ok then log.once("could not rename line " .. tostring(e) .. ": " .. tostring(err)) end
+		try("rename", e, naming.update, e, { force = true })
 		state.done = state.done + 1
 		n = n + 1
 	end
@@ -50,34 +54,53 @@ local function runQueue()
 	end
 end
 
+-- New lines first (no record yet), then a few known lines in turn for stop and cargo changes.
 local function scan()
 	local s = store.settings()
 	if not (s.auto.nameNew or s.auto.follow) then return end
-	if state.lines == nil or state.step - state.listedAt >= auto.LIST_EVERY then
-		state.lines = facts.lines()
+	local list = facts.lines()
+	if list == nil then return end -- the game could not list the lines this time
+	state.lines = list
+	if state.step - state.listedAt >= auto.LIST_EVERY then
 		state.listedAt = state.step
-		store.prune(state.lines)
+		store.prune(list)
 	end
-	local lines = state.lines
-	if #lines == 0 then return end
+	if #list == 0 then return end
 	facts.begin()
-	for _k = 1, math.min(auto.SCAN_LINES, #lines) do
-		if state.cursor > #lines then state.cursor = 1 end
-		local e = lines[state.cursor]
-		state.cursor = state.cursor + 1
-		local rec = store.line(e)
-		if rec == nil then
-			if s.auto.nameNew and facts.isLine(e) then naming.update(e) end
-		elseif s.auto.follow then
-			local f = facts.line(e)
-			if f and facts.signature(f) ~= rec.sig then naming.update(e, { facts = f }) end
+	local ok, err = pcall(function()
+		local budget = auto.SCAN_LINES
+		if s.auto.nameNew then
+			for _i, e in ipairs(list) do
+				if budget == 0 then break end
+				if store.line(e) == nil and not state.skip[e] then
+					budget = budget - 1
+					local result = nil
+					try("name", e, function() result = naming.update(e) end)
+					if result == nil then state.skip[e] = true end -- not a line the mod can name
+				end
+			end
 		end
-	end
+		if s.auto.follow then
+			for _k = 1, math.min(budget, #list) do
+				if state.cursor > #list then state.cursor = 1 end
+				local e = list[state.cursor]
+				state.cursor = state.cursor + 1
+				local rec = store.line(e)
+				if rec ~= nil then
+					try("follow", e, function()
+						local f = facts.line(e)
+						if f and facts.signature(f) ~= rec.sig then naming.update(e, { facts = f }) end
+					end)
+				end
+			end
+		end
+	end)
 	facts.finish()
 	store.flush()
+	if not ok then error(err, 0) end
 end
 
---- A new line was just made: look at it on the next scan, and read the line list again then.
+--- A new line was just made: look at the line list again on the next scan.
 function auto.lineAdded()
 	state.listedAt = -1e9
 end

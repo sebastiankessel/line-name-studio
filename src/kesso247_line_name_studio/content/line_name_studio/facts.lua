@@ -23,8 +23,10 @@ function facts.name(entity)
 end
 
 --- The player's line entities, oldest first.
+--- The player's lines, sorted. nil when the game could not list them (never mistake that for "no lines").
 function facts.lines()
-	local list = try(function() return api.engine.system.lineSystem.getLinesForPlayer(api.engine.util.getPlayer()) end) or {}
+	local list = try(function() return api.engine.system.lineSystem.getLinesForPlayer(api.engine.util.getPlayer()) end)
+	if list == nil then return nil end
 	local out = {}
 	for i = 1, #list do out[#out + 1] = list[i] end
 	table.sort(out)

@@ -34,9 +34,10 @@ local session = { open = false, nonce = 0 }
 local Window
 
 -- the count of lines a Save renames, worked out once per draft
-local counted = { draft = nil, n = 0, more = false }
-local function changes(draft, lang)
-	if counted.draft ~= draft then
+local counted = { draft = nil, version = -1, n = 0, more = false }
+local function changes(draft, lang, busy)
+	if not busy and (counted.draft ~= draft or counted.version ~= store.version) then
+		counted.version = store.version
 		local ok, n, more = pcall(naming.countChanges, draft, lang, COUNT_LIMIT)
 		counted.draft, counted.n, counted.more = draft, ok and n or 0, ok and more or false
 		if not ok then log.once("could not count the lines to rename: " .. tostring(n)) end
@@ -54,7 +55,7 @@ end
 --- First Save in a game: lines whose name starts with a role code get that role and keep their color.
 local function importRoles(s)
 	local imported = 0
-	for _i, e in ipairs(facts.lines()) do
+	for _i, e in ipairs(facts.lines() or {}) do
 		if store.line(e) == nil then
 			local f = naming.factsOf(e)
 			local key = roles.fromName(facts.name(e), s.roles, f and f.kind)
@@ -75,7 +76,7 @@ local function save(draft, note, draftState)
 	store.write()
 	naming.clearCache()
 	counted.draft = nil
-	auto.renameAll(facts.lines(), function(n)
+	auto.renameAll(facts.lines() or {}, function(n)
 		log.info("save done: " .. n .. " line(s) looked at")
 	end)
 	note:set({ text = tr("Saved. Renaming your lines, a few at a time."), color = ui.GREEN })
@@ -146,7 +147,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		-- footer
 		local done, total = auto.progress()
 		local dirty = not settings.same(d, store.settings())
-		local n, more = changes(d, lang)
+		local n, more = changes(d, lang, total > 0)
 		local saveLabel
 		if total > 0 then
 			saveLabel = tr("Renaming {done} of {total}", { done = done, total = total })
