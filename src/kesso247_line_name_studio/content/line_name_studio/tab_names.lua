@@ -72,11 +72,11 @@ local function rail(ctx)
 	rows[#rows + 1] = ui.hbox({
 		ui.button(ui.hbox({ ui.icon(ui.ICON_PERSON, 16), ui.gap(6, 1), ui.text(tr("Passenger")) }), function()
 			ctx.st.kind:set("pax"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "pax", width = 106 }),
+		end, { primary = kind == "pax", width = 104 }),
 		ui.gap(6, 1),
 		ui.button(ui.hbox({ ui.icon(ui.ICON_CARGO, 16), ui.gap(6, 1), ui.text(tr("Freight")) }), function()
 			ctx.st.kind:set("freight"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "freight", width = 106 }),
+		end, { primary = kind == "freight", width = 104 }),
 	})
 	rows[#rows + 1] = ui.gap(1, 10)
 	local defaultLabel = kind == "pax" and tr("Passenger default") or tr("Freight default")
@@ -134,14 +134,14 @@ local function controls(ctx, pattern, sel)
 	end
 	return ui.hbox({
 		ui.text(tr("Selected: {block}", { block = b and blockLabel(b, def) or "-" }), ui.WHITE, { width = 230 }),
-		ui.button("◀", function() move(-1) end, { enabled = sel > 1, tooltip = tr("Move left"), width = 40 }),
+		ui.button("<", function() move(-1) end, { enabled = sel > 1, tooltip = tr("Move left"), width = 40 }),
 		ui.gap(6, 1),
-		ui.button("▶", function() move(1) end, { enabled = sel < #pattern, tooltip = tr("Move right"), width = 40 }),
+		ui.button(">", function() move(1) end, { enabled = sel < #pattern, tooltip = tr("Move right"), width = 40 }),
 		ui.gap(6, 1),
-		ui.button("✕", function()
+		ui.button(tr("Remove"), function()
 			edit(ctx, function(p) table.remove(p, sel) end)
 			ctx.st.sel:set(math.max(1, sel - 1))
-		end, { enabled = b ~= nil and not required, width = 40,
+		end, { enabled = b ~= nil and not required, width = 90,
 			tooltip = required and tr("Every name needs this block, so two names never match.") or tr("Remove the selected block") }),
 	})
 end
@@ -178,7 +178,7 @@ local function helpPanel(ctx, b, def, samples)
 	local rows = {
 		ui.text("?  " .. tr(def.name), ui.AMBER),
 		ui.gap(1, 4),
-		ui.text(ui.wrap(tr(def.help), 70), ui.WHITE),
+		ui.text(ui.wrap(tr(def.help), ui.charsFor(250)), ui.WHITE),
 	}
 	if #samples > 0 and not def.separator then
 		rows[#rows + 1] = ui.gap(1, 6)
@@ -202,7 +202,7 @@ local function helpPanel(ctx, b, def, samples)
 		end
 	end
 	rows[#rows + 1] = ui.gap(1, 6)
-	rows[#rows + 1] = ui.small(ui.wrap(tr(def.empty), 80))
+	rows[#rows + 1] = ui.small(ui.wrap(tr(def.empty), ui.charsFor(250, true)))
 	return ui.blockOf({ size = { 274, -1 }, backgroundColor = ui.PANEL, padding = { 8, 10, 8, 10 } }, rows, true)
 end
 
@@ -252,6 +252,10 @@ end
 
 -- the preview --------------------------------------------------------------------------------------
 
+-- the preview's text width (panel minus padding and scroll bar); long names go on two lines
+local PREVIEW_TEXT_W = M.PREVIEW_W - 24 - 18
+local PREVIEW_CHARS = ui.charsFor(PREVIEW_TEXT_W)
+
 local function preview(ctx, pattern, samples)
 	local target = ctx.st.target:old()
 	local kind = ctx.st.kind:old()
@@ -271,13 +275,13 @@ local function preview(ctx, pattern, samples)
 				c.vehicleNumber = v
 				local name, info = engine.render(pattern, s.facts, c)
 				longest = math.max(longest, info.length)
-				rows[#rows + 1] = ui.text(name)
+				rows[#rows + 1] = ui.text(ui.wrap(name, PREVIEW_CHARS))
 			end
-			rows[#rows + 1] = ui.small(tr("on {line}", { line = c.lineName }))
+			rows[#rows + 1] = ui.small(ui.wrap(tr("on {line}", { line = c.lineName }), ui.charsFor(PREVIEW_TEXT_W, true)))
 		else
 			local name, info = engine.render(pattern, s.facts, c)
 			longest = math.max(longest, info.length)
-			rows[#rows + 1] = ui.text(name, info.shortened > 0 and ui.AMBER or ui.WHITE,
+			rows[#rows + 1] = ui.text(ui.wrap(name, PREVIEW_CHARS), info.shortened > 0 and ui.AMBER or ui.WHITE,
 				{ tooltip = info.shortened > 0 and tr("Shortened to fit the length limit.") or nil })
 			rows[#rows + 1] = ui.small(facts.describe(s.facts))
 		end
@@ -343,10 +347,10 @@ function M.render(ctx)
 	middle[#middle + 1] = palette(ctx, pattern, sel)
 	middle[#middle + 1] = ui.gap(1, 10)
 	if def then
-		middle[#middle + 1] = ui.hbox({ helpPanel(ctx, b, def, samples), ui.gap(10, 1), optionsPanel(ctx, b, def, sel) })
+		middle[#middle + 1] = ui.columns({ helpPanel(ctx, b, def, samples), ui.gap(10, 1), optionsPanel(ctx, b, def, sel) })
 	end
 
-	return ui.hbox({
+	return ui.columns({
 		rail(ctx),
 		ui.gap(14, 1),
 		ui.block({ size = { M.MID_W, M.BODY_H } }, ui.scroll(ui.vbox(middle), M.MID_W, M.BODY_H)),

@@ -60,11 +60,16 @@ function ui.small(value, color, opts)
 	return ui.text(value, color or ui.MUTED, opts)
 end
 
-function ui.layout(orientation, children)
-	return builtin.BoxLayout{ orientation = orientation, children = children }
+--- A BoxLayout with one of this mod's alignment classes (studio.css.lua): lns-col, lns-row, lns-top.
+function ui.layout(orientation, children, class)
+	return builtin.BoxLayout{ orientation = orientation, children = children, meta = { class = class } }
 end
-function ui.hbox(children) return ui.layout(builtin.type.Orientation.Horizontal, children) end
-function ui.vbox(children) return ui.layout(builtin.type.Orientation.Vertical, children) end
+--- Items side by side, their middles in line.
+function ui.hbox(children) return ui.layout(builtin.type.Orientation.Horizontal, children, "lns-row") end
+--- Items stacked, from the top, at the left.
+function ui.vbox(children) return ui.layout(builtin.type.Orientation.Vertical, children, "lns-col") end
+--- Columns or panels side by side, their tops in line.
+function ui.columns(children) return ui.layout(builtin.type.Orientation.Horizontal, children, "lns-top") end
 
 --- A Component around a layout: the only way to give a block a size, a padding, a border or a
 -- background. def: size {w, h} (-1 = free), minSize, padding {top, right, bottom, left},
@@ -81,7 +86,8 @@ function ui.blockOf(def, children, vertical)
 	for _i, k in ipairs({ "backgroundColor", "borderColor", "borderWidth", "padding" }) do
 		if def[k] then s[k] = def[k] end
 	end
-	local layout = vertical and ui.vbox(children) or ui.hbox(children)
+	-- the content starts at the top left of the block, whatever the block's size
+	local layout = vertical and ui.vbox(children) or ui.columns(children)
 	return builtin.Component{ meta = { styleSheet = ui.style(s), tooltip = def.tooltip, class = def.class }, layout = layout }
 end
 
@@ -141,10 +147,19 @@ function ui.chip(label, onClick, opts)
 	}
 end
 
---- A switch shown as a button with a box: "☑ Name new lines by themselves".
+--- A switch: the game's own check box with its label. (The game's font has no ballot box glyphs.)
 function ui.toggle(label, on, onChange, opts)
 	opts = opts or {}
-	return ui.button((on and "☑ " or "☐ ") .. label, function() onChange(not on) end,
+	local ok, node = pcall(function()
+		return builtin.CheckBox{
+			meta = { tooltip = opts.tooltip },
+			value = on and 1 or 0,
+			label = label,
+			onValueChange = safe(label, function(v) onChange(v == 1) end),
+		}
+	end)
+	if ok then return node end
+	return ui.button((on and "[x] " or "[  ] ") .. label, function() onChange(not on) end,
 		{ class = "lns-flat", tooltip = opts.tooltip, color = on and ui.WHITE or ui.MUTED })
 end
 
@@ -237,6 +252,12 @@ function ui.colorPicker(hex, onPick, tooltip, extra)
 	local swatch = ui.block({ size = { 22, 22 }, backgroundColor = rgba(hex or "888888"), borderColor = ui.EDGE, borderWidth = { 1, 1, 1, 1 } }, ui.text(""))
 	if ok then return ui.hbox({ swatch, ui.gap(6, 1), node }) end
 	return swatch
+end
+
+-- About how many characters of body text fit in a width (Lato at the game's medium font size);
+-- small text fits about a sixth more. Used to wrap text, since TextViews don't.
+function ui.charsFor(width, small)
+	return math.floor(width / (small and 5.0 or 5.9))
 end
 
 --- Splits a long text into lines of at most width characters (TextViews don't wrap).

@@ -7,6 +7,11 @@ function data()
 	local add = ssu.makeAdder(result)
 	-- the window opens in the middle of the screen
 	add("Window#kesso247-lns-window", { anchorPoint = { 0.5, 0.5 }, gravity = { 0.5, 0.5 } })
+	-- alignment: an inline styleSheet has no gravity, so our layouts carry classes. Without them the
+	-- game centers children: columns floated to the middle of the window, table rows drifted apart.
+	add("!lns-col > *", { gravity = { 0, 0 } }) -- stacked: from the top, at the left
+	add("!lns-top > *", { gravity = { 0, 0 } }) -- side by side, tops in line (columns, panels)
+	add("!lns-row > *", { gravity = { 0, 0.5 } }) -- side by side, middles in line (a row of items)
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
 	end)

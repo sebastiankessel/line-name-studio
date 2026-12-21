@@ -84,11 +84,11 @@ function M.clearTowns() townList = nil end
 
 local function pager(ctx, page, pages)
 	return ui.hbox({
-		ui.button("◀", function() ctx.st.page:set(math.max(1, page - 1)) end, { enabled = page > 1, width = 40 }),
+		ui.button("<", function() ctx.st.page:set(math.max(1, page - 1)) end, { enabled = page > 1, width = 40 }),
 		ui.gap(8, 1),
 		ui.text(tr("Page {page} of {pages}", { page = page, pages = math.max(1, pages) }), ui.MUTED),
 		ui.gap(8, 1),
-		ui.button("▶", function() ctx.st.page:set(math.min(pages, page + 1)) end, { enabled = page < pages, width = 40 }),
+		ui.button(">", function() ctx.st.page:set(math.min(pages, page + 1)) end, { enabled = page < pages, width = 40 }),
 	})
 end
 
@@ -165,7 +165,7 @@ local function wordsView(ctx)
 			ui.gap(20, 1),
 			ui.field(item.w.to, function(v) ctx.update(function(x) if x.words[i] then x.words[i].to = text.trim(v) end end) end, { width = 150, maxLength = 12 }),
 			ui.gap(10, 1),
-			ui.button("✕", function() ctx.update(function(x) table.remove(x.words, i) end) end, { width = 40, tooltip = tr("Remove this word") }),
+			ui.button(tr("Remove"), function() ctx.update(function(x) table.remove(x.words, i) end) end, { width = 90, tooltip = tr("Remove this word") }),
 		})
 		rows[#rows + 1] = ui.gap(1, 4)
 	end

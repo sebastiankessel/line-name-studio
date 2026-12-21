@@ -35,7 +35,7 @@ function M.render(ctx)
 	local left = {
 		ui.text(tr("Line colors"), ui.AMBER),
 		ui.gap(1, 6),
-		ui.choices(translated(LINE_CHOICES), d.colors.line, function(v) ctx.update(function(x) x.colors.line = v end) end, { width = 150 }),
+		ui.choices(translated(LINE_CHOICES), d.colors.line, function(v) ctx.update(function(x) x.colors.line = v end) end, { width = 136 }),
 		ui.gap(1, 12),
 	}
 	if d.colors.line == "role" then
@@ -71,14 +71,15 @@ function M.render(ctx)
 	local right = {
 		ui.text(tr("Vehicle colors"), ui.AMBER),
 		ui.gap(1, 6),
-		ui.choices(translated(VEHICLE_CHOICES), d.colors.vehicle, function(v) ctx.update(function(x) x.colors.vehicle = v end) end, { width = 150 }),
+		ui.choices(translated(VEHICLE_CHOICES), d.colors.vehicle, function(v) ctx.update(function(x) x.colors.vehicle = v end) end, { width = 120 }),
 		ui.gap(1, 12),
 		ui.small(ui.wrap(tr("Colors change when you press Save, and on new lines after that."), 60)),
 	}
-	return ui.block({ size = { M.WIDTH, M.BODY_H } }, ui.hbox({
-		ui.block({ size = { 640, M.BODY_H } }, ui.vbox(left)),
-		ui.gap(30, 1),
-		ui.block({ size = { 500, M.BODY_H } }, ui.vbox(right)),
+	-- the buttons get the game's padding on top of their width: 4 x 136 is about 640 drawn
+	return ui.block({ size = { M.WIDTH, M.BODY_H } }, ui.columns({
+		ui.block({ size = { 690, M.BODY_H } }, ui.vbox(left)),
+		ui.gap(24, 1),
+		ui.block({ size = { 440, M.BODY_H } }, ui.vbox(right)),
 	}))
 end
 

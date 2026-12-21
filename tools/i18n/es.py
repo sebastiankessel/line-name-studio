@@ -105,7 +105,7 @@ T = {
 "In the game": "En el juego", "Short name": "Nombre corto", "No town matches.": "Ninguna ciudad coincide.",
 "Empty fields use the gray suggestion: the Words list for short names, the first letters for codes.": "Los campos vacíos usan la sugerencia gris: la lista Palabras para los nombres cortos, las primeras letras para los códigos.",
 "Whole words that get shorter wherever short names are on: in stop, town and industry names. Station becomes Sta.": "Palabras enteras que se acortan donde los nombres cortos están activos: en nombres de paradas, ciudades e industrias. Estación pasa a Est.",
-"Word": "Palabra", "Short": "Corto", "Remove this word": "Quitar esta palabra", "+ Add a word": "+ Añadir una palabra",
+"Word": "Palabra", "Short": "Corto", "Remove this word": "Quitar esta palabra", "Remove": "Quitar", "+ Add a word": "+ Añadir una palabra",
 "Short names for goods, used by the Cargo block when its short names are on.": "Nombres cortos para las mercancías, que usa el bloque Carga cuando sus nombres cortos están activos.",
 "1 stop": "1 parada", "{n} stops": "{n} paradas", "1 town": "1 ciudad", "{n} towns": "{n} ciudades",
 "Line Name Studio: names and colors for your lines.": "Line Name Studio: nombres y colores para tus líneas.",
