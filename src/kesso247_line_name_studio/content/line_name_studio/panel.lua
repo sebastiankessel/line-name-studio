@@ -67,8 +67,9 @@ local function body(entity, version, bump)
 	local helpLine
 	if roleKey then
 		local view = naming.role(roleKey, s, lang)
+		-- a TextView does not wrap: a guess shows only the role's name, so long languages still fit
 		local line = view.name .. ": " .. view.help
-		if guessed then line = tr("No role yet. Suggested: {role}", { role = line }) end
+		if guessed then line = tr("No role yet. Suggested: {role}", { role = view.name }) end
 		helpLine = ui.text(line, guessed and ui.MUTED or ui.WHITE)
 	else
 		helpLine = ui.text(tr("No role yet. Click one."), ui.MUTED)
