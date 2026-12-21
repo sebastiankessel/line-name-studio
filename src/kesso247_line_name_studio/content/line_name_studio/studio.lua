@@ -173,10 +173,6 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		})
 
 		local rows = { ui.hbox(tabRow), ui.gap(1, 10) }
-		if not store.started() then
-			rows[#rows + 1] = ui.small(tr("Nothing is renamed until you press Save. Lines whose name starts with a role code keep that role and their color."), ui.AMBER)
-			rows[#rows + 1] = ui.gap(1, 8)
-		end
 		rows[#rows + 1] = body
 		rows[#rows + 1] = ui.gap(1, 12)
 		local msg = note:old()

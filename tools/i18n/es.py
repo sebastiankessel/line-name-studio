@@ -98,7 +98,7 @@ T = {
 "Add after the selected block (hover for help)": "Añadir después del bloque seleccionado (pasa el ratón para ver la ayuda)",
 "Roles": "Roles", "Words": "Palabras", "Codes for the game's language:": "Códigos para el idioma del juego:", "Color": "Color",
 "Help (fixed, also shown in the line window)": "Ayuda (fija, también en la ventana de la línea)", "Color of {role} lines": "Color de las líneas {role}",
-"Reset this language": "Restablecer este idioma", "Back to the default codes, names and colors for this language.": "Vuelve a los códigos, nombres y colores por defecto de este idioma.",
+"Reset this language": "Restablecer este idioma", "Reset to defaults": "Restablecer valores", "→ no change": "→ sin cambios", "Back to the default codes, names and colors for this language.": "Vuelve a los códigos, nombres y colores por defecto de este idioma.",
 "Passenger roles first, then freight. Changing a code renames that role's lines.": "Primero los roles de pasajeros, después los de carga. Cambiar un código renombra las líneas de ese rol.",
 "Each language starts with its own codes and keeps your edits for that language.": "Cada idioma empieza con sus propios códigos y guarda tus cambios para ese idioma.",
 "Page {page} of {pages}": "Página {page} de {pages}", "Search towns": "Buscar ciudades", "{n} towns on this map": "{n} ciudades en este mapa",

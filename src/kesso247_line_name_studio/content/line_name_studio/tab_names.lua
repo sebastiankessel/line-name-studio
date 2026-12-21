@@ -236,11 +236,10 @@ local function optionsPanel(ctx, b, def, sel)
 				rows[#rows + 1] = flow({ ui.choices(list, value, function(v) set(o.key, v) end) }, 250)
 			elseif o.kind == "number" then
 				local n = tonumber(value) or o.default
-				rows[#rows + 1] = ui.hbox({
-					ui.button("−", function() set(o.key, math.max(o.min, n - 1)) end, { enabled = n > o.min, width = 36 }),
-					ui.block({ size = { 44, -1 } }, ui.text(tostring(n))),
-					ui.button("+", function() set(o.key, math.min(o.max, n + 1)) end, { enabled = n < o.max, width = 36 }),
-				})
+				rows[#rows + 1] = ui.stepper(n,
+					function() set(o.key, math.max(o.min, n - 1)) end,
+					function() set(o.key, math.min(o.max, n + 1)) end,
+					{ canMinus = n > o.min, canPlus = n < o.max })
 			elseif o.kind == "text" then
 				rows[#rows + 1] = ui.field(value, function(v) set(o.key, v) end, { width = 200, maxLength = o.maxLength, live = true })
 			end
@@ -254,7 +253,7 @@ end
 
 -- the preview's text width (panel minus padding and scroll bar); long names go on two lines
 local PREVIEW_TEXT_W = M.PREVIEW_W - 24 - 18
-local PREVIEW_CHARS = ui.charsFor(PREVIEW_TEXT_W)
+local PREVIEW_CHARS = ui.charsFor(PREVIEW_TEXT_W) - 2
 
 local function preview(ctx, pattern, samples)
 	local target = ctx.st.target:old()
@@ -266,35 +265,41 @@ local function preview(ctx, pattern, samples)
 	if #samples == 0 then
 		rows[#rows + 1] = ui.small(ui.wrap(tr("No lines of this kind yet. Build one and it shows here."), 40))
 	end
+	-- each name as before (gray) and after (white, behind an arrow), so the change is plain to see
+	local function beforeAfter(now, name, info, tooltip)
+		longest = math.max(longest, info.length)
+		rows[#rows + 1] = ui.small(ui.wrap(now ~= "" and now or "—", PREVIEW_CHARS), ui.MUTED)
+		local same = now == name
+		local shown = same and tr("→ no change") or ("→ " .. name)
+		local color = same and ui.MUTED or (info.shortened > 0 and ui.AMBER or ui.WHITE)
+		if info.shortened > 0 then tooltip = tooltip .. "\n" .. tr("Shortened to fit the length limit.") end
+		rows[#rows + 1] = ui.text(ui.wrap(shown, PREVIEW_CHARS), color, { tooltip = tooltip })
+		rows[#rows + 1] = ui.gap(1, 8)
+	end
 	for _i, s in ipairs(samples) do
 		local c = ctxFor(s.entity, s.facts, d, lang, s.role)
 		if ctx.mode == "vehicle" then
 			c.lineName = naming.nameFor(s.entity, s.facts, d, lang, { role = s.role })
 			local vehicles = facts.vehicles(s.entity)
-			for v = 1, math.min(2, math.max(1, #vehicles)) do
+			for v = 1, math.min(2, #vehicles) do
 				c.vehicleNumber = v
 				local name, info = engine.render(pattern, s.facts, c)
-				longest = math.max(longest, info.length)
-				rows[#rows + 1] = ui.text(ui.wrap(name, PREVIEW_CHARS))
+				beforeAfter(facts.name(vehicles[v]) or "", name, info, tr("on {line}", { line = c.lineName }))
 			end
-			rows[#rows + 1] = ui.small(ui.wrap(tr("on {line}", { line = c.lineName }), ui.charsFor(PREVIEW_TEXT_W, true)))
 		else
 			local name, info = engine.render(pattern, s.facts, c)
-			longest = math.max(longest, info.length)
-			rows[#rows + 1] = ui.text(ui.wrap(name, PREVIEW_CHARS), info.shortened > 0 and ui.AMBER or ui.WHITE,
-				{ tooltip = info.shortened > 0 and tr("Shortened to fit the length limit.") or nil })
-			rows[#rows + 1] = ui.small(facts.describe(s.facts))
+			beforeAfter(facts.name(s.entity) or "", name, info, facts.describe(s.facts))
 		end
-		rows[#rows + 1] = ui.gap(1, 8)
 	end
 	rows[#rows + 1] = ui.gap(1, 6)
 	rows[#rows + 1] = ui.small(tr("Longest name: {n} of {limit} characters", { n = longest, limit = d.limit }))
 	rows[#rows + 1] = ui.gap(1, 4)
 	rows[#rows + 1] = ui.hbox({
 		ui.small(tr("Length limit"), ui.MUTED, { width = 110 }),
-		ui.button("−", function() ctx.update(function(x) x.limit = math.max(20, x.limit - 5) end) end, { width = 36 }),
-		ui.block({ size = { 44, -1 } }, ui.text(tostring(d.limit))),
-		ui.button("+", function() ctx.update(function(x) x.limit = math.min(120, x.limit + 5) end) end, { width = 36 }),
+		ui.stepper(d.limit,
+			function() ctx.update(function(x) x.limit = math.max(20, x.limit - 5) end) end,
+			function() ctx.update(function(x) x.limit = math.min(120, x.limit + 5) end) end,
+			{ canMinus = d.limit > 20, canPlus = d.limit < 120 }),
 	})
 	return ui.blockOf({ size = { M.PREVIEW_W, M.BODY_H }, backgroundColor = ui.PANEL, padding = { 10, 12, 10, 12 } },
 		{ ui.scroll(ui.vbox(rows), M.PREVIEW_W - 24, M.BODY_H - 20) }, true)

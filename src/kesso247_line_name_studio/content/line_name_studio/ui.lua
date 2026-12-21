@@ -60,9 +60,20 @@ function ui.small(value, color, opts)
 	return ui.text(value, color or ui.MUTED, opts)
 end
 
+-- The game shares a layout's spare room out among its items, so a short column spread its items
+-- down the window. A spacer (the game's own classes, as in its map editor) at the end of every
+-- layout takes all the spare room instead.
+local function spacer(orientation)
+	local class = orientation == builtin.type.Orientation.Vertical and "vertical-spacer" or "horizontal-spacer"
+	return builtin.Component{ meta = { class = class } }
+end
+
 --- A BoxLayout with one of this mod's alignment classes (studio.css.lua): lns-col, lns-row, lns-top.
 function ui.layout(orientation, children, class)
-	return builtin.BoxLayout{ orientation = orientation, children = children, meta = { class = class } }
+	local list = {}
+	for _i, c in ipairs(children) do list[#list + 1] = c end
+	list[#list + 1] = spacer(orientation)
+	return builtin.BoxLayout{ orientation = orientation, children = list, meta = { class = class } }
 end
 --- Items side by side, their middles in line.
 function ui.hbox(children) return ui.layout(builtin.type.Orientation.Horizontal, children, "lns-row") end
@@ -189,15 +200,16 @@ end
 function ui.field(value, onChange, opts)
 	opts = opts or {}
 	local handler = safe("field", function(v) if type(v) == "string" then onChange(v) end end)
-	return ui.block({ size = { opts.width or 160, 32 } }, builtin.TextInputField{
-		meta = { tooltip = opts.tooltip },
+	local size = { opts.width or 160, 32 }
+	return builtin.TextInputField{
+		meta = { tooltip = opts.tooltip, styleSheet = ui.style{ size = size } },
 		value = tostring(value or ""),
 		placeholderText = opts.placeholder or "",
 		maxLength = opts.maxLength or 40,
 		acceptOnFocusLoss = true,
 		onValueChange = handler,
 		onTyping = opts.live and handler or nil,
-	})
+	}
 end
 
 --- An image from the game (icons).
@@ -256,8 +268,21 @@ end
 
 -- About how many characters of body text fit in a width (Lato at the game's medium font size);
 -- small text fits about a sixth more. Used to wrap text, since TextViews don't.
-function ui.charsFor(width, small)
-	return math.floor(width / (small and 5.0 or 5.9))
+function ui.charsFor(width)
+	-- measured in the game: about 46 characters of preview text in 288 points
+	return math.floor(width / 6.6)
+end
+
+--- A number with − and + buttons: "−  3  +".
+function ui.stepper(n, onMinus, onPlus, opts)
+	opts = opts or {}
+	return ui.hbox({
+		ui.button("−", onMinus, { enabled = opts.canMinus ~= false, width = 32 }),
+		ui.gap(12, 1),
+		ui.text(tostring(n)),
+		ui.gap(12, 1),
+		ui.button("+", onPlus, { enabled = opts.canPlus ~= false, width = 32 }),
+	})
 end
 
 --- Splits a long text into lines of at most width characters (TextViews don't wrap).

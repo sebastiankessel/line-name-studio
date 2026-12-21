@@ -28,8 +28,6 @@ end
 local function rolesView(ctx)
 	local d, lang = ctx.d, ctx.lang
 	local rows = {
-		ui.hbox({ ui.text(tr("Codes for the game's language:"), ui.MUTED), ui.gap(8, 1), ui.text(i18n.languageName(), ui.AMBER) }),
-		ui.gap(1, 8),
 		ui.hbox({
 			ui.small(tr("Color"), ui.MUTED, { width = 96 }),
 			ui.small(tr("Code"), ui.MUTED, { width = 96 }),
@@ -67,13 +65,11 @@ local function rolesView(ctx)
 	end
 	rows[#rows + 1] = ui.gap(1, 8)
 	rows[#rows + 1] = ui.hbox({
-		ui.button(tr("Reset this language"), function() ctx.update(function(x) x.roles[lang] = nil end) end,
+		ui.button(tr("Reset to defaults"), function() ctx.update(function(x) x.roles[lang] = nil end) end,
 			{ tooltip = tr("Back to the default codes, names and colors for this language.") }),
 		ui.gap(12, 1),
 		ui.small(tr("Passenger roles first, then freight. Changing a code renames that role's lines.")),
 	})
-	rows[#rows + 1] = ui.gap(1, 4)
-	rows[#rows + 1] = ui.small(tr("Each language starts with its own codes and keeps your edits for that language."))
 	return ui.vbox(rows)
 end
 
