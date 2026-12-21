@@ -1,5 +1,5 @@
---- The panel in the game's line window, under the line name: one row of role buttons (passenger,
--- a divider, freight, with the game's icons), the role's help line and the two locks.
+--- The panel in the game's line window, under the line name: a row of passenger role buttons and a
+-- row of freight role buttons (with the game's icons), the role's help line and the two locks.
 -- Roles that don't fit the line are dimmed but still work.
 local MOD = "kesso247_line_name_studio"
 local req = ug_require or require
@@ -52,20 +52,17 @@ local function body(entity, version, bump)
 		})
 	end
 
-	local row = { ui.icon(ui.ICON_PERSON, 18, tr("Passenger roles")), ui.gap(6, 1) }
-	for _i, r in ipairs(roles.ofKind("pax")) do
-		row[#row + 1] = roleButton(r)
-		row[#row + 1] = ui.gap(4, 1)
+	-- two rows, passenger then freight: nine chips in one row are wider than the line window
+	local function roleRow(kindKey, icon, label)
+		local row = { ui.icon(icon, 18, tr(label)), ui.gap(8, 1) }
+		for _i, r in ipairs(roles.ofKind(kindKey)) do
+			row[#row + 1] = roleButton(r)
+			row[#row + 1] = ui.gap(4, 1)
+		end
+		return ui.hbox(row)
 	end
-	row[#row + 1] = ui.gap(6, 1)
-	row[#row + 1] = ui.block({ size = { 1, 24 }, backgroundColor = ui.EDGE }, ui.text(""))
-	row[#row + 1] = ui.gap(10, 1)
-	row[#row + 1] = ui.icon(ui.ICON_CARGO, 18, tr("Freight roles"))
-	row[#row + 1] = ui.gap(6, 1)
-	for _i, r in ipairs(roles.ofKind("freight")) do
-		row[#row + 1] = roleButton(r)
-		row[#row + 1] = ui.gap(4, 1)
-	end
+	local paxRow = roleRow("pax", ui.ICON_PERSON, "Passenger roles")
+	local freightRow = roleRow("freight", ui.ICON_CARGO, "Freight roles")
 
 	local helpLine
 	if roleKey then
@@ -95,7 +92,9 @@ local function body(entity, version, bump)
 	})
 
 	return ui.blockOf({ padding = { 6, 8, 8, 8 } }, {
-		ui.hbox(row),
+		paxRow,
+		ui.gap(1, 4),
+		freightRow,
 		ui.gap(1, 6),
 		helpLine,
 		ui.gap(1, 6),

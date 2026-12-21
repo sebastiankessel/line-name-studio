@@ -19,15 +19,15 @@ start it again. Loading a save again is not enough.
 
 Press **LNS probe** in the mod buttons at the top of the screen.
 
-- [ ] P1. Button looks: which of A to E show their color (teal), and how do they look on hover?
+- [x] P1. Button looks: which of A to E show their color (teal), and how do they look on hover?
       (The role chips use C: a colored Component inside a flat button.)
-- [ ] P2. The window opens in the middle of the screen.
-- [ ] P3. The color picker (4) opens the game's palette; the picked color shows.
+- [x] P2. The window opens in the middle of the screen.
+- [x] P3. The color picker (4) opens the game's palette; the picked color shows.
 - [ ] P4. Save data +1, then save the game, quit, start again, load: does the number keep counting?
-- [ ] P5. Userdata write+read: does the text under it say it read back what it wrote?
-- [ ] P6. Press 7 and 8, then copy the `[lns_probe]` lines from `stdout.txt`. They hold the game
+- [x] P5. Userdata write+read: does the text under it say it read back what it wrote?
+- [x] P6. Press 7 and 8, then copy the `[lns_probe]` lines from `stdout.txt`. They hold the game
       language, the line stops, their load fields, towns and cargo names.
-- [ ] P7. Open a line: three small colored buttons show under the line name. Do they keep their
+- [x] P7. Open a line: three small colored buttons show under the line name. Do they keep their
       colors, and is the dimmed one see-through?
 
 ## A. Start
@@ -76,7 +76,8 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 
 ## G. Line window
 
-- [ ] G1. Open a line: under its name, a person icon with six role chips, then a cargo icon with three.
+- [ ] G1. Open a line: under its name, a row with a person icon and six role chips, and a row with a
+      cargo icon and three.
       Chips that don't fit the line are dimmed; the line's role has a ring.
 - [ ] G2. Click another role: the line is renamed (and recolored if Color auto).
 - [ ] G3. Rename the line by hand in the game: the mod leaves it, and Name locked shows.
