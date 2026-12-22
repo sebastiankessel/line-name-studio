@@ -63,7 +63,7 @@ function naming.nameFor(entity, f, s, lang, opts)
 	local number = store.numberFor(entity, roleKey, f.typeCode)
 	local pattern = settings.patternFor(s, roleKey, f.kind)
 	local name, info = engine.render(pattern, f, {
-		roleCode = view and view.code, roleName = view and view.name, number = number,
+		roleCode = view and view.code, roleName = view and view.name, number = number, roleKey = roleKey,
 		short = naming.short(s), limit = s.limit,
 	})
 	return name, info, roleKey, number
@@ -154,7 +154,7 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName)
 		if s.vehicle.on then
 			local vi = facts.vehicleInfo(v)
 			local name = engine.render(pattern, f, {
-				roleCode = view and view.code, roleName = view and view.name, number = rec.n,
+				roleCode = view and view.code, roleName = view and view.name, number = rec.n, roleKey = rec.role,
 				lineName = lineName, vehicleNumber = i, short = naming.short(s), limit = s.limit,
 				model = vi.model, year = vi.year,
 			})

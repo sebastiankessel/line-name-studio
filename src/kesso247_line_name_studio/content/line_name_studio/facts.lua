@@ -86,16 +86,6 @@ local function loads(stop)
 	return out
 end
 
--- words in stop names that mark a station, airport or port (for the Shuttle guess)
-local HUB_WORDS = { "station", "airport", "port", "harbour", "harbor", "terminal", "estacion", "aeropuerto", "puerto",
-	"bahnhof", "flughafen", "hafen", "gare", "aeroport", "stazione", "aeroporto", "porto" }
-
-local function looksLikeHub(name)
-	local key = (name or ""):lower()
-	key = key:gsub("ó", "o"):gsub("é", "e")
-	for _i, w in ipairs(HUB_WORDS) do if key:find(w, 1, true) then return true end end
-	return false
-end
 
 local TYPE_MODES = {
 	{ "TRAM", "TM" }, { "ELECTRIC_TRAM", "TM" }, { "TRAIN", "R" }, { "ELECTRIC_TRAIN", "R" },
@@ -120,8 +110,11 @@ end
 local run = nil
 
 --- Starts a batch: reads the station-to-town map once. Call facts.finish() after.
+local hubCache = nil
+
 function facts.begin()
 	run = { s2t = try(api.engine.system.stationSystem.getStation2TownMap) or {}, industries = {} }
+	hubCache = nil
 end
 
 function facts.finish() run = nil end
@@ -168,6 +161,49 @@ local function positionOf(station)
 	local x, y = tonumber(p.x or p[1]), tonumber(p.y or p[2])
 	if x == nil or y == nil then return nil end
 	return x, y
+end
+
+-- How far from a hub's middle a stop may be and still serve it: an airport or port is big, so its
+-- street stops can be well away from where the game puts it.
+local HUB_REACH = { R = 250, A = 500, S = 350 }
+
+--- Every station on a train, plane or ship line: { { x, y, name, group, reach } }. Read once and
+-- kept until facts.begin() (a Save) starts a new batch.
+local function hubs()
+	if hubCache then return hubCache end
+	local out, seen = {}, {}
+	for _i, e in ipairs(facts.lines() or {}) do
+		local code = typeCodeOf(e, "pax")
+		local reach = HUB_REACH[code]
+		local line = reach and try(api.engine.getComponent, e, ct().LINE)
+		if line and line.stops then
+			for i = 1, #line.stops do
+				local stop = line.stops[i]
+				if not seen[stop.stationGroup] then
+					seen[stop.stationGroup] = true
+					local x, y = positionOf(stationOf(stop))
+					if x then
+						out[#out + 1] = { x = x, y = y, group = stop.stationGroup, reach = reach,
+							name = facts.name(stop.stationGroup) or "?" }
+					end
+				end
+			end
+		end
+	end
+	hubCache = out
+	return out
+end
+
+--- The hub (station, airport or port) a stop is at or next to: its name, or nil.
+local function hubNear(group, x, y)
+	if x == nil then return nil end
+	local best, bestD = nil, nil
+	for _i, h in ipairs(hubs()) do
+		if h.group == group then return h.name end
+		local d = math.sqrt((h.x - x) ^ 2 + (h.y - y) ^ 2)
+		if d <= h.reach and (bestD == nil or d < bestD) then best, bestD = h, d end
+	end
+	return best and best.name or nil
 end
 
 --- "cw" or "ccw" for a loop, nil for anything else. A loop has at least three stops and visits no
@@ -232,8 +268,9 @@ function facts.line(entity)
 		}
 		local industry, warehouse = industryAt(r.station)
 		s.industry, s.warehouse = industry, warehouse
-		s.hub = looksLikeHub(s.name)
 		s.x, s.y = positionOf(r.station)
+		s.hubName = hubNear(s.group, s.x, s.y)
+		s.hub = s.hubName ~= nil
 		stops[i] = s
 	end
 	local typeCode = typeCodeOf(entity, kind)

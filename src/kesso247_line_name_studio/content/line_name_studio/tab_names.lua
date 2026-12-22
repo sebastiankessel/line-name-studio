@@ -70,11 +70,11 @@ local function rail(ctx)
 	rows[#rows + 1] = ui.hbox({
 		ui.button(ui.hbox({ ui.icon(ui.ICON_PERSON, 16), ui.gap(6, 1), ui.text(tr("Passenger")) }), function()
 			ctx.st.kind:set("pax"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "pax", width = (M.RAIL_W - 36) / 2 }),
+		end, { primary = kind == "pax", width = (M.RAIL_W - 56) / 2 }),
 		ui.gap(6, 1),
 		ui.button(ui.hbox({ ui.icon(ui.ICON_CARGO, 16), ui.gap(6, 1), ui.text(tr("Freight")) }), function()
 			ctx.st.kind:set("freight"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "freight", width = (M.RAIL_W - 36) / 2 }),
+		end, { primary = kind == "freight", width = (M.RAIL_W - 56) / 2 }),
 	})
 	rows[#rows + 1] = ui.gap(1, 10)
 	local defaultLabel = kind == "pax" and tr("Passenger default") or tr("Freight default")
@@ -167,7 +167,7 @@ local function ctxFor(entity, f, d, lang, rolesKey)
 	local r = rolesKey or naming.roleOf(entity, f, rec, d)
 	local view = r and naming.role(r, d, lang) or nil
 	return {
-		roleCode = view and view.code, roleName = view and view.name,
+		roleCode = view and view.code, roleName = view and view.name, roleKey = r,
 		number = store.numberFor(entity, r, f.typeCode),
 		short = naming.short(d), limit = d.limit, lineName = facts.name(entity), vehicleNumber = 1,
 	}

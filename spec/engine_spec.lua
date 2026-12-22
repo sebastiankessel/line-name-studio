@@ -155,11 +155,11 @@ describe("text.diff", function()
 end)
 
 describe("route: hubs and repeated town names", function()
-	local function ctx() return { roleCode = "SH", number = 1, short = { towns = {}, words = {} } } end
+	local function ctx() return { roleCode = "SH", roleKey = "SH", number = 1, short = { towns = {}, words = {} } } end
 	local route = { { b = "route", source = "towns", span = "ends", once = true } }
 	it("puts the hub of a bus line last, by its stop name, without the town twice", function()
 		local f = { kind = "pax", typeCode = "B", stops = {
-			stop("Mendoza Airport", "Mendoza", "7", nil, { hub = true }), stop("Plaza", "Mendoza", "7") } }
+			stop("Camino de la Vía", "Mendoza", "7", nil, { hub = true, hubName = "Mendoza Airport" }), stop("Plaza", "Mendoza", "7") } }
 		assert.equal("Mendoza – Airport", (engine.render(route, f, ctx())))
 		local keep = { { b = "route", source = "towns", span = "ends", once = false } }
 		assert.equal("Mendoza – Mendoza Airport", (engine.render(keep, f, ctx())))
@@ -168,6 +168,25 @@ describe("route: hubs and repeated town names", function()
 		local f = { kind = "pax", typeCode = "B", stops = {
 			stop("Centro", "Córdoba", "3"), stop("Córdoba Aserradero", nil, nil, "Aserradero") } }
 		assert.equal("Córdoba – Aserradero", (engine.render(route, f, ctx())))
+	end)
+	it("leaves other roles alone", function()
+		local f = { kind = "pax", typeCode = "B", stops = {
+			stop("Avenida Estación", "San Luis", "5", nil, { hub = true, hubName = "San Luis Station" }), stop("Plaza", "San Luis", "5") } }
+		local c = ctx(); c.roleKey = "LC"
+		assert.equal("San Luis", (engine.render(route, f, c)))
+	end)
+	it("drops the town from a stop block when the route shows it", function()
+		local f = { kind = "pax", typeCode = "TM", stops = {
+			stop("Centro", "Entre Ríos", "4"), stop("Entre Ríos Granja de cultivos", "Entre Ríos", "4") } }
+		local p = { { b = "route", source = "towns", span = "ends", once = true }, { b = "sep", text = "-" }, { b = "last_stop" } }
+		assert.equal("Entre Ríos-Granja de cultivos", (engine.render(p, f, ctx())))
+		p[1].once = false
+		assert.equal("Entre Ríos – Entre Ríos-Entre Ríos Granja de cultivos", (engine.render(p, f, ctx())))
+	end)
+	it("keeps a separator at the end", function()
+		local f = { kind = "pax", typeCode = "B", stops = {} }
+		local p = { { b = "line_name" }, { b = "sep", text = "(" }, { b = "vehicle_number", width = 2 }, { b = "sep", text = ")" } }
+		assert.equal("EX-A-001(01)", (engine.render(p, f, { lineName = "EX-A-001", vehicleNumber = 1 })))
 	end)
 	it("leaves trains between two stations alone", function()
 		local f = { kind = "pax", typeCode = "R", stops = {

@@ -140,10 +140,10 @@ local function dedupe(items)
 	return out
 end
 
--- A bus or tram line with one end at a station, airport or port (a Shuttle): that end is
--- written by its stop name and goes last, so the name shows which hub the line serves.
-local function hubEnd(facts, stops)
-	if facts.typeCode ~= "B" and facts.typeCode ~= "TM" then return nil end
+-- A Shuttle with one end at or next to a station, airport or port: that end is written by the
+-- hub's name and goes last, so the name shows which hub the line serves.
+local function hubEnd(facts, stops, ctx)
+	if ctx.roleKey ~= "SH" then return nil end
 	local a, z = stops[1], stops[#stops]
 	if a.hub and not z.hub then return 1 end
 	if z.hub and not a.hub then return #stops end
@@ -151,7 +151,7 @@ local function hubEnd(facts, stops)
 end
 
 --- The route items, before they are joined.
-local function routeItems(b, facts, short, over)
+local function routeItems(b, facts, short, over, ctx)
 	local stops = facts.stops or {}
 	if #stops < 2 then return nil end
 	local source = over.source or b.source or "towns"
@@ -166,7 +166,7 @@ local function routeItems(b, facts, short, over)
 	else
 		picked = { stops[1], stops[#stops] }
 	end
-	local hub = source == "towns" and hubEnd(facts, stops) or nil
+	local hub = source == "towns" and hubEnd(facts, stops, ctx or {}) or nil
 	if hub then
 		local hubStop = stops[hub]
 		local rest = {}
@@ -182,7 +182,7 @@ local function routeItems(b, facts, short, over)
 	local items = {}
 	for _i, s in ipairs(picked) do
 		local v
-		if hub and s == stops[hub] then v = nameOf(s.name, useShort, short)
+		if hub and s == stops[hub] then v = nameOf(s.hubName or s.name, useShort, short)
 		elseif source == "stops" then v = nameOf(s.name, useShort, short)
 		elseif source == "codes" then v = s.town and engine.townCode(s.town, s.townKey, short) or nil
 		elseif source == "industries" then v = nameOf(s.industry or s.name, useShort, short)
@@ -218,7 +218,7 @@ local function value(b, facts, ctx, over)
 		if b.digits == "2" then return ctx.year:sub(-2) end
 		return ctx.year
 	elseif id == "route" then
-		local items = routeItems(b, facts, short, over.route or {})
+		local items = routeItems(b, facts, short, over.route or {}, ctx)
 		if items == nil then return nil end
 		local s = table.concat(items, blocks.ROUTE_JOIN)
 		if over.routeMax and text.len(s) > over.routeMax then s = text.cut(s, over.routeMax) end
@@ -292,7 +292,38 @@ local function join(pattern, values)
 			end
 		end
 	end
+	-- separators after the last block stay, when the block before them was written
+	if haveValue and not sawEmpty and #pendingSeps > 0 then out[#out + 1] = table.concat(pendingSeps) end
 	return text.trim(table.concat(out))
+end
+
+local NAMED_STOP = { first_stop = true, last_stop = true, first_industry = true, last_industry = true }
+
+-- With Town name only once (the Route block's option, on unless turned off), a stop or industry
+-- name that starts with a town the name already shows loses that town: "Entre Ríos – Entre Ríos
+-- Granja de cultivos" gives "Entre Ríos – Granja de cultivos".
+local function townOnce(pattern, facts, values)
+	for _i, b in ipairs(pattern) do
+		if b.b == "route" and b.once == false then return end
+	end
+	local towns = {}
+	for _i, s in ipairs(facts.stops or {}) do
+		if s.town and s.town ~= "" then towns[s.town] = true end
+	end
+	for i, b in ipairs(pattern) do
+		local v = values[i]
+		if NAMED_STOP[b.b] and v then
+			for t in pairs(towns) do
+				if #v > #t + 1 and v:sub(1, #t + 1) == t .. " " then
+					local elsewhere = false
+					for j, w in pairs(values) do
+						if j ~= i and w and w:find(t, 1, true) then elsewhere = true end
+					end
+					if elsewhere then values[i] = v:sub(#t + 2); break end
+				end
+			end
+		end
+	end
 end
 
 local function renderWith(pattern, facts, ctx, over)
@@ -300,6 +331,7 @@ local function renderWith(pattern, facts, ctx, over)
 	for i, b in ipairs(pattern) do
 		if b.b ~= "sep" then values[i] = value(b, facts, ctx, over) end
 	end
+	townOnce(pattern, facts, values)
 	return join(pattern, values)
 end
 

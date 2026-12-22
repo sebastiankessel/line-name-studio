@@ -4,7 +4,7 @@
 -- their state per recipe call order.
 local mock = {}
 
-local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7 }
+local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8 }
 local MODES = { TRAM = 10, TRAIN = 11, BUS = 12, TRUCK = 13, SHIP = 14 }
 
 -- cargo ids from 0: passengers, then goods
@@ -23,6 +23,9 @@ function mock.reset()
 	local function group(id, n, town, industry)
 		name(id, n)
 		add(id, CT.STATION_GROUP, { stations = { id + 100 } })
+		-- stations sit 1 km apart, except Neuquén Central Station, 100 m from the Oil Field train stop
+		local x = id == 205 and 3100 or (id - 200) * 1000
+		add(id + 100, CT.STATION, { catchmentAreas = { { position = { x = x, y = 0 } } } })
 		w.s2t[id + 100] = town
 		if industry then
 			name(id + 500, industry)

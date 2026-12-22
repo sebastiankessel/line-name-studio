@@ -179,7 +179,7 @@ function ui.chip(label, onClick, opts)
 		content = inner,
 		onClick = safe(label, onClick),
 	}
-	ui.WIDTH_OF[node] = opts.width or (text.len(label) * 7 + 24)
+	ui.WIDTH_OF[node] = (opts.width or (text.len(label) * 7.5 + 24)) + 16 -- plus the button's own margin
 	return node
 end
 
@@ -320,8 +320,9 @@ function ui.pieceLines(parts, sameColor, changedColor, maxChars, first)
 	local lines, cur, len = {}, {}, 0
 	local function flush()
 		if #cur > 0 then
-			lines[#lines + 1] = builtin.BoxLayout{ orientation = builtin.type.Orientation.Horizontal, children = cur,
-				meta = { class = "lns-row, lns-tight" } }
+			-- the game styles a layout through the component that holds it ("!lns-tight > BoxLayout")
+			lines[#lines + 1] = builtin.Component{ meta = { class = "lns-tight" },
+				layout = builtin.BoxLayout{ orientation = builtin.type.Orientation.Horizontal, children = cur } }
 		end
 		cur, len = {}, 0
 	end

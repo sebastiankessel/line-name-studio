@@ -13,7 +13,9 @@ local tr = i18n.tr
 local M = {}
 
 M.WIDTH, M.BODY_H = 1260, 560
-M.TOWNS_PER_PAGE = 12
+-- rows per page, so every list fits the window without scrolling (a row with a text field is
+-- about 40 high; what sits above and below each list takes the rest)
+M.TOWNS_PER_PAGE, M.WORDS_PER_PAGE, M.CARGO_PER_PAGE = 9, 8, 10
 
 local function subTabs(ctx)
 	local list = {
@@ -88,6 +90,12 @@ local function pager(ctx, page, pages)
 	})
 end
 
+-- the page to show of n items, and how many pages there are
+local function pageOf(ctx, n, per)
+	local pages = math.max(1, math.ceil(n / per))
+	return math.max(1, math.min(pages, ctx.st.page:old() or 1)), pages
+end
+
 local function townsView(ctx)
 	local d = ctx.d
 	townList = townList or facts.towns()
@@ -96,8 +104,7 @@ local function townsView(ctx)
 	for _i, t in ipairs(townList) do
 		if needle == "" or text.key(t.name):find(needle, 1, true) then list[#list + 1] = t end
 	end
-	local pages = math.max(1, math.ceil(#list / M.TOWNS_PER_PAGE))
-	local page = math.max(1, math.min(pages, ctx.st.page:old() or 1))
+	local page, pages = pageOf(ctx, #list, M.TOWNS_PER_PAGE)
 	local function set(key, field, value)
 		ctx.update(function(x)
 			local e = x.towns[key] or {}
@@ -115,6 +122,8 @@ local function townsView(ctx)
 			ui.gap(16, 1),
 			pager(ctx, page, pages),
 		}),
+		ui.gap(1, 4),
+		ui.small(tr("Empty fields use the gray suggestion: the Words list for short names, the first letters for codes.")),
 		ui.gap(1, 8),
 		ui.hbox({
 			ui.small(tr("In the game"), ui.MUTED, { width = 300 }),
@@ -137,8 +146,6 @@ local function townsView(ctx)
 		rows[#rows + 1] = ui.gap(1, 4)
 	end
 	if #list == 0 then rows[#rows + 1] = ui.small(tr("No town matches.")) end
-	rows[#rows + 1] = ui.gap(1, 8)
-	rows[#rows + 1] = ui.small(tr("Empty fields use the gray suggestion: the Words list for short names, the first letters for codes."))
 	return ui.vbox(rows)
 end
 
@@ -152,8 +159,12 @@ local function wordsView(ctx)
 		ui.hbox({ ui.small(tr("Word"), ui.MUTED, { width = 250 }), ui.small(tr("Short"), ui.MUTED) }),
 		ui.gap(1, 4),
 	}
+	local page, pages = pageOf(ctx, #d.words, M.WORDS_PER_PAGE)
+	rows[1] = ui.hbox({ rows[1], ui.gap(16, 1), pager(ctx, page, pages) })
 	local list = {}
-	for i, w in ipairs(d.words) do list[#list + 1] = { i = i, w = w } end
+	for i = (page - 1) * M.WORDS_PER_PAGE + 1, math.min(#d.words, page * M.WORDS_PER_PAGE) do
+		list[#list + 1] = { i = i, w = d.words[i] }
+	end
 	for _k, item in ipairs(list) do
 		local i = item.i
 		rows[#rows + 1] = ui.hbox({
@@ -168,19 +179,23 @@ local function wordsView(ctx)
 	rows[#rows + 1] = ui.gap(1, 6)
 	rows[#rows + 1] = ui.button(tr("+ Add a word"), function()
 		ctx.update(function(x) x.words[#x.words + 1] = { from = tr("Word"), to = "" } end)
+		ctx.st.page:set(math.ceil((#d.words + 1) / M.WORDS_PER_PAGE))
 	end)
-	return ui.scroll(ui.vbox(rows), M.WIDTH - 40, M.BODY_H - 60)
+	return ui.vbox(rows)
 end
 
 -- cargo --------------------------------------------------------------------------------------------
 
 local function cargoView(ctx)
 	local d = ctx.d
+	local all = facts.freightCargos()
+	local page, pages = pageOf(ctx, #all, M.CARGO_PER_PAGE)
 	local rows = {
-		ui.small(tr("Short names for goods, used by the Cargo block when its short names are on.")),
+		ui.hbox({ ui.small(tr("Short names for goods, used by the Cargo block when its short names are on.")), ui.gap(16, 1), pager(ctx, page, pages) }),
 		ui.gap(1, 8),
 	}
-	for _i, c in ipairs(facts.freightCargos()) do
+	for i = (page - 1) * M.CARGO_PER_PAGE + 1, math.min(#all, page * M.CARGO_PER_PAGE) do
+		local c = all[i]
 		rows[#rows + 1] = ui.hbox({
 			ui.text(c.name, ui.WHITE, { width = 250 }),
 			ui.field(d.cargo[c.key] or "", function(v)
@@ -189,7 +204,7 @@ local function cargoView(ctx)
 		})
 		rows[#rows + 1] = ui.gap(1, 4)
 	end
-	return ui.scroll(ui.vbox(rows), M.WIDTH - 40, M.BODY_H - 60)
+	return ui.vbox(rows)
 end
 
 function M.render(ctx)
