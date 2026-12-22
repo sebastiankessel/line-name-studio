@@ -100,4 +100,60 @@ function text.words(s)
 	return out
 end
 
+--- s split into pieces for comparing names: runs of letters and digits, and every other
+-- character on its own; spaces stay with the piece before them. "XF-R-001 | Chubut" gives
+-- "XF", "-", "R", "-", "001 ", "| ", "Chubut".
+function text.pieces(s)
+	local out, cur, curWord = {}, "", false
+	for _i, ch in ipairs(text.chars(s)) do
+		if ch == " " then
+			cur = cur .. ch
+			curWord = nil -- a space ends the piece after it
+		else
+			local word = text.isLetter(ch) or ch:match("%d") ~= nil
+			if cur ~= "" and (curWord == nil or not word or not curWord) then
+				out[#out + 1] = cur
+				cur = ""
+			end
+			cur, curWord = cur .. ch, word
+		end
+	end
+	if cur ~= "" then out[#out + 1] = cur end
+	return out
+end
+
+--- What changed between two names: the pieces of each, with same = true for pieces the other
+-- name also has (longest common run, spaces ignored when comparing).
+function text.diff(old, new)
+	local a, b = text.pieces(old), text.pieces(new)
+	local function key(p) return (p:gsub("%s+$", "")) end
+	local n, m = #a, #b
+	local L = {}
+	for i = 0, n do L[i] = {}; for j = 0, m do L[i][j] = 0 end end
+	for i = n - 1, 0, -1 do
+		for j = m - 1, 0, -1 do
+			if key(a[i + 1]) == key(b[j + 1]) then L[i][j] = L[i + 1][j + 1] + 1
+			else L[i][j] = math.max(L[i + 1][j], L[i][j + 1]) end
+		end
+	end
+	local oldOut, newOut = {}, {}
+	local i, j = 0, 0
+	while i < n and j < m do
+		if key(a[i + 1]) == key(b[j + 1]) then
+			oldOut[#oldOut + 1] = { text = a[i + 1], same = true }
+			newOut[#newOut + 1] = { text = b[j + 1], same = true }
+			i, j = i + 1, j + 1
+		elseif L[i + 1][j] >= L[i][j + 1] then
+			oldOut[#oldOut + 1] = { text = a[i + 1], same = false }
+			i = i + 1
+		else
+			newOut[#newOut + 1] = { text = b[j + 1], same = false }
+			j = j + 1
+		end
+	end
+	for k = i + 1, n do oldOut[#oldOut + 1] = { text = a[k], same = false } end
+	for k = j + 1, m do newOut[#newOut + 1] = { text = b[k], same = false } end
+	return oldOut, newOut
+end
+
 return text

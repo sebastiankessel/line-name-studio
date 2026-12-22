@@ -15,7 +15,7 @@ function data()
 	-- Learned in the game: a BoxLayout shares any room it has to spare out among its items, and a
 	-- layout that fills its block spread a short list down the whole block. So every layout of ours
 	-- keeps its own size and sits at the top left of whatever holds it.
-	add("BoxLayout!lns-col, BoxLayout!lns-top, BoxLayout!lns-row, BoxLayout!lns-fill", { gravity = { 0, 0 } })
+	add("BoxLayout!lns-col, BoxLayout!lns-top, BoxLayout!lns-row", { gravity = { 0, 0 } })
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
 	end)

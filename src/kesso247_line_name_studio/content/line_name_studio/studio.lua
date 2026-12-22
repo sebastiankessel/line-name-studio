@@ -154,8 +154,11 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		elseif n == 0 and not dirty and store.started() then
 			saveLabel = tr("Nothing to save")
 		else
-			saveLabel = tr("Save and rename {n} lines", { n = tostring(n) .. (more and "+" or "") })
+			saveLabel = tr("Save and rename all lines")
 		end
+		-- Save always goes through every line at once; the count says how many get a new name
+		local saveTip = tr("Goes through all your lines at once: {n} get a new name, the others already match. Lines with Name locked keep theirs.",
+			{ n = tostring(n) .. (more and "+" or "") })
 		local footer = ui.hbox({
 			ui.toggle(tr("Name new lines by themselves"), d.auto.nameNew, function(on) ctx.update(function(x) x.auto.nameNew = on end) end,
 				{ tooltip = tr("A line you build gets its role and name a moment later.") }),
@@ -169,7 +172,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			ui.button(tr("Close"), close, { width = 110, tooltip = dirty and tr("Closes without saving your changes.") or nil }),
 			ui.gap(8, 1),
 			ui.button(saveLabel, function() save(d, note, draft) end,
-				{ primary = true, width = 260, enabled = total == 0 and (dirty or n > 0 or not store.started()) }),
+				{ primary = true, width = 260, tooltip = saveTip, enabled = total == 0 and (dirty or n > 0 or not store.started()) }),
 		})
 
 		local rows = { ui.hbox(tabRow), ui.gap(1, 10) }

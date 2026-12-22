@@ -132,3 +132,22 @@ describe("engine helpers", function()
 		assert.equal("Stationary", engine.applyWords("Stationary", words))
 	end)
 end)
+
+describe("text.diff", function()
+	local text = require(MOD_ID .. "::/line_name_studio/text.lua")
+	local function show(parts)
+		local out = {}
+		for _i, p in ipairs(parts) do out[#out + 1] = p.same and p.text or ("[" .. p.text .. "]") end
+		return table.concat(out)
+	end
+	it("marks what goes and what comes", function()
+		local old, new = text.diff("EXCHU-A-001 | Chubut – Córdoba", "EX-A-001 | Chubut Airport – Córdoba Airport")
+		assert.equal("[EXCHU]-A-001 | Chubut – Córdoba", show(old))
+		assert.equal("[EX]-A-001 | Chubut [Airport ]– Córdoba [Airport]", show(new))
+	end)
+	it("keeps an unchanged name whole", function()
+		local old, new = text.diff("LC-TM-001", "LC-TM-001")
+		assert.equal("LC-TM-001", show(old))
+		assert.equal("LC-TM-001", show(new))
+	end)
+end)

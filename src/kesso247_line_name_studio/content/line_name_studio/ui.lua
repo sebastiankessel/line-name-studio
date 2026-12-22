@@ -86,10 +86,18 @@ function ui.blockOf(def, children, vertical)
 	for _i, k in ipairs({ "backgroundColor", "borderColor", "borderWidth", "padding" }) do
 		if def[k] then s[k] = def[k] end
 	end
-	-- the content starts at the top left of the block, whatever the block's size: the layout keeps
-	-- its own size and sits at the top left (lns-fill, studio.css.lua)
-	local layout = ui.layout(vertical and builtin.type.Orientation.Vertical or builtin.type.Orientation.Horizontal,
-		children, (vertical and "lns-col" or "lns-top") .. " lns-fill")
+	-- The content starts at the top left of the block, whatever the block's size. A block's own
+	-- layout always fills the block and shares the spare room out among its items (learned in the
+	-- game: short lists floated or spread down the block). So the content sits in a FloatingLayout
+	-- child anchored at h = 0, v = 0, at its own size, the way the game anchors its own overlays.
+	local box = ui.layout(vertical and builtin.type.Orientation.Vertical or builtin.type.Orientation.Horizontal,
+		children, vertical and "lns-col" or "lns-top")
+	local ok, layout = pcall(function()
+		return builtin.FloatingLayout{ children = {
+			builtin.FloatingLayoutChild{ h = 0, v = 0, item = builtin.Component{ layout = box } },
+		} }
+	end)
+	if not ok then layout = box end
 	return builtin.Component{ meta = { styleSheet = ui.style(s), tooltip = def.tooltip, class = def.class }, layout = layout }
 end
 
@@ -262,6 +270,31 @@ end
 function ui.charsFor(width)
 	-- measured in the game: about 46 characters of preview text in 288 points
 	return math.floor(width / 6.6)
+end
+
+--- The pieces of a name (text.diff) as text items for a FlowLayout: pieces both names share in
+-- opts.same, the others in opts.changed, crossed out when opts.strike. The line over a crossed
+-- piece is as wide as its text, by the measured width of the game font (about 6.4 per character).
+function ui.pieces(parts, opts)
+	local out = {}
+	for _i, p in ipairs(parts) do
+		local body, tail = p.text:match("^(.-)(%s*)$")
+		if p.same or not opts.strike then
+			out[#out + 1] = ui.text(p.text, p.same and opts.same or opts.changed)
+		else
+			local w = math.max(4, math.floor(text.len(body) * 6.4 + 0.5))
+			local ok, node = pcall(function()
+				return builtin.FloatingLayout{ children = {
+					builtin.FloatingLayoutChild{ h = 0, v = 0.5, item = ui.text(body, opts.changed) },
+					builtin.FloatingLayoutChild{ h = 0, v = 0.55, item = builtin.Component{
+						meta = { styleSheet = ui.style{ size = { w, 2 }, maxSize = { w, 2 }, backgroundColor = opts.changed } } } },
+				} }
+			end)
+			out[#out + 1] = ok and node or ui.text(body, opts.changed)
+			if tail ~= "" then out[#out + 1] = ui.text(tail, opts.changed) end
+		end
+	end
+	return out
 end
 
 --- A number with − and + buttons: "−  3  +".

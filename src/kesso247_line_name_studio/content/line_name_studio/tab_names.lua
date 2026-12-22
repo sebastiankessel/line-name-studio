@@ -264,15 +264,21 @@ local function preview(ctx, pattern, samples)
 	if #samples == 0 then
 		rows[#rows + 1] = ui.small(ui.wrap(tr("No lines of this kind yet. Build one and it shows here."), 40))
 	end
-	-- each name as before (gray) and after (white, behind an arrow), so the change is plain to see
+	-- every entry looks the same: the name now in gray with what goes crossed out, then the new
+	-- name in white with what is new in amber
 	local function beforeAfter(now, name, info, tooltip)
 		longest = math.max(longest, info.length)
-		rows[#rows + 1] = ui.small(ui.wrap(now ~= "" and now or "—", PREVIEW_CHARS), ui.MUTED)
-		local same = now == name
-		local shown = same and tr("→ no change") or ("→ " .. name)
-		local color = same and ui.MUTED or (info.shortened > 0 and ui.AMBER or ui.WHITE)
 		if info.shortened > 0 then tooltip = tooltip .. "\n" .. tr("Shortened to fit the length limit.") end
-		rows[#rows + 1] = ui.text(ui.wrap(shown, PREVIEW_CHARS), color, { tooltip = tooltip })
+		if now == "" then now = "—" end
+		local oldParts, newParts = text.diff(now, name)
+		rows[#rows + 1] = flow(ui.pieces(oldParts, { same = ui.MUTED, changed = ui.MUTED, strike = true }), PREVIEW_TEXT_W)
+		if now == name then
+			rows[#rows + 1] = ui.text(tr("→ no change"), ui.MUTED, { tooltip = tooltip })
+		else
+			local list = ui.pieces(newParts, { same = ui.WHITE, changed = ui.AMBER })
+			table.insert(list, 1, ui.text("→ ", ui.WHITE))
+			rows[#rows + 1] = ui.block({ size = { PREVIEW_TEXT_W, -1 }, tooltip = tooltip }, flow(list, PREVIEW_TEXT_W))
+		end
 		rows[#rows + 1] = ui.gap(1, 8)
 	end
 	for _i, s in ipairs(samples) do
@@ -351,9 +357,9 @@ function M.render(ctx)
 	middle[#middle + 1] = palette(ctx, pattern, sel)
 	middle[#middle + 1] = ui.gap(1, 10)
 	if def then
-		middle[#middle + 1] = helpPanel(ctx, b, def, samples)
-		middle[#middle + 1] = ui.gap(1, 8)
 		middle[#middle + 1] = optionsPanel(ctx, b, def, sel)
+		middle[#middle + 1] = ui.gap(1, 8)
+		middle[#middle + 1] = helpPanel(ctx, b, def, samples)
 	end
 
 	return ui.columns({
