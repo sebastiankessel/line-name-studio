@@ -76,7 +76,8 @@ local function scan()
 			for _i, e in ipairs(list) do
 				if budget == 0 then break end
 				-- a line with one stop is still being built: too early for a role and a name
-				if store.line(e) == nil and not state.skip[e] and (facts.stopCount(e) or 2) >= 2 then
+				local rec = store.line(e)
+				if (rec == nil or rec.role == nil) and not state.skip[e] and (facts.stopCount(e) or 2) >= 2 then
 					budget = budget - 1
 					local result = nil
 					try("name", e, function() result = naming.update(e) end)

@@ -5,6 +5,7 @@ local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
+local guess = require(MOD .. "::/line_name_studio/guess.lua")
 
 local facts = {}
 
@@ -159,12 +160,16 @@ end
 
 --- Is a passenger stop there for an industry's workers? It catches an industry, and either no homes
 -- or its name is the industry's (the game names a stop outside the streets after the industry).
+-- Returns workplace, named. When the homes can't be read, only the name counts.
 local function workplaceAt(station, stopName)
 	if station == nil then return false end
 	local industry, homes, named = false, false, false
+	local homesRead = false
 	local home = api.type.enum and api.type.enum.LandUseType and api.type.enum.LandUseType.RESIDENTIAL
 	for _i, cargo in ipairs({ true, false }) do
-		local list = try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, cargo) or {}
+		local list = try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, cargo)
+		if not cargo and list ~= nil and home ~= nil then homesRead = true end
+		list = list or {}
 		for i = 1, #list do
 			local e = list[i]
 			if try(api.engine.getComponent, e, ct().INDUSTRY) and not try(api.engine.getComponent, e, ct().WAREHOUSE) then
@@ -173,11 +178,11 @@ local function workplaceAt(station, stopName)
 				if n and n ~= "" and stopName and stopName:find(n, 1, true) then named = true end
 			elseif not cargo and not homes then
 				local people = try(api.engine.getComponent, e, ct().PERSON_CAPACITY)
-				if people and home ~= nil and people.type == home then homes = true end
+				if people and people.type == home then homes = true end
 			end
 		end
 	end
-	return industry and (named or not homes)
+	return industry and (named or (homesRead and not homes)), named
 end
 
 --- Where a station is on the map: x, y of its first catchment area (nil when unknown).
@@ -286,6 +291,9 @@ function facts.line(entity)
 		end
 	end
 	local kind = "pax"
+	local path = {}
+	for i, r in ipairs(raw) do path[i] = { group = r.stop.stationGroup } end
+	local far = guess.farEnd(path)
 	if freightLoads or (not paxLoads and cargoStation == true) then kind = "freight" end
 	for i, r in ipairs(raw) do
 		local t = town(r.station)
@@ -297,7 +305,7 @@ function facts.line(entity)
 		}
 		local industry, warehouse = industryAt(r.station)
 		s.industry, s.warehouse = industry, warehouse
-		if kind == "pax" and (i == 1 or i == #raw) then s.workplace = workplaceAt(r.station, s.name) end
+		if kind == "pax" and (i == 1 or i == far) then s.workplace, s.workplaceNamed = workplaceAt(r.station, s.name) end
 		s.x, s.y = positionOf(r.station)
 		s.hubName = hubNear(s.group, s.x, s.y)
 		s.hub = s.hubName ~= nil

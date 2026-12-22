@@ -1,7 +1,7 @@
 --- The automatic role guess for a line nobody gave a role yet. Plain Lua: it reads the facts that
 -- facts.lua collects (engine.lua describes them), plus per stop: hub (a station, airport or port of
 -- another kind of transport), warehouse (the stop serves a warehouse), workplace (passenger lines:
--- the stop is there for an industry's workers).
+-- the stop is there for an industry's workers), workplaceNamed (it carries the industry's name).
 local guess = {}
 
 local FAST = { R = true, A = true, H = true }
@@ -13,6 +13,23 @@ local function townCount(stops)
 		if key and not seen[key] then seen[key] = true; n = n + 1 end
 	end
 	return n
+end
+
+--- The index of a line's far end: the last stop, or the middle one when the line comes back through the
+-- same stops (A, B, C, B ends at C).
+function guess.farEnd(stops)
+	local n = #stops
+	if n < 4 or n % 2 == 1 then return n end
+	for i = 2, n / 2 do
+		local a, b = stops[i].group, stops[n + 2 - i].group
+		if a == nil or a ~= b then return n end
+	end
+	return math.floor(n / 2) + 1
+end
+
+-- The stop is there for workers. At a station, airport or port only the industry's name says so.
+local function forWorkers(stop)
+	return stop.workplace and (stop.workplaceNamed or not stop.hub)
 end
 
 --- The role key for a line's facts.
@@ -32,8 +49,9 @@ function guess.role(facts)
 	for _i, s in ipairs(stops) do if s.hub then hub = true end end
 	-- an end of the line is at an industry: workers. The game counts most industry stops to a town, so
 	-- the town alone does not say; a train or plane between towns is no workers' line.
+	last = stops[guess.farEnd(stops)] or last
 	if (last.industry and not last.town) or (first.industry and not first.town) then return "WK" end
-	if (last.workplace or first.workplace) and (towns <= 1 or not FAST[facts.typeCode]) then return "WK" end
+	if (forWorkers(last) or forWorkers(first)) and (towns <= 1 or not FAST[facts.typeCode]) then return "WK" end
 	if towns <= 1 then
 		if hub and (facts.typeCode == "B" or facts.typeCode == "TM") then return "SH" end
 		return "LC"
