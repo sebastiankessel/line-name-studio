@@ -149,7 +149,8 @@ local function sep(t) return { b = "sep", text = t } end
 function blocks.defaultPattern(kind, mode)
 	if mode == "vehicle" then
 		return { { b = "role", as = "code" }, sep("-"), { b = "type", as = "code" }, sep("-"),
-			{ b = "line_number", style = "digits", width = 3 }, sep("/"), { b = "vehicle_number", width = 2 } }
+			{ b = "line_number", style = "digits", width = 3 }, sep(" (#"), { b = "vehicle_number", width = 2 }, sep(") | "),
+			{ b = "year", digits = "4" } }
 	end
 	local p = {
 		{ b = "role", as = "code" }, sep("-"), { b = "type", as = "code" }, sep("-"), { b = "number", style = "digits", width = 3 },
