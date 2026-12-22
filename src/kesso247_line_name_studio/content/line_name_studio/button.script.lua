@@ -27,12 +27,12 @@ local function tick()
 	if auto then auto.tick() end
 end
 
--- the game's own Auto-Rename icon (Line Manager), so the button reads as "names for lines"
-local ICON = "::/gui/line_vehicle_mgmt/icons/symbol_autorename.tga"
+-- the mod's own icon: a line with two stops and a pencil (tools/art/make_icon.py draws it)
+local ICON = MOD .. "::/line_name_studio/toolbar_icon.tga"
 local function icon()
 	local ok, node = pcall(function()
 		return builtin.ImageView{
-			meta = { styleSheet = styleutil.makeStyle{ size = { 20, 20 } } },
+			meta = { styleSheet = styleutil.makeStyle{ size = { 26, 26 } } },
 			path = ICON,
 			scaling = builtin.type.ImageViewScaling.AutoFit,
 		}
@@ -48,11 +48,8 @@ local function buttonFn()
 			orientation = builtin.type.Orientation.Horizontal,
 			children = {
 				builtin.Button{
-					meta = { tooltip = i18n.tr("Line Name Studio: names and colors for your lines.") },
-					content = builtin.BoxLayout{
-						orientation = builtin.type.Orientation.Horizontal,
-						children = { icon(), builtin.TextView{ meta = { class = "font-scale-body" }, text = " " .. i18n.tr("Line names") } },
-					},
+					meta = { class = "lns-toolbar", tooltip = i18n.tr("Line Name Studio: names and colors for your lines.") },
+					content = icon(),
 					onClick = function()
 						local okOpen, err = pcall(function() require(MOD .. "::/line_name_studio/studio.lua").open() end)
 						if not okOpen then log.info("could not open the window: " .. tostring(err)) end

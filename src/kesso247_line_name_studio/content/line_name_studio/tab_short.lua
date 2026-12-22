@@ -12,7 +12,7 @@ local text = require(MOD .. "::/line_name_studio/text.lua")
 local tr = i18n.tr
 local M = {}
 
-M.WIDTH, M.BODY_H = 1180, 560
+M.WIDTH, M.BODY_H = 1260, 560
 M.TOWNS_PER_PAGE = 12
 
 local function subTabs(ctx)

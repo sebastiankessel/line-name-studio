@@ -10,7 +10,7 @@ local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local tr = i18n.tr
 local M = {}
 
-M.WIDTH, M.BODY_H = 1180, 560
+M.WIDTH, M.BODY_H = 1260, 560
 
 local LINE_CHOICES = {
 	{ value = "role", label = "By role", tooltip = "Each role's color, set on Short names → Roles." },
@@ -77,9 +77,9 @@ function M.render(ctx)
 	}
 	-- the buttons get the game's padding on top of their width: 4 x 136 is about 640 drawn
 	return ui.block({ size = { M.WIDTH, M.BODY_H } }, ui.columns({
-		ui.block({ size = { 690, M.BODY_H } }, ui.vbox(left)),
+		ui.blockOf({ size = { 690, M.BODY_H } }, left, true),
 		ui.gap(24, 1),
-		ui.block({ size = { 440, M.BODY_H } }, ui.vbox(right)),
+		ui.blockOf({ size = { 500, M.BODY_H } }, right, true),
 	}))
 end
 

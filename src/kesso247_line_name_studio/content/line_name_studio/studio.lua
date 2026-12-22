@@ -27,7 +27,7 @@ local tr = i18n.tr
 local studio = {}
 
 studio.WINDOW_ID = "kesso247-lns-window"
-local WIDTH = 1180
+local WIDTH = 1260
 local COUNT_LIMIT = 600 -- lines counted for "Save and rename N lines"; more shows "N+"
 
 local session = { open = false, nonce = 0 }

@@ -18,7 +18,7 @@ local store = require(MOD .. "::/line_name_studio/store.lua")
 local tr = i18n.tr
 local M = {}
 
-M.RAIL_W, M.MID_W, M.PREVIEW_W, M.BODY_H = 230, 590, 330, 560
+M.RAIL_W, M.MID_W, M.PREVIEW_W, M.BODY_H = 300, 590, 330, 560
 local INNER = M.MID_W - 28 -- the middle column inside its scroll bar
 
 local function flow(children, width)
@@ -72,11 +72,11 @@ local function rail(ctx)
 	rows[#rows + 1] = ui.hbox({
 		ui.button(ui.hbox({ ui.icon(ui.ICON_PERSON, 16), ui.gap(6, 1), ui.text(tr("Passenger")) }), function()
 			ctx.st.kind:set("pax"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "pax", width = 104 }),
+		end, { primary = kind == "pax", width = 126 }),
 		ui.gap(6, 1),
 		ui.button(ui.hbox({ ui.icon(ui.ICON_CARGO, 16), ui.gap(6, 1), ui.text(tr("Freight")) }), function()
 			ctx.st.kind:set("freight"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "freight", width = 104 }),
+		end, { primary = kind == "freight", width = 126 }),
 	})
 	rows[#rows + 1] = ui.gap(1, 10)
 	local defaultLabel = kind == "pax" and tr("Passenger default") or tr("Freight default")
@@ -99,7 +99,7 @@ local function rail(ctx)
 	rows[#rows + 1] = ui.gap(1, 10)
 	local kindName = kind == "pax" and tr("Passenger default") or tr("Freight default")
 	rows[#rows + 1] = ui.small(ui.wrap(tr("Custom roles have their own pattern. The others use {default}.", { default = kindName }), 30))
-	return ui.block({ size = { M.RAIL_W, M.BODY_H } }, ui.vbox(rows))
+	return ui.blockOf({ size = { M.RAIL_W, M.BODY_H } }, rows, true)
 end
 
 -- the strip and the palette ------------------------------------------------------------------------
@@ -176,7 +176,7 @@ end
 
 local function helpPanel(ctx, b, def, samples)
 	local rows = {
-		ui.text("?  " .. tr(def.name), ui.AMBER),
+		ui.text(tr(def.name), ui.AMBER),
 		ui.gap(1, 4),
 		ui.text(ui.wrap(tr(def.help), ui.charsFor(250)), ui.WHITE),
 	}

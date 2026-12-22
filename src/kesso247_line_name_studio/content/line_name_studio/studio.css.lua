@@ -12,10 +12,16 @@ function data()
 	add("!lns-col > *", { gravity = { 0, 0 } }) -- stacked: from the top, at the left
 	add("!lns-top > *", { gravity = { 0, 0 } }) -- side by side, tops in line (columns, panels)
 	add("!lns-row > *", { gravity = { 0, 0.5 } }) -- side by side, middles in line (a row of items)
+	-- a block's own layout fills the block, so the content can start at its top left
+	add("BoxLayout!lns-fill", { gravity = { -1, -1 } })
+	add("!lns-col > !lns-spacer, !lns-top > !lns-spacer, !lns-row > !lns-spacer", { gravity = { -1, -1 } })
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
 	end)
 	if ok and colors then
+		-- the toolbar button: filled like the other buttons up there (a plain Button has no fill)
+		add("Button!lns-toolbar", { backgroundColor1 = colors.BaseDark })
+		add("Button!lns-toolbar:hover", { backgroundColor1 = colors.BaseDarkMedium })
 		-- chips, switches and tabs: no button frame of their own (their content draws the look)
 		add("Button!lns-flat, Button!lns-tab", { backgroundColor1 = colors.Invisible, borderColor = colors.Invisible })
 		add("Button!lns-flat:hover, Button!lns-tab:hover", { backgroundColor1 = colors.Invisible, borderColor = colors.BaseVeryLight })

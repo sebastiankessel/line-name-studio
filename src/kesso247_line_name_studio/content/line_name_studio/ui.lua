@@ -60,12 +60,10 @@ function ui.small(value, color, opts)
 	return ui.text(value, color or ui.MUTED, opts)
 end
 
--- The game shares a layout's spare room out among its items, so a short column spread its items
--- down the window. A spacer (the game's own classes, as in its map editor) at the end of every
--- layout takes all the spare room instead.
-local function spacer(orientation)
-	local class = orientation == builtin.type.Orientation.Vertical and "vertical-spacer" or "horizontal-spacer"
-	return builtin.Component{ meta = { class = class } }
+-- The game centers a layout's items in its spare room, so a short column floated down the window.
+-- A spacer at the end of every layout (lns-spacer fills, studio.css.lua) takes the spare room.
+local function spacer(_orientation)
+	return builtin.Component{ meta = { class = "lns-spacer" } }
 end
 
 --- A BoxLayout with one of this mod's alignment classes (studio.css.lua): lns-col, lns-row, lns-top.
@@ -97,8 +95,10 @@ function ui.blockOf(def, children, vertical)
 	for _i, k in ipairs({ "backgroundColor", "borderColor", "borderWidth", "padding" }) do
 		if def[k] then s[k] = def[k] end
 	end
-	-- the content starts at the top left of the block, whatever the block's size
-	local layout = vertical and ui.vbox(children) or ui.columns(children)
+	-- the content starts at the top left of the block, whatever the block's size: the layout fills
+	-- the block (lns-fill) and its end spacer takes the room the content leaves
+	local layout = ui.layout(vertical and builtin.type.Orientation.Vertical or builtin.type.Orientation.Horizontal,
+		children, (vertical and "lns-col" or "lns-top") .. " lns-fill")
 	return builtin.Component{ meta = { styleSheet = ui.style(s), tooltip = def.tooltip, class = def.class }, layout = layout }
 end
 
