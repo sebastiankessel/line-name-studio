@@ -242,6 +242,8 @@ function facts.line(entity)
 	return {
 		direction = direction,
 		directionText = direction and {
+			-- the game's text falls back to its Noto font for symbols its Latin font lacks
+			icon = direction == "cw" and "↻" or "↺",
 			code = direction == "cw" and i18n.tr("CW") or i18n.tr("CCW"),
 			word = direction == "cw" and i18n.tr("Clockwise") or i18n.tr("Counterclockwise"),
 		} or nil,

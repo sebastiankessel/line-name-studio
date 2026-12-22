@@ -35,8 +35,10 @@ describe("engine.render", function()
 
 	it("writes a loop's direction as code or word, and leaves it out otherwise", function()
 		local loop = { kind = "pax", typeCode = "B", stops = neuquen.stops, cargos = {},
-			directionText = { code = "CW", word = "Clockwise" } }
+			directionText = { icon = "↻", code = "CW", word = "Clockwise" } }
 		local p = { { b = "role" }, { b = "sep", text = "-" }, { b = "number", width = 3 }, { b = "sep", text = " " }, { b = "direction" } }
+		assert.equal("XF-004 ↻", (engine.render(p, loop, ctx(4))))
+		p[5].as = "code"
 		assert.equal("XF-004 CW", (engine.render(p, loop, ctx(4))))
 		p[5].as = "word"
 		assert.equal("XF-004 Clockwise", (engine.render(p, loop, ctx(4))))
