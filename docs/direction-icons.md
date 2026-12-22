@@ -1,6 +1,6 @@
 # Next step: loop arrow icons in the Line Manager
 
-Agreed with Sebastian on 2026-12-22, to build after v0.1.0 is on mod.io.
+Agreed with Sebastian on 2026-12-22, to build after v1.0 is on mod.io.
 
 ## Why the name can't hold the icon
 

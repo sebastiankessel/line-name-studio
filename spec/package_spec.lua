@@ -35,7 +35,7 @@ describe("modinfo.json", function()
 	it("keeps names, summaries and descriptions within the rules", function()
 		for lang, e in pairs(entries) do
 			assert.truthy(#e.name <= 32, lang .. " name too long")
-			assert.truthy(e.name:match("%(v%d+%.%d+%.%d+%)$"), lang .. " name lacks (vX.Y.Z)")
+			assert.truthy(e.name:match("%(v%d+%.%d+%)$"), lang .. " name lacks (vX.Y)")
 			assert.truthy(utf8.len(e.summary) <= 100, lang .. " summary too long")
 			assert.falsy(e.summary:find("\n"), lang .. " summary has a line break")
 			assert.falsy(e.description:find("\n"), lang .. " description has a line break")
@@ -44,6 +44,14 @@ describe("modinfo.json", function()
 			for href in e.description:gmatch('href="([^"]+)"') do
 				assert.truthy(href:match("^https://"), lang .. " link " .. href)
 			end
+		end
+	end)
+	it("shows vX.Y in the name, and the full vX.Y.Z as the newest changelog entry", function()
+		local version = read_file("CHANGELOG.md"):match("\n## (v%d+%.%d+%.%d+)")
+		assert.truthy(version, "CHANGELOG.md lacks vX.Y.Z")
+		for lang, e in pairs(entries) do
+			assert.equal(version:match("^v%d+%.%d+"), e.name:match("%((v[%d%.]+)%)$"), lang .. " name")
+			assert.equal(version, e.description:match("</h4><p><strong>(v[%d%.]+)</strong></p><ul>"), lang .. " changelog")
 		end
 	end)
 	it("ends German and Chinese with the AI translation note, Spanish without it", function()

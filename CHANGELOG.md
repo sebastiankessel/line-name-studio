@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.0 (not uploaded yet)
+## v1.0.0 (not uploaded yet)
 
 Revision 1:
 - First build: the studio (Line names, Vehicle names, Short names, Colors), nine roles with codes

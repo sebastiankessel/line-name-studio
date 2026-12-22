@@ -1,6 +1,6 @@
 # Testing Line Name Studio in the game
 
-Build 0.1.0, revision 1. Nobody has run this build in the game yet. It was written and tested
+Version 1.0, revision 1. Nobody has run this build in the game yet. It was written and tested
 offline only (42 specs with stand-ins for the engine and the GUI). Use a copy of a save.
 
 New mod code loads only when the game starts. After each new staging, quit TF3 fully (Cmd+Q) and
