@@ -145,7 +145,7 @@ describe("studio window", function()
 		-- the window's content is the already rendered Content node
 		local texts = mock.texts(content)
 		assert.truthy(texts:find("Line names", 1, true), texts)
-		assert.truthy(texts:find("Freight default", 1, true), texts)
+		assert.truthy(texts:find("Passenger default", 1, true), texts)
 		assert.falsy(texts:find("hit an error", 1, true), texts)
 		local save = mock.find(content, "Save and rename")
 		assert.truthy(save, texts)
