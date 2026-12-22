@@ -95,7 +95,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	-- hooks: always all of them, always in this order
 	local tab = react.useState("lines")
 	local draft = react.useState(settings.copy(store.settings()))
-	local kind = react.useState("passenger")
+	local kind = react.useState("pax")
 	local target = react.useState(nil)
 	local sel = react.useState(1)
 	local shortTab = react.useState("roles")
