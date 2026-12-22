@@ -138,6 +138,18 @@ describe("background work", function()
 		assert.truthy(m.store.line(2150).sig ~= sig)
 	end)
 
+	it("follows every line when many change at once", function()
+		local m, w = big()
+		local sigs = {}
+		for e = 2001, 2030 do
+			sigs[e] = m.store.line(e).sig
+			local stops = w.components[e][1].stops
+			stops[#stops + 1] = { stationGroup = 200, station = 0, stopConfig = stops[1].stopConfig }
+		end
+		steps(m, m.auto.SCAN_EVERY * 14)
+		for e, sig in pairs(sigs) do assert.truthy(m.store.line(e).sig ~= sig, "line " .. e) end
+	end)
+
 	it("goes on with the next line when one fails", function()
 		local m = load()
 		started(m)

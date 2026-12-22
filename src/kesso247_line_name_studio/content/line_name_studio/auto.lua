@@ -79,15 +79,18 @@ local function follow(e)
 	end)
 end
 
--- Finds the lines the player is editing now, so they don't wait for their turn in follow.
+-- Finds the lines the player is editing now, so they don't wait for their turn in follow. It stops at
+-- as many as the watch list holds; the next scan goes on from there, so no edit is lost.
 local function findEdited(list)
+	local found = 0
 	for _k = 1, math.min(auto.SCAN_STOPS, #list) do
+		if found == auto.WATCHED then break end
 		if state.stopCursor > #list then state.stopCursor = 1 end
 		local e = list[state.stopCursor]
 		state.stopCursor = state.stopCursor + 1
 		local key = facts.stopsKey(e)
 		if key then
-			if state.stops[e] and state.stops[e] ~= key then watch(e) end
+			if state.stops[e] and state.stops[e] ~= key then watch(e); found = found + 1 end
 			state.stops[e] = key
 		end
 	end
