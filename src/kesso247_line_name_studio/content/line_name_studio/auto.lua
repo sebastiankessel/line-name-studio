@@ -75,7 +75,9 @@ local function scan()
 		if s.auto.nameNew then
 			for _i, e in ipairs(list) do
 				if budget == 0 then break end
-				if store.line(e) == nil and not state.skip[e] then
+				-- a line with one stop is still being built: too early for a role and a name
+				local rec = store.line(e)
+				if (rec == nil or rec.role == nil) and not state.skip[e] and (facts.stopCount(e) or 2) >= 2 then
 					budget = budget - 1
 					local result = nil
 					try("name", e, function() result = naming.update(e) end)

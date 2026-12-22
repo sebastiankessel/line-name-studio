@@ -37,7 +37,8 @@ local function body(entity, version, bump)
 	local roleKey = rec.role
 	local guessed = false
 	if roleKey == nil and f then roleKey, guessed = naming.roleOf(entity, f, nil, s), true end
-	local kind = f and f.kind or "pax"
+	-- without a role yet (one stop) nothing says passengers or freight: dim no role
+	local kind = roleKey and f and f.kind or nil
 
 	local function roleButton(r)
 		local view = naming.role(r.key, s, lang)
@@ -47,7 +48,7 @@ local function body(entity, version, bump)
 			log.info("line " .. tostring(entity) .. " set to " .. r.key .. " (" .. tostring(result) .. ")")
 			bump()
 		end, {
-			fill = view.color, ink = roles.inkFor(view.color), ring = chosen, dim = r.kind ~= kind,
+			fill = view.color, ink = roles.inkFor(view.color), ring = chosen, dim = kind ~= nil and r.kind ~= kind,
 			tooltip = view.name .. ": " .. view.help,
 		})
 	end

@@ -4,14 +4,14 @@
 -- their state per recipe call order.
 local mock = {}
 
-local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8 }
+local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8, PERSON_CAPACITY = 9 }
 local MODES = { TRAM = 10, TRAIN = 11, BUS = 12, TRUCK = 13, SHIP = 14 }
 
 -- cargo ids from 0: passengers, then goods
 local CARGO = { [0] = "passengers", [1] = "fuel", [2] = "stone", [3] = "fish", [4] = "oil" }
 
 function mock.reset()
-	local w = { components = {}, names = {}, s2t = {}, catch = {}, modes = {}, vehicles = {}, sent = {}, save = {}, userdata = {} }
+	local w = { components = {}, names = {}, s2t = {}, catch = {}, people = {}, cargoStations = {}, modes = {}, vehicles = {}, sent = {}, save = {}, userdata = {} }
 	mock.world = w
 	local function add(e, ct, c) w.components[e] = w.components[e] or {}; w.components[e][ct] = c end
 	local function name(e, n) w.names[e] = n end
@@ -36,6 +36,12 @@ function mock.reset()
 	group(200, "SC Depot", 100); group(201, "SC Port", 100); group(202, "SC Mill", 100)
 	group(203, "Neuquén Oil Field", 101, "Neuquén Oil Field"); group(204, "Cipolletti Depot", 102, "Río Negro Refinery")
 	group(205, "Neuquén Central Station", 101); group(206, "Neuquén Plaza", 101)
+
+	-- a farm in the countryside that the game still counts to a town: its stop catches the farm's jobs
+	group(207, "Neuquén Cotton Farm", 101)
+	name(707, "Neuquén Cotton Farm"); add(707, CT.INDUSTRY, {}); add(707, CT.PERSON_CAPACITY, { type = 2 })
+	add(800, CT.PERSON_CAPACITY, { type = 0 }) -- a house
+	w.people[305], w.people[306], w.people[307] = { 800 }, { 800 }, { 707 }
 
 	local function load(ids)
 		local l = {}
@@ -63,7 +69,7 @@ function mock.reset()
 	api = { -- luacheck: ignore 121
 		type = {
 			ComponentType = CT,
-			enum = { TransportMode = MODES },
+			enum = { TransportMode = MODES, LandUseType = { RESIDENTIAL = 0, COMMERCIAL = 1, INDUSTRIAL = 2 } },
 			Vec3f = { new = function(x, y, z) return { x = x, y = y, z = z } end },
 			Vec4f = { new = function(a, b, c, d) return { a, b, c, d } end },
 		},
@@ -83,14 +89,14 @@ function mock.reset()
 					return out
 				end },
 				stationSystem = { getStation2TownMap = function() return w.s2t end },
-				catchmentAreaSystem = { getStationCatchables = function(st) return w.catch[st] or {} end },
+				catchmentAreaSystem = { getStationCatchables = function(st, cargo) return (cargo and w.catch or w.people)[st] or {} end },
 				transportVehicleSystem = { getLineVehicles = function(e) return w.vehicles[e] or {} end },
 			},
 			util = {
 				getEntityName = function(e) return w.names[e] end,
 				getPlayer = function() return 7 end,
 				line = { getLineTransportModesUnion = function(e) return w.modes[e] or {} end },
-				station = { isStationOfType = function() return false end },
+				station = { isStationOfType = function(st, cargo) return cargo == true and w.cargoStations[st] == true end },
 			},
 		},
 		res = { cargoTypeRep = {

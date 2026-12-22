@@ -60,6 +60,13 @@ describe("guess", function()
 		assert.equal("IC", guess.role({ kind = "pax", typeCode = "A", stops = { s("A"), s("B") } }))
 		assert.equal("EX", guess.role({ kind = "pax", typeCode = "R", stops = { s("A"), s("B"), s("C") } }))
 		assert.equal("WK", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s(nil, "Mine") } }))
+		-- the game counts a stop at an industry to the nearest town
+		assert.equal("WK", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("A"), s("A", nil, { workplace = true }) } }))
+		assert.equal("WK", guess.role({ kind = "pax", typeCode = "TM", stops = { s("A", nil, { workplace = true }), s("B") } }))
+		-- a station next to a factory is still a shuttle's hub
+		assert.equal("SH", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("A", nil, { workplace = true, hub = true }) } }))
+		assert.equal("WK", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("A", nil, { workplace = true, workplaceNamed = true, hub = true }) } }))
+		assert.equal("RG", guess.role({ kind = "pax", typeCode = "R", stops = { s("A"), s("B", nil, { workplace = true }) } }))
 	end)
 	it("guesses freight roles", function()
 		assert.equal("FR", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mine"), s(nil, "Mill") } }))
