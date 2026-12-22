@@ -3,7 +3,7 @@
 A Transport Fever 3 mod by Kesso247: name and color your lines with roles and patterns you click
 together, with a live preview of your own lines.
 
-Status: version 1.0 (revision 1), not yet run in the game. See `docs/testing.md`.
+Status: version 1.0 (revision 1), uploaded to mod.io on 2026-12-21. See `docs/testing.md`.
 
 ## Layout
 
