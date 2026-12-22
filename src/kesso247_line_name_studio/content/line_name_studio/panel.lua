@@ -1,0 +1,121 @@
+--- The panel in the game's line window, under the line name: a row of passenger role buttons and a
+-- row of freight role buttons (with the game's icons), the role's help line and the two locks.
+-- Roles that don't fit the line are dimmed but still work.
+local MOD = "kesso247_line_name_studio"
+local req = ug_require or require
+local react = req("::/gui/main/react.lua")
+local builtin = req("::/gui/main/builtin.lua")
+
+local log = require(MOD .. "::/line_name_studio/log.lua")
+local ui = require(MOD .. "::/line_name_studio/ui.lua")
+local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
+local roles = require(MOD .. "::/line_name_studio/roles.lua")
+local store = require(MOD .. "::/line_name_studio/store.lua")
+local facts = require(MOD .. "::/line_name_studio/facts.lua")
+local naming = require(MOD .. "::/line_name_studio/naming.lua")
+
+local tr = i18n.tr
+local panel = {}
+
+-- what the panel read about a line, kept for a few seconds (the line window redraws often)
+local seen = {}
+local function lineFacts(entity, version)
+	local e = seen[entity]
+	local now = os.clock()
+	if e == nil or e.version ~= version or now - e.at > 3 then
+		e = { facts = facts.line(entity), at = now, version = version }
+		seen[entity] = e
+	end
+	return e.facts
+end
+
+local function body(entity, version, bump)
+	local s = store.settings()
+	local lang = i18n.lang()
+	local f = lineFacts(entity, version)
+	local rec = store.line(entity) or {}
+	local roleKey = rec.role
+	local guessed = false
+	if roleKey == nil and f then roleKey, guessed = naming.roleOf(entity, f, nil, s), true end
+	local kind = f and f.kind or "pax"
+
+	local function roleButton(r)
+		local view = naming.role(r.key, s, lang)
+		local chosen = rec.role == r.key
+		return ui.chip(view.code, function()
+			local result = naming.setRole(entity, r.key)
+			log.info("line " .. tostring(entity) .. " set to " .. r.key .. " (" .. tostring(result) .. ")")
+			bump()
+		end, {
+			fill = view.color, ink = roles.inkFor(view.color), ring = chosen, dim = r.kind ~= kind,
+			tooltip = view.name .. ": " .. view.help,
+		})
+	end
+
+	-- two rows, passenger then freight: nine chips in one row are wider than the line window
+	local function roleRow(kindKey, icon, label)
+		local row = { ui.icon(icon, 18, tr(label)), ui.gap(8, 1) }
+		for _i, r in ipairs(roles.ofKind(kindKey)) do
+			row[#row + 1] = roleButton(r)
+			row[#row + 1] = ui.gap(4, 1)
+		end
+		return ui.hbox(row)
+	end
+	local paxRow = roleRow("pax", ui.ICON_PERSON, "Passenger roles")
+	local freightRow = roleRow("freight", ui.ICON_CARGO, "Freight roles")
+
+	local helpLine
+	if roleKey then
+		local view = naming.role(roleKey, s, lang)
+		-- a TextView does not wrap: a guess shows only the role's name, so long languages still fit
+		local line = view.name .. ": " .. view.help
+		if guessed then line = tr("No role yet. Suggested: {role}", { role = view.name }) end
+		helpLine = ui.text(line, guessed and ui.MUTED or ui.WHITE)
+	else
+		helpLine = ui.text(tr("No role yet. Click one."), ui.MUTED)
+	end
+
+	local nameLocked, colorLocked = rec.nameLock == true, rec.colorLock == true
+	local locks = ui.hbox({
+		ui.button(nameLocked and tr("Name locked") or tr("Name auto"), function()
+			naming.setLock(entity, "name", not nameLocked)
+			bump()
+		end, { primary = nameLocked, tooltip = nameLocked
+			and tr("Name locked: a role click keeps your own name. Click to let the mod name this line again.")
+			or tr("Name auto: the mod names this line. Click to keep its name as it is.") }),
+		ui.gap(8, 1),
+		ui.button(colorLocked and tr("Color locked") or tr("Color auto"), function()
+			naming.setLock(entity, "color", not colorLocked)
+			bump()
+		end, { primary = colorLocked, tooltip = colorLocked
+			and tr("Color locked: the line keeps its color. Click to let the role set it.")
+			or tr("Color auto: the role sets the color. Click to keep the color as it is.") }),
+	})
+
+	return ui.blockOf({ padding = { 6, 8, 8, 8 } }, {
+		paxRow,
+		ui.gap(1, 4),
+		freightRow,
+		ui.gap(1, 6),
+		helpLine,
+		ui.gap(1, 6),
+		locks,
+	}, true)
+end
+
+function panel.render(params)
+	-- hooks first, always the same
+	local version = react.useState(0)
+	local ok, node = pcall(function()
+		if type(params) ~= "table" or params.ownershipState == "Foreign" then return builtin.BoxLayout{} end
+		local entity = params.entityId
+		if entity == nil or not facts.isLine(entity) then return builtin.BoxLayout{} end
+		local inner = body(entity, version:old(), function() version:set(version:old() + 1) end)
+		return builtin.BoxLayout{ children = { inner } }
+	end)
+	if ok then return node end
+	log.info("line window panel failed: " .. tostring(node))
+	return builtin.BoxLayout{}
+end
+
+return panel

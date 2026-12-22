@@ -1,0 +1,155 @@
+--- What the mod keeps: in the save (api.gui.game.getGuiSaveData) the settings and one record per
+-- line; in the TF3 userdata folder (app.saveUserdata, mod_presets/<modid>) the settings every
+-- game shares.
+--
+-- Save data: { v = 1, started = true once the player pressed Save, settings = {...},
+--   lines = { [lineKey] = { role, t (type code), n (number), nameLock, colorLock, name (last name the mod
+--   wrote), prev (the name before it), sig (stops and cargo when last named) } }, sharedAt }
+local MOD = "kesso247_line_name_studio"
+local log = require(MOD .. "::/line_name_studio/log.lua")
+local settings = require(MOD .. "::/line_name_studio/settings.lua")
+local numbering = require(MOD .. "::/line_name_studio/numbering.lua")
+
+local store = {}
+
+store.SHARED_DIR = "mod_presets"
+store.SHARED_FILE = MOD
+
+local data = nil
+local dirty = false
+
+local function fresh()
+	return { v = 1, started = false, settings = settings.normalize(nil), lines = {}, sharedAt = 0 }
+end
+
+--- The save data, read once per game session.
+function store.data()
+	if data then return data end
+	local ok, stored = pcall(api.gui.game.getGuiSaveData, MOD)
+	if not ok then log.once("could not read the save data: " .. tostring(stored)) end
+	if ok and type(stored) == "table" and stored.v then
+		data = stored
+		data.settings = settings.normalize(data.settings)
+		data.lines = type(data.lines) == "table" and data.lines or {}
+		data.sharedAt = tonumber(data.sharedAt) or 0
+	else
+		data = fresh()
+	end
+	store.adoptShared()
+	return data
+end
+
+--- Writes the save data back (the game keeps it in the save file when the player saves).
+function store.write()
+	if data == nil then return false end
+	local ok, err = pcall(api.gui.game.setGuiSaveData, MOD, data)
+	if not ok then
+		log.once("could not write the save data: " .. tostring(err))
+		return false
+	end
+	dirty = false
+	return true
+end
+
+--- Marks the data changed; store.flush() writes it (once per batch).
+-- bumped on every change to the records, so views know when to count again
+store.version = 0
+function store.touch() dirty = true; store.version = store.version + 1 end
+function store.flush() if dirty then store.write() end end
+
+function store.settings() return store.data().settings end
+function store.started() return store.data().started == true end
+
+function store.key(entity) return tostring(entity) end
+
+--- The record of a line (nil when the mod never saw it).
+function store.line(entity) return store.data().lines[store.key(entity)] end
+
+-- numbers given to lines that have no record yet (previews, the Auto-Rename dialog), so two such
+-- lines in one group never get the same number. Not saved; a record replaces its entry.
+local pending = {}
+
+function store.setLine(entity, rec)
+	local key = store.key(entity)
+	store.data().lines[key] = rec
+	pending[key] = nil
+	store.touch()
+end
+
+--- Forgets lines that are gone (bulldozed or deleted).
+-- An empty or missing list while records exist is a failed read, not "every line is gone": keep all.
+function store.prune(alive)
+	if alive == nil or (#alive == 0 and next(store.data().lines) ~= nil) then return 0 end
+	local keep = {}
+	for _i, e in ipairs(alive) do keep[store.key(e)] = true end
+	for key in pairs(pending) do
+		if not keep[key] then pending[key] = nil end
+	end
+	local removed = 0
+	for key in pairs(store.data().lines) do
+		if not keep[key] then store.data().lines[key] = nil; removed = removed + 1 end
+	end
+	if removed > 0 then store.touch() end
+	return removed
+end
+
+--- The number a line gets in its role and type: the one it has if nobody else in the group has it,
+-- else the smallest free one.
+function store.numberFor(entity, role, typeCode)
+	local key = store.key(entity)
+	local rec = store.data().lines[key] or {}
+	local group = numbering.group(role, typeCode)
+	local used = {}
+	for k, r in pairs(store.data().lines) do
+		if k ~= key and r.n and numbering.group(r.role, r.t) == group then used[r.n] = true end
+	end
+	for k, p in pairs(pending) do
+		if k ~= key and store.data().lines[k] == nil and p.group == group then used[p.n] = true end
+	end
+	if rec.n and rec.role == role and rec.t == typeCode and not used[rec.n] then return rec.n end
+	local mine = pending[key]
+	if store.data().lines[key] == nil and mine and mine.group == group and not used[mine.n] then return mine.n end
+	local n = numbering.nextFree(used)
+	if store.data().lines[key] == nil then pending[key] = { group = group, n = n } end
+	return n
+end
+
+--- Saves new settings. With "Same settings in every game" on, they go to the shared file too.
+function store.saveSettings(s)
+	local d = store.data()
+	d.settings = settings.normalize(s)
+	d.started = true
+	if d.settings.auto.shared then
+		local now = tonumber(os.time()) or 0
+		local ok, err = pcall(function()
+			app.saveUserdata(store.SHARED_DIR, store.SHARED_FILE, { v = 1, savedAt = now, settings = settings.shared(d.settings) })
+		end)
+		if ok then
+			d.sharedAt = now
+			log.info("settings shared with every game")
+		else
+			log.once("could not share the settings: " .. tostring(err))
+		end
+	end
+	store.write()
+end
+
+--- Takes the shared settings when they are newer than this game's (once, when the data loads).
+function store.adoptShared()
+	local d = data
+	if d == nil or (d.started and not d.settings.auto.shared) then return false end
+	local ok, shared = pcall(function() return app.loadUserdata(store.SHARED_DIR, store.SHARED_FILE) end)
+	if not ok or type(shared) ~= "table" or type(shared.settings) ~= "table" then return false end
+	local at = tonumber(shared.savedAt) or 0
+	if at <= (d.sharedAt or 0) then return false end
+	d.settings = settings.adopt(d.settings, shared.settings)
+	d.sharedAt = at
+	store.touch()
+	log.info("took the settings shared by your other games")
+	return true
+end
+
+--- For the specs: forget what was read.
+function store.reset() data = nil; dirty = false; pending = {} end
+
+return store

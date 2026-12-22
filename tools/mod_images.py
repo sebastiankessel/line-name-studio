@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Builds the mod.io cards, 1920x1080, in src/kesso247_line_name_studio/_metadata/:
+0.png (cover) and 1.png (first gallery image, the same card), then one feature card each for
+Line names, Short names, Vehicle names and colors, and Settings and the line window.
+Same look as Line Manager Stats and Warehouse Transfer: blue gradient, Lato, amber bar, Kesso247
+logo bottom-left (24 px in). The cover has no line of facts.
+
+Screenshots go in assets/screenshots/ under the file names in SHOTS (see docs/screenshots.md). A shot
+that is missing shows as a dark placeholder that says what belongs there, so the layout can be
+checked before the shots exist. Each crop is (left, top, right, bottom) in the shot's own pixels.
+Dev only, not shipped. Needs Pillow.
+
+Usage: python3 tools/mod_images.py [brand dir] [output dir]
+"""
+import os, sys
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BRAND = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/Development/kesso247-brand")
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "src/kesso247_line_name_studio/_metadata")
+SHOT_DIR = os.path.join(ROOT, "assets/screenshots")
+W, H = 1920, 1080
+YELLOW = (240, 184, 64)
+SUB = (214, 226, 242)
+WHITE = (255, 255, 255)
+UI_BG = (33, 38, 46)
+KICKER = "LINE NAME STUDIO"
+
+# view -> (file in assets/screenshots, crop, what it shows: the placeholder text)
+SHOTS = {
+    # names only: the icons and numbers in the full rows come from other mods
+    "manager":  ("manager.png", (326, 276, 1250, 780), "Line Manager: your renamed lines"),
+    "studio":   ("studio.png", (182, 122, 3660, 2140), "Studio, Line names tab"),
+    "roles":    ("studio.png", (196, 590, 984, 1004), "Role list on the left"),
+    "blocks":   ("studio.png", (1060, 505, 2300, 770), "Pattern strip"),
+    "preview":  ("studio.png", (2666, 425, 3300, 838), "Preview: old name, new name with changes in yellow"),
+    "short":    ("short.png", (278, 440, 2130, 1866), "Studio, Short names tab"),
+    "vehicles": ("vehicles.png", (1132, 372, 3500, 1396), "Studio, Vehicle names tab"),
+    "colors":   ("colors.png", (145, 440, 3040, 1500), "Studio, Colors tab"),
+    "settings": ("settings.png", (160, 392, 2400, 1262), "Studio, Settings tab"),
+    # below the line's color bar, down to the locks
+    "panel":    ("panel.png", (164, 214, 1100, 572), "Line window: role chips and locks"),
+}
+
+
+def font(name, size):
+    return ImageFont.truetype(os.path.join(BRAND, "fonts", "Lato-" + name + ".ttf"), size)
+
+
+def shot(name, aspect):
+    """The cropped shot, or a placeholder of the given width/height ratio."""
+    file, crop, label = SHOTS[name]
+    path = os.path.join(SHOT_DIR, file)
+    if os.path.exists(path):
+        img = Image.open(path).convert("RGB")
+        return img.crop(crop) if crop else img
+    ph = Image.new("RGB", (1000, int(1000 / aspect)), UI_BG)
+    d = ImageDraw.Draw(ph)
+    d.rectangle((14, 14, ph.width - 15, ph.height - 15), outline=(90, 100, 116), width=3)
+    f = font("Regular", 40)
+    lines = wrap(d, label, f, ph.width - 120)
+    y = (ph.height - len(lines) * 52) / 2
+    for line in lines:
+        d.text(((ph.width - d.textlength(line, font=f)) / 2, y), line, font=f, fill=(150, 160, 176))
+        y += 52
+    d.text((40, 32), file, font=font("Regular", 28), fill=(110, 120, 136))
+    return ph
+
+
+def background():
+    top, bottom = (38, 82, 138), (84, 138, 196)
+    bg = Image.new("RGB", (W, H))
+    px = bg.load()
+    for y in range(H):
+        for x in range(W):
+            t = min(1.0, max(0.0, (x / W) * 0.65 + (1 - y / H) * 0.35))
+            px[x, y] = tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
+    return bg
+
+
+def paste_card(bg, img, x, y, w=None, h=None, radius=14):
+    if w and not h:
+        h = int(img.height * w / img.width)
+    if h and not w:
+        w = int(img.width * h / img.height)
+    img = img.resize((w, h), Image.LANCZOS)
+    shadow = Image.new("RGBA", (w + 60, h + 60), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle((30, 36, w + 30, h + 36), radius, fill=(0, 0, 0, 110))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(14))
+    bg.paste(shadow, (x - 30, y - 30), shadow)
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), radius, fill=255)
+    bg.paste(img, (x, y), mask)
+    return w, h
+
+
+def tile(img, tw, th):
+    """`img` fitted into a tw x th tile of the game's panel color."""
+    t = Image.new("RGB", (tw, th), UI_BG)
+    scale = min(tw * 0.94 / img.width, th * 0.88 / img.height)
+    im = img.resize((max(1, int(img.width * scale)), max(1, int(img.height * scale))), Image.LANCZOS)
+    t.paste(im, ((tw - im.width) // 2, (th - im.height) // 2))
+    return t
+
+
+def wrap(draw, text, fnt, width):
+    lines, line = [], ""
+    for word in text.split():
+        test = (line + " " + word).strip()
+        if draw.textlength(test, font=fnt) <= width:
+            line = test
+        else:
+            lines.append(line)
+            line = word
+    lines.append(line)
+    return lines
+
+
+def text_block(draw, x, y, text, fnt, fill, width, spacing=1.32):
+    for line in wrap(draw, text, fnt, width):
+        draw.text((x, y), line, font=fnt, fill=fill)
+        y += int(fnt.size * spacing)
+    return y
+
+
+def caption(draw, cx, y, text):
+    f = font("Regular", 34)
+    draw.text((cx - draw.textlength(text, font=f) / 2, y), text, font=f, fill=WHITE)
+
+
+def add_logo(bg):
+    logo = Image.open(os.path.join(BRAND, "logo", "kesso247-logo@2x.png")).convert("RGBA")
+    logo = logo.resize((220, 84), Image.LANCZOS)
+    bg.paste(logo, (24, H - 24 - 84), logo)
+
+
+def cover():
+    bg = background()
+    d = ImageDraw.Draw(bg)
+    big = font("Bold", 124)
+    d.text((118, 250), "Line Name", font=big, fill=WHITE)
+    d.text((118, 390), "Studio", font=big, fill=WHITE)
+    d.rectangle((122, 572, 252, 580), fill=YELLOW)
+    text_block(d, 120, 630, "Name and color your lines with roles and patterns you click together.",
+               font("Light", 44), SUB, 720)
+    paste_card(bg, shot("studio", 16 / 9), 900, 110, w=960)
+    paste_card(bg, shot("manager", 11 / 6), 1240, 620, w=620)
+    add_logo(bg)
+    return bg
+
+
+def feature(title, body, panel, tiles):
+    """Kicker, title, amber bar and text on the left; a big shot and its tiles on the right."""
+    bg = background()
+    d = ImageDraw.Draw(bg)
+    k, x = font("Bold", 32), 120
+    for ch in KICKER:
+        d.text((x, 280), ch, font=k, fill=YELLOW)
+        x += d.textlength(ch, font=k) + 7
+    tf = font("Bold", 96 if d.textlength(title, font=font("Bold", 96)) <= 760 else 80)
+    y = 330
+    for line in wrap(d, title, tf, 760):
+        d.text((118, y), line, font=tf, fill=WHITE)
+        y += int(tf.size * 1.08)
+    d.rectangle((122, y + 22, 252, y + 30), fill=YELLOW)
+    text_block(d, 120, y + 70, body, font("Light", 40), SUB, 720)
+    # The right column: the big shot, then the tiles with a caption under each, centered vertically.
+    left, pw, gap = 940, 920, 25
+    img = shot(*panel)
+    ph = int(img.height * pw / img.width)
+    views = [(shot(name, aspect), label) for name, aspect, label in tiles]
+    if len(views) == 1:
+        # one view: a card of its own, not boxed into a tile
+        v = views[0][0]
+        tw = min(pw, int(320 * v.width / v.height))
+        th = int(v.height * tw / v.width)
+        widths = [tw]
+    elif views:
+        # wider views get wider tiles, so their text stays readable
+        th = 165
+        shapes = [(v.width / v.height) ** 0.5 for v, _ in views]
+        widths = [int((pw - gap * (len(views) - 1)) * a / sum(shapes)) for a in shapes]
+    total = ph + (50 + th + 62 if views else 0)
+    y = (H - total) // 2
+    paste_card(bg, img, left, y, w=pw)
+    ty = y + ph + 50
+    tx = left + (pw - sum(widths) - gap * (len(widths) - 1)) // 2 if views else left
+    for i, (v, label) in enumerate(views):
+        tw = widths[i]
+        paste_card(bg, v if len(views) == 1 else tile(v, tw, th), tx, ty, w=tw, h=th)
+        caption(d, tx + tw / 2, ty + th + 16, label)
+        tx += tw + gap
+    add_logo(bg)
+    return bg
+
+
+CARDS = [
+    ("Line names",
+     "Every line gets a role. Click blocks together into a pattern for each role, and see your own "
+     "lines change in the preview before anything is renamed.",
+     ("studio", 16 / 9),
+     [("roles", 0.6, "Roles"), ("blocks", 2.4, "Blocks"), ("preview", 2.4, "Before and after")]),
+    ("Short names",
+     "Role codes you can change, town short names and codes, shorter words like Station → Sta., "
+     "and short names for goods, so long names stay readable.",
+     ("short", 16 / 9), []),
+    ("Vehicles and colors",
+     "Name vehicles after their line, with model and year. Color lines by role, vehicle type or cargo, "
+     "and let vehicles follow their line.",
+     ("vehicles", 16 / 9), [("colors", 16 / 9, "Colors")]),
+    ("Your lines, your call",
+     "Set a line's role in its own window, and lock a name or color you want to keep. Settings renames "
+     "and recolors every line at once, or unlocks them all.",
+     ("settings", 16 / 9), [("panel", 2.2, "Line window")]),
+]
+
+img = cover()
+img.save(os.path.join(OUT, "0.png"), optimize=True)  # cover (mod grid)
+img.save(os.path.join(OUT, "1.png"), optimize=True)  # first gallery image
+for i, c in enumerate(CARDS):
+    feature(*c).save(os.path.join(OUT, "%d.png" % (i + 2)), optimize=True)
+for n in range(len(CARDS) + 2):
+    p = os.path.join(OUT, "%d.png" % n)
+    print(n, Image.open(p).size, os.path.getsize(p))
