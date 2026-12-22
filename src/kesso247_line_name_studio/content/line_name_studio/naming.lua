@@ -150,7 +150,9 @@ end
 function naming.updateVehicles(entity, f, rec, s, lang, lineName)
 	local view = rec.role and naming.role(rec.role, s, lang) or nil
 	local pattern = settings.patternFor(s, rec.role, f.kind, "vehicle")
-	for i, v in ipairs(facts.vehicles(entity)) do
+	local vehicles = facts.vehicles(entity)
+	rec.vsig = facts.vehicleSignature(vehicles)
+	for i, v in ipairs(vehicles) do
 		if s.vehicle.on then
 			local vi = facts.vehicleInfo(v)
 			local name = engine.render(pattern, f, {
@@ -168,6 +170,23 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName)
 			if r then facts.setColor(v, r, g, b) end
 		end
 	end
+end
+
+--- Do vehicles that join a line later need the mod? (With "Follow the line" the game colors them.)
+function naming.followsVehicles(s)
+	return s.vehicle.on or s.colors.vehicle == "cargo"
+end
+
+--- Names and colors a line's vehicles again when one joined or left since the last time. The line
+-- itself stays as it is. Returns true when it did.
+function naming.followVehicles(entity)
+	local rec = store.line(entity)
+	if rec == nil or facts.vehicleSignature(facts.vehicles(entity)) == rec.vsig then return false end
+	local f = facts.line(entity)
+	if f == nil then return false end
+	naming.updateVehicles(entity, f, rec, store.settings(), i18n.lang(), facts.name(entity))
+	store.touch()
+	return true
 end
 
 --- Sets a line's role (line window). Renames it unless its name is locked.

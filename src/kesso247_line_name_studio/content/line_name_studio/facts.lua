@@ -322,6 +322,14 @@ function facts.vehicles(lineEntity)
 	return out
 end
 
+--- A fingerprint of which vehicles are on a line, whatever order the game lists them in.
+function facts.vehicleSignature(vehicles)
+	local ids = {}
+	for i, v in ipairs(vehicles) do ids[i] = tostring(v) end
+	table.sort(ids)
+	return table.concat(ids, ",")
+end
+
 --- What a vehicle is: { model = the model's name (first car or engine), year = the year the
 -- oldest part was bought }. Either can be nil when the game does not say.
 function facts.vehicleInfo(vehicle)
