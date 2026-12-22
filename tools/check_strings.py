@@ -27,7 +27,7 @@ TABLE_FIELDS = re.compile(r'\b(?:name|help|empty|label|tooltip)\s*=\s*"((?:[^"\\
 CHOICE = re.compile(r'\{\s*(?:true|false|"[^"]*")\s*,\s*"((?:[^"\\]|\\.)*)"')
 TABLE_FILES = {"blocks.lua", "roles.lua", "settings.lua", "tab_colors.lua", "studio.lua", "tab_short.lua", "tab_names.lua"}
 # texts in tables that aren't shown (ids, file names) and must not be asked for
-NOT_TEXT = {"|", "pax", "freight", "kesso247_line_name_studio", " | ", "key", "type", "cargo", "vehicle", "“"}
+NOT_TEXT = {"|", "1934", "34", "pax", "freight", "kesso247_line_name_studio", " | ", "key", "type", "cargo", "vehicle", "“"}
 TEXT_SUFFIXES = {".lua", ".json", ".txt", ".md", ".html"}
 
 LITERAL = re.compile(r'(?:(?<![\w.])(?:_|tr)|i18n\.tr)\(\s*"((?:[^"\\]|\\.)*)"\s*[,)]')

@@ -9,7 +9,7 @@
 --   roleCode = "XF", roleName = "Transfer", number = 2,
 --   short = { towns = { [townKey] = { short =, code = } }, words = { { from =, to = } }, cargo = { [key] = short } },
 --   limit = 60,
---   -- vehicle names only: lineName, vehicleNumber
+--   -- vehicle names only: lineName, vehicleNumber, model, year
 -- }
 local MOD = "kesso247_line_name_studio"
 local text = require(MOD .. "::/line_name_studio/text.lua")
@@ -121,12 +121,33 @@ local function stopTown(stop, useShort, short)
 	return stop.town
 end
 
+-- each town once: drops an item another item already shows, and a town name at the start of a
+-- stop name when that town is in the route too ("Córdoba – Córdoba Aserradero" gives
+-- "Córdoba – Aserradero")
 local function dedupe(items)
 	local out, seen = {}, {}
 	for _i, v in ipairs(items) do
 		if not seen[v] then seen[v] = true; out[#out + 1] = v end
 	end
+	for i, v in ipairs(out) do
+		for j, w in ipairs(out) do
+			if i ~= j and #v > #w + 1 and v:sub(1, #w + 1) == w .. " " then
+				out[i] = v:sub(#w + 2)
+				break
+			end
+		end
+	end
 	return out
+end
+
+-- A bus or tram line with one end at a station, airport or port (a Shuttle): that end is
+-- written by its stop name and goes last, so the name shows which hub the line serves.
+local function hubEnd(facts, stops)
+	if facts.typeCode ~= "B" and facts.typeCode ~= "TM" then return nil end
+	local a, z = stops[1], stops[#stops]
+	if a.hub and not z.hub then return 1 end
+	if z.hub and not a.hub then return #stops end
+	return nil
 end
 
 --- The route items, before they are joined.
@@ -145,10 +166,24 @@ local function routeItems(b, facts, short, over)
 	else
 		picked = { stops[1], stops[#stops] }
 	end
+	local hub = source == "towns" and hubEnd(facts, stops) or nil
+	if hub then
+		local hubStop = stops[hub]
+		local rest = {}
+		for _i, s in ipairs(picked) do if s ~= hubStop then rest[#rest + 1] = s end end
+		if hub == 1 and span == "all" then
+			local rev = {}
+			for i = #rest, 1, -1 do rev[#rev + 1] = rest[i] end
+			rest = rev
+		end
+		rest[#rest + 1] = hubStop
+		picked = rest
+	end
 	local items = {}
 	for _i, s in ipairs(picked) do
 		local v
-		if source == "stops" then v = nameOf(s.name, useShort, short)
+		if hub and s == stops[hub] then v = nameOf(s.name, useShort, short)
+		elseif source == "stops" then v = nameOf(s.name, useShort, short)
 		elseif source == "codes" then v = s.town and engine.townCode(s.town, s.townKey, short) or nil
 		elseif source == "industries" then v = nameOf(s.industry or s.name, useShort, short)
 		else v = stopTown(s, useShort, short) or nameOf(s.name, useShort, short) end
@@ -176,6 +211,12 @@ local function value(b, facts, ctx, over)
 		return engine.formatNumber(ctx.vehicleNumber or 1, "digits", b.width or 2)
 	elseif id == "line_name" then
 		return ctx.lineName
+	elseif id == "model" then
+		return ctx.model
+	elseif id == "year" then
+		if not ctx.year then return nil end
+		if b.digits == "2" then return ctx.year:sub(-2) end
+		return ctx.year
 	elseif id == "route" then
 		local items = routeItems(b, facts, short, over.route or {})
 		if items == nil then return nil end

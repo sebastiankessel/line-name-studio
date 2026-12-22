@@ -103,7 +103,9 @@ end
 
 --- A fixed gap.
 function ui.gap(w, h)
-	return builtin.TextView{ text = "", meta = { styleSheet = ui.style{ size = { w, h }, maxSize = { w, h } } } }
+	local node = builtin.TextView{ text = "", meta = { styleSheet = ui.style{ size = { w, h }, maxSize = { w, h } } } }
+	ui.WIDTH_OF[node] = w
+	return node
 end
 
 local function safe(label, fn)
@@ -129,6 +131,28 @@ end
 --- A colored chip as a button: role buttons, blocks in the name strip. opts: fill (hex or rgba),
 -- ink, ring (white edge when selected), dashed (a separator: no fill, a lighter edge), dim, tooltip,
 -- width.
+--- Estimated widths of chips and gaps, for wrapping rows by hand (ui.wrapRow).
+ui.WIDTH_OF = setmetatable({}, { __mode = "k" })
+
+--- Items in rows no wider than width, broken by the estimated width of each item. Used instead
+-- of the game's FlowLayout, which does not always lay itself out again when its items change.
+function ui.wrapRow(children, width)
+	local rows, cur, used = {}, {}, 0
+	local function flush()
+		if #cur > 0 then rows[#rows + 1] = ui.hbox(cur); rows[#rows + 1] = ui.gap(1, 4) end
+		cur, used = {}, 0
+	end
+	for _i, c in ipairs(children) do
+		local w = ui.WIDTH_OF[c] or 60
+		if used > 0 and used + w > width then flush() end
+		cur[#cur + 1] = c
+		used = used + w
+	end
+	flush()
+	if #rows > 0 then table.remove(rows) end
+	return ui.vbox(rows)
+end
+
 function ui.chip(label, onClick, opts)
 	opts = opts or {}
 	local fill = opts.fill
@@ -150,11 +174,13 @@ function ui.chip(label, onClick, opts)
 	}
 	if opts.width then def.size = { opts.width, -1 } end
 	local inner = ui.block(def, ui.text(label, ink))
-	return builtin.Button{
+	local node = builtin.Button{
 		meta = { class = "lns-flat", tooltip = opts.tooltip, enabled = opts.enabled ~= false },
 		content = inner,
 		onClick = safe(label, onClick),
 	}
+	ui.WIDTH_OF[node] = opts.width or (text.len(label) * 7 + 24)
+	return node
 end
 
 --- A switch: the game's own check box with its label. (The game's font has no ballot box glyphs.)
@@ -201,7 +227,7 @@ function ui.field(value, onChange, opts)
 	local handler = safe("field", function(v) if type(v) == "string" then onChange(v) end end)
 	local size = { opts.width or 160, 32 }
 	return builtin.TextInputField{
-		meta = { tooltip = opts.tooltip, styleSheet = ui.style{ size = size } },
+		meta = { tooltip = opts.tooltip, class = "no-clear-button", styleSheet = ui.style{ size = size } },
 		value = tostring(value or ""),
 		placeholderText = opts.placeholder or "",
 		maxLength = opts.maxLength or 40,
@@ -295,15 +321,15 @@ function ui.pieceLines(parts, sameColor, changedColor, maxChars, first)
 	local function flush()
 		if #cur > 0 then
 			lines[#lines + 1] = builtin.BoxLayout{ orientation = builtin.type.Orientation.Horizontal, children = cur,
-				meta = { class = "lns-row lns-tight" } }
+				meta = { class = "lns-row, lns-tight" } }
 		end
 		cur, len = {}, 0
 	end
-	if first then cur[1] = ui.text(first, sameColor, { class = "font-scale-body lns-piece" }); len = text.len(first) end
+	if first then cur[1] = ui.text(first, sameColor, { class = "font-scale-body, lns-piece" }); len = text.len(first) end
 	for _i, p in ipairs(parts) do
 		local n = text.len(p.text)
 		if len > 0 and len + n > maxChars then flush() end
-		cur[#cur + 1] = ui.text(p.text, p.same and sameColor or changedColor, { class = "font-scale-body lns-piece" })
+		cur[#cur + 1] = ui.text(p.text, p.same and sameColor or changedColor, { class = "font-scale-body, lns-piece" })
 		len = len + n
 	end
 	flush()

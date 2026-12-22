@@ -22,9 +22,7 @@ M.RAIL_W, M.MID_W, M.PREVIEW_W, M.BODY_H = 300, 590, 330, 560
 local INNER = M.MID_W - 28 -- the middle column inside its scroll bar
 
 local function flow(children, width)
-	local ok, node = pcall(function() return builtin.FlowLayout{ children = children } end)
-	if not ok then node = ui.hbox(children) end
-	return ui.block({ size = { width, -1 } }, node)
+	return ui.block({ size = { width, -1 } }, ui.wrapRow(children, width))
 end
 
 --- The pattern table being edited, and whether it is the role's own.
@@ -72,11 +70,11 @@ local function rail(ctx)
 	rows[#rows + 1] = ui.hbox({
 		ui.button(ui.hbox({ ui.icon(ui.ICON_PERSON, 16), ui.gap(6, 1), ui.text(tr("Passenger")) }), function()
 			ctx.st.kind:set("pax"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "pax", width = 112 }),
+		end, { primary = kind == "pax", width = (M.RAIL_W - 36) / 2 }),
 		ui.gap(6, 1),
 		ui.button(ui.hbox({ ui.icon(ui.ICON_CARGO, 16), ui.gap(6, 1), ui.text(tr("Freight")) }), function()
 			ctx.st.kind:set("freight"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "freight", width = 112 }),
+		end, { primary = kind == "freight", width = (M.RAIL_W - 36) / 2 }),
 	})
 	rows[#rows + 1] = ui.gap(1, 10)
 	local defaultLabel = kind == "pax" and tr("Passenger default") or tr("Freight default")
@@ -218,7 +216,7 @@ local function optionsPanel(ctx, b, def, sel)
 			if o.choices then
 				local list = {}
 				for _j, c in ipairs(blocks.choices(o, kind)) do list[#list + 1] = { value = c[1], label = tr(c[2]) } end
-				rows[#rows + 1] = flow({ ui.choices(list, value, function(v) set(o.key, v) end) }, PANEL_W - 24)
+				rows[#rows + 1] = ui.choices(list, value, function(v) set(o.key, v) end)
 			elseif o.kind == "number" then
 				local n = tonumber(value) or o.default
 				rows[#rows + 1] = ui.stepper(n,
@@ -273,6 +271,8 @@ local function preview(ctx, pattern, samples)
 			local vehicles = facts.vehicles(s.entity)
 			for v = 1, math.min(2, #vehicles) do
 				c.vehicleNumber = v
+				local vi = facts.vehicleInfo(vehicles[v])
+				c.model, c.year = vi.model, vi.year
 				local name, info = engine.render(pattern, s.facts, c)
 				beforeAfter(facts.name(vehicles[v]) or "", name, info, tr("on {line}", { line = c.lineName }))
 			end

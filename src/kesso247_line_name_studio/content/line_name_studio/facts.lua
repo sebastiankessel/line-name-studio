@@ -287,6 +287,26 @@ function facts.vehicles(lineEntity)
 	return out
 end
 
+--- What a vehicle is: { model = the model's name (first car or engine), year = the year the
+-- oldest part was bought }. Either can be nil when the game does not say.
+function facts.vehicleInfo(vehicle)
+	local out = {}
+	pcall(function()
+		local tv = api.engine.getComponent(vehicle, ct().TRANSPORT_VEHICLE)
+		local parts = tv and tv.transportVehicleConfig and tv.transportVehicleConfig.vehicles
+		if not parts or not parts[1] then return end
+		local first = parts[1]
+		local model = api.res.modelRep.get(first.part.modelId)
+		local desc = model and model.metadata and model.metadata.description
+		if desc and type(desc.name) == "string" and desc.name ~= "" then out.model = desc.name end
+		local t = first.purchaseTime
+		for i = 2, #parts do if parts[i].purchaseTime < t then t = parts[i].purchaseTime end end
+		local date = api.engine.util.getCalendarDate(t)
+		if date and date.year then out.year = tostring(date.year) end
+	end)
+	return out
+end
+
 -- towns ------------------------------------------------------------------------------------------
 
 --- Every town of the map: { { key, name, entity } }, sorted by name.

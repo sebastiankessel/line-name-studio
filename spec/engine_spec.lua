@@ -153,3 +153,33 @@ describe("text.diff", function()
 		assert.equal("LC-TM-001", show(new))
 	end)
 end)
+
+describe("route: hubs and repeated town names", function()
+	local function ctx() return { roleCode = "SH", number = 1, short = { towns = {}, words = {} } } end
+	local route = { { b = "route", source = "towns", span = "ends", once = true } }
+	it("puts the hub of a bus line last, by its stop name, without the town twice", function()
+		local f = { kind = "pax", typeCode = "B", stops = {
+			stop("Mendoza Airport", "Mendoza", "7", nil, { hub = true }), stop("Plaza", "Mendoza", "7") } }
+		assert.equal("Mendoza – Airport", (engine.render(route, f, ctx())))
+		local keep = { { b = "route", source = "towns", span = "ends", once = false } }
+		assert.equal("Mendoza – Mendoza Airport", (engine.render(keep, f, ctx())))
+	end)
+	it("drops the town from a workers stop name when the town is already there", function()
+		local f = { kind = "pax", typeCode = "B", stops = {
+			stop("Centro", "Córdoba", "3"), stop("Córdoba Aserradero", nil, nil, "Aserradero") } }
+		assert.equal("Córdoba – Aserradero", (engine.render(route, f, ctx())))
+	end)
+	it("leaves trains between two stations alone", function()
+		local f = { kind = "pax", typeCode = "R", stops = {
+			stop("Chubut Station", "Chubut", "1", nil, { hub = true }), stop("Córdoba Station", "Córdoba", "2", nil, { hub = true }) } }
+		assert.equal("Chubut – Córdoba", (engine.render(route, f, ctx())))
+	end)
+end)
+
+describe("vehicle blocks", function()
+	it("writes model and year", function()
+		local p = { { b = "line_name" }, { b = "sep", text = " " }, { b = "model" }, { b = "sep", text = " " }, { b = "year", digits = "2" } }
+		local f = { kind = "pax", typeCode = "B", stops = {} }
+		assert.equal("SH-B-001 Saurer 34", (engine.render(p, f, { lineName = "SH-B-001", model = "Saurer", year = "1934", vehicleNumber = 1 })))
+	end)
+end)

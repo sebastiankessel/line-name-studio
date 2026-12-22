@@ -10,7 +10,7 @@ T = {
 "Width": "Ancho", "Route": "Recorrido",
 "From the first stop to the last. Gets shorter by itself when the name passes the length limit.": "De la primera parada a la última. Se acorta solo cuando el nombre pasa el límite de largo.",
 "Empty when the line has one stop. Then the text around it is dropped too.": "Vacío cuando la línea tiene una sola parada. Entonces también se quita el texto de alrededor.",
-"Between the ends": "Entre los extremos", "Same town only once": "La misma ciudad una sola vez", "First stop": "Primera parada",
+"Between the ends": "Entre los extremos", "Town name only once": "Nombre de ciudad una sola vez", "First stop": "Primera parada",
 "The first stop of the line, or the town it is in.": "La primera parada de la línea, o la ciudad donde está.", "Last stop": "Última parada",
 "The last stop of the line, or the town it is in.": "La última parada de la línea, o la ciudad donde está.",
 "Empty when the line has one stop.": "Vacío cuando la línea tiene una sola parada.", "First town code": "Código de la primera ciudad",
@@ -149,3 +149,4 @@ T.update({"Each button adds just that character. For spaces around it, type your
 T.update({"Each role has its own color. Pick them below.": "Cada rol tiene su propio color. Elígelos abajo.", "A line with Color locked keeps its color.": "Una línea con el color bloqueado conserva su color."})
 T.update({"Save and rename all lines": "Guardar y renombrar todas", "Goes through all your lines at once: {n} get a new name, the others already match. Lines with Name locked keep theirs.": "Recorre todas tus líneas de una vez: {n} reciben un nombre nuevo, las demás ya coinciden. Las líneas con el nombre bloqueado conservan el suyo."})
 T.update({"Icon": "Icono", "Which way a loop line runs: ↻ or CW for clockwise, ↺ or CCW for counterclockwise. A loop has three or more stops and visits none twice. Handy for Local lines that circle a town.": "En qué sentido gira una línea circular: ↻ o H para horario, ↺ o AH para antihorario. Una línea circular tiene tres paradas o más y no repite ninguna. Útil para líneas locales que rodean una ciudad."})
+T.update({"Model": "Modelo", "Year": "Año", "The vehicle's model, as the game's vehicle list names it. For a train, the first car or engine.": "El modelo del vehículo, como lo nombra la lista de vehículos del juego. En un tren, el primer coche o la locomotora.", "Left out when the game gives the model no name.": "Se omite cuando el juego no le da nombre al modelo.", "The year the vehicle was bought, such as 1934. For a train, its oldest car.": "El año en que se compró el vehículo, como 1934. En un tren, su coche más antiguo."})

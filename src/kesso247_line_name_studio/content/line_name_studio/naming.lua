@@ -152,9 +152,11 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName)
 	local pattern = settings.patternFor(s, rec.role, f.kind, "vehicle")
 	for i, v in ipairs(facts.vehicles(entity)) do
 		if s.vehicle.on then
+			local vi = facts.vehicleInfo(v)
 			local name = engine.render(pattern, f, {
 				roleCode = view and view.code, roleName = view and view.name, number = rec.n,
 				lineName = lineName, vehicleNumber = i, short = naming.short(s), limit = s.limit,
+				model = vi.model, year = vi.year,
 			})
 			if name ~= "" and name ~= facts.name(v) then facts.setName(v, name) end
 		end
