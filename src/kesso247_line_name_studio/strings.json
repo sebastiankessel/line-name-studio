@@ -310,7 +310,7 @@
         "Left out when the line has only one stop, together with the separator next to it.": "Se omite si la línea tiene una sola parada, junto con el separador de al lado.",
         "Between the ends": "Entre los extremos",
         "Town name only once": "Nombre de ciudad una sola vez",
-        "Shuttle lines: end at the nearest hub": "Líneas lanzadera: terminar en el nodo más cercano",
+        "Shuttle lines: end at the nearest hub": "Líneas de traslado: terminar en el nodo más cercano",
         "First stop": "Primera parada",
         "The name of the line's first stop, such as Neuquén Plaza.": "El nombre de la primera parada de la línea, como Neuquén Plaza.",
         "Last stop": "Última parada",
