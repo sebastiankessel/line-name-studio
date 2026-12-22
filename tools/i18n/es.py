@@ -156,3 +156,14 @@ T.update({"Shuttle lines: end at the nearest hub": "Líneas lanzadera: terminar 
 "First town": "Primera ciudad", "Last town": "Última ciudad",
 "The town of the line's first stop: its name, such as Buenos Aires, or its code, such as BA (pick under Options). You set short names and codes on Short names, Towns.": "La ciudad de la primera parada: su nombre, como Buenos Aires, o su código, como BA (elige en Opciones). Los nombres cortos y códigos se definen en Nombres cortos, Ciudades.",
 "The town of the line's last stop: its name, such as Córdoba, or its code, such as COR (pick under Options). You set short names and codes on Short names, Towns.": "La ciudad de la última parada: su nombre, como Córdoba, o su código, como COR (elige en Opciones). Los nombres cortos y códigos se definen en Nombres cortos, Ciudades."})
+T.update({"Settings": "Ajustes", "Automatic": "Automático", "Refresh": "Actualizar", "Locks": "Bloqueos",
+"These switches take effect when you press Save.": "Estos interruptores se aplican al pulsar Guardar.",
+"Rename and recolor all lines now": "Renombrar y recolorear todas ahora",
+"Renaming your lines, a few at a time.": "Renombrando tus líneas, unas pocas a la vez.",
+"Goes through every line again with your saved settings, also lines that already match. Unsaved changes are not used.": "Recorre de nuevo todas las líneas con tus ajustes guardados, también las que ya coinciden. Los cambios sin guardar no se usan.",
+"Uses your saved settings.": "Usa tus ajustes guardados.", "Press Save once first.": "Primero pulsa Guardar una vez.",
+"{names} lines have Name locked and {colors} have Color locked. A locked line keeps its name or color when the mod renames or recolors lines.": "{names} líneas tienen el nombre bloqueado y {colors} el color bloqueado. Una línea bloqueada conserva su nombre o color cuando el mod renombra o recolorea.",
+"Click again to unlock every line": "Pulsa otra vez para desbloquear todas", "Unlock all lines": "Desbloquear todas las líneas",
+"Every line is unlocked. Press Rename and recolor all lines now to apply your settings to them.": "Todas las líneas están desbloqueadas. Pulsa Renombrar y recolorear todas ahora para aplicarles tus ajustes.",
+"Takes Name locked and Color locked off every line. This takes effect at once and does not wait for Save.": "Quita el bloqueo de nombre y de color de todas las líneas. Se aplica al instante, sin esperar a Guardar.",
+"Cancel": "Cancelar"})

@@ -25,6 +25,7 @@
         "line_name_studio/studio.lua",
         "line_name_studio/tab_colors.lua",
         "line_name_studio/tab_names.lua",
+        "line_name_studio/tab_settings.lua",
         "line_name_studio/tab_short.lua",
         "line_name_studio/text.lua",
         "line_name_studio/toolbar_icon@2x.tga",

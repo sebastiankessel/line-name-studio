@@ -22,6 +22,7 @@ local auto = require(MOD .. "::/line_name_studio/auto.lua")
 local tabNames = require(MOD .. "::/line_name_studio/tab_names.lua")
 local tabShort = require(MOD .. "::/line_name_studio/tab_short.lua")
 local tabColors = require(MOD .. "::/line_name_studio/tab_colors.lua")
+local tabSettings = require(MOD .. "::/line_name_studio/tab_settings.lua")
 
 local tr = i18n.tr
 local studio = {}
@@ -52,7 +53,7 @@ local function close()
 	if windows then pcall(windows.removeAllWindows, Window) end
 end
 
---- First Save in a game: lines whose name starts with a role code get that role and keep their color.
+--- First Save in a game: lines whose name starts with a role code get that role.
 local function importRoles(s)
 	local imported = 0
 	for _i, e in ipairs(facts.lines() or {}) do
@@ -60,7 +61,7 @@ local function importRoles(s)
 			local f = naming.factsOf(e)
 			local key = roles.fromName(facts.name(e), s.roles, f and f.kind)
 			if key then
-				store.setLine(e, { role = key, colorLock = true })
+				store.setLine(e, { role = key })
 				imported = imported + 1
 			end
 		end
@@ -87,6 +88,7 @@ local TABS = {
 	{ key = "vehicles", label = "Vehicle names" },
 	{ key = "short", label = "Short names" },
 	{ key = "colors", label = "Colors" },
+	{ key = "settings", label = "Settings" },
 }
 
 local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
@@ -101,6 +103,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local search = react.useState("")
 	local note = react.useState(nil)
 	local tick = react.useState(0)
+	local confirm = react.useState(false)
 	local steps = react.useRef and react.useRef(0) or nil
 
 	if react.onStep and steps then
@@ -117,9 +120,10 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local ok, node = pcall(function()
 		local lang = i18n.lang()
 		local d = draft:old()
-		local st = { kind = kind, target = target, sel = sel, shortTab = shortTab, page = page, search = search }
+		local st = { kind = kind, target = target, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm }
 		local ctx = {
 			d = d, lang = lang, st = st,
+			note = function(m) note:set(m) end,
 			update = function(fn)
 				local copy = settings.copy(draft:old())
 				fn(copy)
@@ -133,7 +137,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			if i > 1 then tabRow[#tabRow + 1] = ui.gap(4, 1) end
 			local selected = tab:old() == t.key
 			tabRow[#tabRow + 1] = ui.button(ui.text(tr(t.label), selected and ui.WHITE or ui.MUTED), function()
-				tab:set(t.key); sel:set(1)
+				tab:set(t.key); sel:set(1); confirm:set(false)
 			end, { class = selected and "lns-tab-on" or "lns-tab", width = 150 })
 		end
 
@@ -142,6 +146,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		if which == "vehicles" then ctx.mode = "vehicle"; body = tabNames.render(ctx)
 		elseif which == "short" then body = tabShort.render(ctx)
 		elseif which == "colors" then body = tabColors.render(ctx)
+		elseif which == "settings" then body = tabSettings.render(ctx)
 		else ctx.mode = "line"; body = tabNames.render(ctx) end
 
 		-- footer
@@ -160,15 +165,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		local saveTip = tr("Goes through all your lines at once: {n} get a new name, the others already match. Lines with Name locked keep theirs.",
 			{ n = tostring(n) .. (more and "+" or "") })
 		local footer = ui.hbox({
-			ui.toggle(tr("Name new lines by themselves"), d.auto.nameNew, function(on) ctx.update(function(x) x.auto.nameNew = on end) end,
-				{ tooltip = tr("A line you build gets its role and name a moment later.") }),
-			ui.gap(14, 1),
-			ui.toggle(tr("Follow stop and cargo changes"), d.auto.follow, function(on) ctx.update(function(x) x.auto.follow = on end) end,
-				{ tooltip = tr("A line gets a new name when its stops or its cargo change. Lines with Name locked keep theirs.") }),
-			ui.gap(14, 1),
-			ui.toggle(tr("Same settings in every game"), d.auto.shared, function(on) ctx.update(function(x) x.auto.shared = on end) end,
-				{ tooltip = tr("Save also keeps these settings for your other games. Town short names stay in each game.") }),
-			ui.gap(24, 1),
+			ui.gap(WIDTH - 110 - 8 - 260, 1),
 			ui.button(tr("Close"), close, { width = 110, tooltip = dirty and tr("Closes without saving your changes.") or nil }),
 			ui.gap(8, 1),
 			ui.button(saveLabel, function() save(d, note, draft) end,

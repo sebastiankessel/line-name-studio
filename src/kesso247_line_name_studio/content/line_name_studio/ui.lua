@@ -317,20 +317,31 @@ end
 -- changedColor. Lines break between pieces at maxChars. The pieces sit edge to edge (lns-tight),
 -- so no space shows where the name has none.
 function ui.pieceLines(parts, sameColor, changedColor, maxChars, first)
-	local lines, cur, len = {}, {}, 0
+	-- runs of pieces with the same color become one text, so the only joins are where the color
+	-- changes: "SH-TM-001 (#01) | " in white, then "1927" in amber
+	local lines, runs, len = {}, {}, 0
 	local function flush()
-		if #cur > 0 then
+		if #runs > 0 then
+			local cur = {}
+			for _i, r in ipairs(runs) do
+				cur[#cur + 1] = ui.text(r.text, r.same and sameColor or changedColor, { class = "font-scale-body, lns-piece" })
+			end
 			-- the game styles a layout through the component that holds it ("!lns-tight > BoxLayout")
-			lines[#lines + 1] = builtin.Component{ meta = { class = "lns-tight" },
+			lines[#lines + 1] = #cur == 1 and cur[1] or builtin.Component{ meta = { class = "lns-tight" },
 				layout = builtin.BoxLayout{ orientation = builtin.type.Orientation.Horizontal, children = cur } }
 		end
-		cur, len = {}, 0
+		runs, len = {}, 0
 	end
-	if first then cur[1] = ui.text(first, sameColor, { class = "font-scale-body, lns-piece" }); len = text.len(first) end
+	local function push(t, same)
+		local last = runs[#runs]
+		if last and last.same == same then last.text = last.text .. t
+		else runs[#runs + 1] = { text = t, same = same } end
+	end
+	if first then push(first, true); len = text.len(first) end
 	for _i, p in ipairs(parts) do
 		local n = text.len(p.text)
 		if len > 0 and len + n > maxChars then flush() end
-		cur[#cur + 1] = ui.text(p.text, p.same and sameColor or changedColor, { class = "font-scale-body, lns-piece" })
+		push(p.text, p.same and true or false)
 		len = len + n
 	end
 	flush()
