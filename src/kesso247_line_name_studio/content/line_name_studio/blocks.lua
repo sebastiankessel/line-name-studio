@@ -3,7 +3,8 @@
 -- Texts are English keys; the window translates them.
 local blocks = {}
 
-blocks.SEPARATORS = { " - ", " | ", " / ", " · ", " > ", " – ", ": ", " ", "-" }
+-- the separator buttons add exactly the character shown, no spaces; "space" is its own button
+blocks.SEPARATORS = { "-", "|", "/", "·", ">", "–", ":", ",", " " }
 blocks.MAX_SEPARATOR = 5
 blocks.ROUTE_JOIN = " – "
 
@@ -57,7 +58,7 @@ blocks.LIST = {
 		options = { { key = "text", label = "Text", kind = "text", maxLength = 20, default = "to" } } },
 	{ id = "sep", name = "Separator", help = "Goes between two blocks, such as – or |. Pick one under Options or type your own, up to 5 characters (spaces count).",
 		empty = "Dropped when the block next to it is left out, so names never get gaps like | |.", separator = true,
-		options = { { key = "text", label = "Separator", kind = "text", maxLength = 5, default = " | " } } },
+		options = { { key = "text", label = "Separator", kind = "text", maxLength = 5, default = "-" } } },
 }
 
 --- Blocks for vehicle names (Vehicle names tab).

@@ -212,7 +212,7 @@ local function optionsPanel(ctx, b, def, sel)
 		edit(ctx, function(p) if p[sel] then p[sel][key] = value end end)
 	end
 	if def.separator then
-		rows[#rows + 1] = ui.small(tr("Pick a common one or type your own, up to 5 characters, spaces count."))
+		rows[#rows + 1] = ui.small(ui.wrap(tr("Each button adds just that character. For spaces around it, type your own below (up to 5 characters, spaces count)."), PANEL_CHARS))
 		local seps = {}
 		for _i, t in ipairs(blocks.SEPARATORS) do
 			seps[#seps + 1] = ui.chip(t:match("^%s+$") and tr("space") or text.trim(t), function() set("text", t) end,
