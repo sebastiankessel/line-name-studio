@@ -105,6 +105,39 @@ describe("background work", function()
 		assert.truthy(mock.world.names[13] ~= "Line 13", mock.world.names[13])
 	end)
 
+	-- a big save: 200 more lines, all named and with nothing left to do
+	local function big()
+		local m = load()
+		started(m)
+		local w = mock.world
+		for e = 2001, 2200 do w.addLine(e, "Line " .. e, { 205, 206 }, w.MODES.BUS, { 0 }) end
+		for _i, e in ipairs(m.facts.lines()) do m.naming.update(e) end
+		steps(m, m.auto.SCAN_EVERY * 40)
+		return m, w
+	end
+
+	it("renames a new line one scan after each stop, also in a big save", function()
+		local m, w = big()
+		w.addLine(9000, "New line", { 200, 201 }, w.MODES.TRAM, { 1 })
+		steps(m, m.auto.SCAN_EVERY)
+		for _i, stop in ipairs({ 202, 203, 204 }) do
+			local stops = w.components[9000][1].stops
+			stops[#stops + 1] = { stationGroup = stop, station = 0, stopConfig = stops[1].stopConfig }
+			local sig = m.store.line(9000).sig
+			steps(m, m.auto.SCAN_EVERY)
+			assert.truthy(m.store.line(9000).sig ~= sig, "stop " .. stop)
+		end
+	end)
+
+	it("finds an old line the player edits within a few scans", function()
+		local m, w = big()
+		local sig = m.store.line(2150).sig
+		local stops = w.components[2150][1].stops
+		stops[#stops + 1] = { stationGroup = 200, station = 0, stopConfig = stops[1].stopConfig }
+		steps(m, m.auto.SCAN_EVERY * 4)
+		assert.truthy(m.store.line(2150).sig ~= sig)
+	end)
+
 	it("goes on with the next line when one fails", function()
 		local m = load()
 		started(m)
