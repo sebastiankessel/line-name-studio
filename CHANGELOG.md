@@ -2,3 +2,9 @@
 
 Newest first. The first release has no entry; entries start with the first version after it. The
 mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's changelog.
+
+## v1.0.1 (revision 2)
+
+- Vehicles that join a line later now get their names.
+- Lines that bring workers to an industry now get the Workers role instead of Distribution.
+- A new line's name and role now follow each stop while you are still building it.
