@@ -46,12 +46,19 @@ describe("modinfo.json", function()
 			end
 		end
 	end)
-	it("shows vX.Y in the name, and the full vX.Y.Z as the newest changelog entry", function()
-		local version = read_file("CHANGELOG.md"):match("\n## (v%d+%.%d+%.%d+)")
-		assert.truthy(version, "CHANGELOG.md lacks vX.Y.Z")
+	-- Seb's rules (2026-12-21): the name shows only vX.Y, the full vX.Y.Z is only in the changelogs,
+	-- and the first release (vX.0.0) has no changelog entry, so no changelog until a later version.
+	it("shows vX.Y in the name, and lists only versions after the first release in the changelogs", function()
+		local headings = { en = "CHANGELOG", es = "REGISTRO DE CAMBIOS", de = "ÄNDERUNGEN", zh_CN = "更新日志" }
+		local shown = info.name:match("%((v%d+%.%d+)%)$")
+		local newest = read_file("CHANGELOG.md"):match("\n## (v[1-9]%d*%.%d+%.%d+)")
+		assert.truthy(newest or shown == "v1.0", "CHANGELOG.md lacks an entry for " .. tostring(shown))
 		for lang, e in pairs(entries) do
-			assert.equal(version:match("^v%d+%.%d+"), e.name:match("%((v[%d%.]+)%)$"), lang .. " name")
-			assert.equal(version, e.description:match("</h4><p><strong>(v[%d%.]+)</strong></p><ul>"), lang .. " changelog")
+			assert.equal(shown, e.name:match("%((v[%d%.]+)%)$"), lang .. " name")
+			assert.falsy(e.description:find("<strong>v1.0.0</strong>", 1, true), lang .. " lists the first release")
+			local listed = e.description:match("<h4>" .. headings[lang] .. "</h4><p><strong>(v[%d%.]+)</strong></p><ul>")
+			assert.equal(newest, listed, lang .. " changelog")
+			if newest then assert.equal(shown, newest:match("^v%d+%.%d+")) end
 		end
 	end)
 	it("ends German and Chinese with the AI translation note, Spanish without it", function()
