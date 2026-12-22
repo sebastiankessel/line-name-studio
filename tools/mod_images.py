@@ -32,7 +32,7 @@ SHOTS = {
     "manager":  ("manager.png", (326, 276, 1250, 780), "Line Manager: your renamed lines"),
     "studio":   ("studio.png", (182, 122, 3660, 2140), "Studio, Line names tab"),
     "roles":    ("studio.png", (196, 590, 984, 1004), "Role list on the left"),
-    "blocks":   ("studio.png", (1060, 505, 2090, 770), "Pattern strip"),
+    "blocks":   ("studio.png", (1060, 505, 2300, 770), "Pattern strip"),
     "preview":  ("studio.png", (2666, 425, 3300, 838), "Preview: old name, new name with changes in yellow"),
     "short":    ("short.png", (278, 440, 2130, 1866), "Studio, Short names tab"),
     "vehicles": ("vehicles.png", (1132, 372, 3500, 1396), "Studio, Vehicle names tab"),
