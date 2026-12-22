@@ -14,9 +14,11 @@ auto.QUEUE_PER_STEP = 4 -- lines renamed per step while the queue runs
 auto.SCAN_EVERY = 45 -- steps between two scans
 auto.SCAN_LINES = 6 -- lines looked at per scan
 auto.SCAN_VEHICLES = 60 -- lines whose vehicle list is checked per scan (only a list read each)
+auto.SCAN_STOPS = 60 -- lines whose stop list is compared per scan (only a component read each)
+auto.WATCHED = 3 -- lines being built or edited: looked at on every scan
 auto.LIST_EVERY = 900 -- steps between two clean-ups of records of removed lines
 
-local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedAt = -1e9, cursor = 1, vehicleCursor = 1, onDone = nil, skip = {} }
+local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedAt = -1e9, cursor = 1, vehicleCursor = 1, stopCursor = 1, stops = {}, watched = {}, onDone = nil, skip = {} }
 
 --- Renames every line in the queue, a few per step. onDone(count) runs when it is empty.
 function auto.renameAll(entities, onDone)
@@ -56,7 +58,46 @@ local function runQueue()
 	end
 end
 
--- New lines first (no record yet), then a few known lines in turn for stop and cargo changes.
+-- Watched lines were just named or edited; the newest is first.
+local function watch(e)
+	for i, x in ipairs(state.watched) do
+		if x == e then table.remove(state.watched, i); break end
+	end
+	table.insert(state.watched, 1, e)
+	state.watched[auto.WATCHED + 1] = nil
+end
+
+local function follow(e)
+	local rec = store.line(e)
+	if rec == nil then return end
+	try("follow", e, function()
+		local f = facts.line(e)
+		if f and facts.signature(f) ~= rec.sig then
+			watch(e)
+			log.info("line " .. tostring(e) .. " changed: " .. tostring(naming.update(e, { facts = f })))
+		end
+	end)
+end
+
+-- Finds the lines the player is editing now, so they don't wait for their turn in follow. It stops at
+-- as many as the watch list holds; the next scan goes on from there, so no edit is lost.
+local function findEdited(list)
+	local found = 0
+	for _k = 1, math.min(auto.SCAN_STOPS, #list) do
+		if found == auto.WATCHED then break end
+		if state.stopCursor > #list then state.stopCursor = 1 end
+		local e = list[state.stopCursor]
+		state.stopCursor = state.stopCursor + 1
+		local key = facts.stopsKey(e)
+		if key then
+			if state.stops[e] and state.stops[e] ~= key then watch(e); found = found + 1 end
+			state.stops[e] = key
+		end
+	end
+end
+
+-- New lines first (no record yet), then the watched lines, then a few known lines in turn for stop and
+-- cargo changes, then vehicles.
 local function scan()
 	local s = store.settings()
 	local vehicles = naming.followsVehicles(s)
@@ -81,22 +122,23 @@ local function scan()
 					budget = budget - 1
 					local result = nil
 					try("name", e, function() result = naming.update(e) end)
-					if result == nil then state.skip[e] = true end -- not a line the mod can name
+					if result == nil then state.skip[e] = true -- not a line the mod can name
+					else watch(e) end -- the player may still be adding stops
 				end
 			end
 		end
 		if s.auto.follow then
+			findEdited(list)
+			local alive = {}
+			for _i, e in ipairs(list) do alive[e] = true end
+			for _i, e in ipairs({ table.unpack(state.watched) }) do
+				if alive[e] then follow(e) end
+			end
 			for _k = 1, math.min(budget, #list) do
 				if state.cursor > #list then state.cursor = 1 end
 				local e = list[state.cursor]
 				state.cursor = state.cursor + 1
-				local rec = store.line(e)
-				if rec ~= nil then
-					try("follow", e, function()
-						local f = facts.line(e)
-						if f and facts.signature(f) ~= rec.sig then naming.update(e, { facts = f }) end
-					end)
-				end
+				follow(e)
 			end
 		end
 		if vehicles then

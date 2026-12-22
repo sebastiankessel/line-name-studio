@@ -44,6 +44,16 @@ function facts.stopCount(entity)
 	return line and line.stops and #line.stops or nil
 end
 
+--- The station groups a line stops at, in order (a cheap read), or nil when it can't be read.
+function facts.stopsKey(entity)
+	return try(function()
+		local stops = api.engine.getComponent(entity, ct().LINE).stops
+		local ids = {}
+		for i = 1, #stops do ids[i] = tostring(stops[i].stationGroup) end
+		return table.concat(ids, ",")
+	end)
+end
+
 -- cargo types ------------------------------------------------------------------------------------
 
 local cargoTypes = nil
