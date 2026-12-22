@@ -4,7 +4,9 @@
 --
 -- Save data: { v = 1, started = true once the player pressed Save, settings = {...},
 --   lines = { [lineKey] = { role, t (type code), n (number), nameLock, colorLock, name (last name the mod
---   wrote), prev (the name before it), sig (stops and cargo when last named) } }, sharedAt }
+--   wrote), prev (the name before it), sig (stops and cargo when last named),
+--   vsig (its vehicles when they were last named), planned (the
+--   Auto-Rename dialog asked for name; true until the line has it) } }, sharedAt }
 local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")

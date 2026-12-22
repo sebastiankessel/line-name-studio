@@ -86,6 +86,8 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 
 - [ ] H1. Build a new line: it gets a role and a name a few seconds later.
 - [ ] H2. Add a stop to a line: its route part changes a few seconds later.
+- [ ] H5. With Name vehicles too on, buy a vehicle for a line: it gets the vehicle pattern a few
+      seconds later, and the line keeps its name.
 - [ ] H3. Line Manager → Auto-Rename lists **Line Name Studio** as a scheme.
 - [ ] H4. Start another save: the patterns and codes are there (Same settings in every game), the
       town short names are not.

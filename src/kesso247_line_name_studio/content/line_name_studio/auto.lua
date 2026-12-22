@@ -1,6 +1,7 @@
 --- The work the mod does by itself, a few lines per game step so big saves never stall:
 -- the rename queue after Save, new lines ("Name new lines by themselves") and lines whose stops or
--- cargo changed ("Follow stop and cargo changes"). Nothing runs before the first Save.
+-- cargo changed ("Follow stop and cargo changes"), and vehicles that joined or left a line (while the
+-- mod names vehicles or colors them by cargo). Nothing runs before the first Save.
 local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
@@ -12,9 +13,10 @@ local auto = {}
 auto.QUEUE_PER_STEP = 4 -- lines renamed per step while the queue runs
 auto.SCAN_EVERY = 45 -- steps between two scans
 auto.SCAN_LINES = 6 -- lines looked at per scan
+auto.SCAN_VEHICLES = 60 -- lines whose vehicle list is checked per scan (only a list read each)
 auto.LIST_EVERY = 900 -- steps between two clean-ups of records of removed lines
 
-local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedAt = -1e9, cursor = 1, onDone = nil, skip = {} }
+local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedAt = -1e9, cursor = 1, vehicleCursor = 1, onDone = nil, skip = {} }
 
 --- Renames every line in the queue, a few per step. onDone(count) runs when it is empty.
 function auto.renameAll(entities, onDone)
@@ -57,7 +59,8 @@ end
 -- New lines first (no record yet), then a few known lines in turn for stop and cargo changes.
 local function scan()
 	local s = store.settings()
-	if not (s.auto.nameNew or s.auto.follow) then return end
+	local vehicles = naming.followsVehicles(s)
+	if not (s.auto.nameNew or s.auto.follow or vehicles) then return end
 	local list = facts.lines()
 	if list == nil then return end -- the game could not list the lines this time
 	state.lines = list
@@ -92,6 +95,18 @@ local function scan()
 						if f and facts.signature(f) ~= rec.sig then naming.update(e, { facts = f }) end
 					end)
 				end
+			end
+		end
+		if vehicles then
+			local changed = 0
+			for _k = 1, math.min(auto.SCAN_VEHICLES, #list) do
+				if changed == auto.SCAN_LINES then break end
+				if state.vehicleCursor > #list then state.vehicleCursor = 1 end
+				local e = list[state.vehicleCursor]
+				state.vehicleCursor = state.vehicleCursor + 1
+				try("name the vehicles of", e, function()
+					if naming.followVehicles(e) then changed = changed + 1 end
+				end)
 			end
 		end
 	end)
