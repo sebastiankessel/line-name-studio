@@ -35,10 +35,8 @@ describe("engine.render", function()
 
 	it("writes a loop's direction as code or word, and leaves it out otherwise", function()
 		local loop = { kind = "pax", typeCode = "B", stops = neuquen.stops, cargos = {},
-			directionText = { icon = "↻", code = "CW", word = "Clockwise" } }
+			directionText = { code = "CW", word = "Clockwise" } }
 		local p = { { b = "role" }, { b = "sep", text = "-" }, { b = "number", width = 3 }, { b = "sep", text = " " }, { b = "direction" } }
-		assert.equal("XF-004 ↻", (engine.render(p, loop, ctx(4))))
-		p[5].as = "code"
 		assert.equal("XF-004 CW", (engine.render(p, loop, ctx(4))))
 		p[5].as = "word"
 		assert.equal("XF-004 Clockwise", (engine.render(p, loop, ctx(4))))
@@ -163,6 +161,8 @@ describe("route: hubs and repeated town names", function()
 		assert.equal("Mendoza – Airport", (engine.render(route, f, ctx())))
 		local keep = { { b = "route", source = "towns", span = "ends", once = false } }
 		assert.equal("Mendoza – Mendoza Airport", (engine.render(keep, f, ctx())))
+		local off = { { b = "route", source = "towns", span = "ends", once = true, hub = "off" } }
+		assert.equal("Mendoza", (engine.render(off, f, ctx())))
 	end)
 	it("drops the town from a workers stop name when the town is already there", function()
 		local f = { kind = "pax", typeCode = "B", stops = {
@@ -200,5 +200,18 @@ describe("vehicle blocks", function()
 		local p = { { b = "line_name" }, { b = "sep", text = " " }, { b = "model" }, { b = "sep", text = " " }, { b = "year", digits = "2" } }
 		local f = { kind = "pax", typeCode = "B", stops = {} }
 		assert.equal("SH-B-001 Saurer 34", (engine.render(p, f, { lineName = "SH-B-001", model = "Saurer", year = "1934", vehicleNumber = 1 })))
+	end)
+end)
+
+describe("town blocks", function()
+	it("writes a town's name or code, and reads blocks saved by earlier builds", function()
+		local f = { kind = "pax", typeCode = "B", stops = { stop("Plaza", "Buenos Aires", "9"), stop("Centro", "Córdoba", "3") } }
+		local c = { number = 1, short = { towns = { ["9"] = { code = "BA" } }, words = {} } }
+		assert.equal("Buenos Aires", (engine.render({ { b = "first_town", as = "name" } }, f, c)))
+		assert.equal("BA", (engine.render({ { b = "first_town", as = "code" } }, f, c)))
+		local old = blocks.clean({ { b = "last_town_code" }, { b = "first_stop", source = "town" } }, "pax", "line")
+		assert.equal("last_town", old[1].b)
+		assert.equal("code", old[1].as)
+		assert.equal("first_town", old[2].b)
 	end)
 end)

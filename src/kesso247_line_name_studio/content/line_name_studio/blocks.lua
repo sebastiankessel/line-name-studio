@@ -32,17 +32,18 @@ blocks.LIST = {
 			{ key = "span", label = "Between the ends", choices = { { "ends", "First and last only" }, { "all", "Every stop" } } },
 			SHORT,
 			{ key = "once", label = "Town name only once", choices = { { true, "On" }, { false, "Off" } } },
+			{ key = "hub", label = "Shuttle lines: end at the nearest hub", choices = { { "near", "On" }, { "off", "Off" } } },
 		} },
-	{ id = "first_stop", name = "First stop", help = "The name of the line's first stop, or of its town (pick under Options).",
-		empty = "Always filled in.",
-		options = { { key = "source", label = "Write as", choices = { { "stop", "Stop" }, { "town", "Its town" } } }, SHORT } },
-	{ id = "last_stop", name = "Last stop", help = "The name of the line's last stop, or of its town (pick under Options).",
-		empty = "Left out when the line has only one stop.",
-		options = { { key = "source", label = "Write as", choices = { { "stop", "Stop" }, { "town", "Its town" } } }, SHORT } },
-	{ id = "first_town_code", name = "First town code", help = "The short code of the first stop's town, such as BA for Buenos Aires. You set town codes on Short names, Towns.",
-		empty = "Left out when the first stop is outside every town.", options = {} },
-	{ id = "last_town_code", name = "Last town code", help = "The short code of the last stop's town, such as COR for Córdoba. You set town codes on Short names, Towns.",
-		empty = "Left out when the line has only one stop, or the last stop is outside every town.", options = {} },
+	{ id = "first_stop", name = "First stop", help = "The name of the line's first stop, such as Neuquén Plaza.",
+		empty = "Always filled in.", options = { SHORT } },
+	{ id = "last_stop", name = "Last stop", help = "The name of the line's last stop, such as Cipolletti Depot.",
+		empty = "Left out when the line has only one stop.", options = { SHORT } },
+	{ id = "first_town", name = "First town", help = "The town of the line's first stop: its name, such as Buenos Aires, or its code, such as BA (pick under Options). You set short names and codes on Short names, Towns.",
+		empty = "Left out when the first stop is outside every town.",
+		options = { { key = "as", label = "Write as", choices = { { "name", "Name" }, { "code", "Code" } } }, SHORT } },
+	{ id = "last_town", name = "Last town", help = "The town of the line's last stop: its name, such as Córdoba, or its code, such as COR (pick under Options). You set short names and codes on Short names, Towns.",
+		empty = "Left out when the line has only one stop, or the last stop is outside every town.",
+		options = { { key = "as", label = "Write as", choices = { { "name", "Name" }, { "code", "Code" } } }, SHORT } },
 	{ id = "first_industry", name = "First industry", help = "The industry or warehouse at the first stop, such as Oil well. Freight lines only.",
 		empty = "Left out when the first stop serves no industry.", freight = true, options = { SHORT } },
 	{ id = "last_industry", name = "Last industry", help = "The industry or warehouse at the last stop, such as Refinery. Freight lines only.",
@@ -50,9 +51,9 @@ blocks.LIST = {
 	{ id = "cargo", name = "Cargo", help = "The goods the line carries, in stop order, such as Fuel, Crude Oil. Short names for goods are on Short names, Cargo.",
 		empty = "Left out while the line carries nothing.", freight = true,
 		options = { { key = "max", label = "Up to", kind = "number", min = 1, max = 6, default = 3 }, SHORT } },
-	{ id = "direction", name = "Direction", help = "Which way a loop line runs: ↻ or CW for clockwise, ↺ or CCW for counterclockwise. A loop has three or more stops and visits none twice. Handy for Local lines that circle a town.",
+	{ id = "direction", name = "Direction", help = "Which way a loop line runs: CW for clockwise, CCW for counterclockwise. A loop has three or more stops and visits none twice. Handy for Local lines that circle a town.",
 		empty = "Left out when the line is no loop, such as a line that goes out and back.",
-		options = { { key = "as", label = "Write as", choices = { { "icon", "Icon" }, { "code", "Code" }, { "word", "Word" } } } } },
+		options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "word", "Word" } } } } },
 	{ id = "text", name = "Text", help = "Your own words, such as to or via. Type them under Options.",
 		empty = "Always filled in.",
 		options = { { key = "text", label = "Text", kind = "text", maxLength = 20, default = "to" } } },
@@ -174,12 +175,26 @@ end
 
 --- The pattern with blocks that don't fit the kind or mode left out, and a Number block added at
 -- the end when it has none (two lines must never share a name).
+--- Blocks saved by an earlier build, as they are now: a town code block is a town block written
+-- as a code, and a stop block written as its town is a town block.
+function blocks.migrate(b)
+	if type(b) ~= "table" then return b end
+	if b.b == "first_town_code" or b.b == "last_town_code" then
+		return { b = b.b == "first_town_code" and "first_town" or "last_town", as = "code" }
+	end
+	if (b.b == "first_stop" or b.b == "last_stop") and b.source == "town" then
+		return { b = b.b == "first_stop" and "first_town" or "last_town", as = "name", short = b.short }
+	end
+	return b
+end
+
 function blocks.clean(pattern, kind, mode)
 	local _list, by = blocks.catalog(mode)
 	local out = {}
 	local required = mode == "vehicle" and "vehicle_number" or "number"
 	local hasRequired = false
 	for _i, b in ipairs(pattern or {}) do
+		b = blocks.migrate(b)
 		local def = type(b) == "table" and by[b.b] or nil
 		if def and not (def.freight and kind == "pax") then
 			local c = {}

@@ -142,8 +142,8 @@ end
 
 -- A Shuttle with one end at or next to a station, airport or port: that end is written by the
 -- hub's name and goes last, so the name shows which hub the line serves.
-local function hubEnd(facts, stops, ctx)
-	if ctx.roleKey ~= "SH" then return nil end
+local function hubEnd(facts, stops, ctx, b)
+	if ctx.roleKey ~= "SH" or b.hub == "off" then return nil end
 	local a, z = stops[1], stops[#stops]
 	if a.hub and not z.hub then return 1 end
 	if z.hub and not a.hub then return #stops end
@@ -166,7 +166,7 @@ local function routeItems(b, facts, short, over, ctx)
 	else
 		picked = { stops[1], stops[#stops] }
 	end
-	local hub = source == "towns" and hubEnd(facts, stops, ctx or {}) or nil
+	local hub = source == "towns" and hubEnd(facts, stops, ctx or {}, b) or nil
 	if hub then
 		local hubStop = stops[hub]
 		local rest = {}
@@ -227,13 +227,13 @@ local function value(b, facts, ctx, over)
 		if #stops == 0 or (id == "last_stop" and #stops < 2) then return nil end
 		local s = id == "first_stop" and stops[1] or stops[#stops]
 		local useShort = b.short or over.short
-		if b.source == "town" then return stopTown(s, useShort, short) or nameOf(s.name, useShort, short) end
 		return nameOf(s.name, useShort, short)
-	elseif id == "first_town_code" or id == "last_town_code" then
-		if #stops == 0 or (id == "last_town_code" and #stops < 2) then return nil end
-		local s = id == "first_town_code" and stops[1] or stops[#stops]
+	elseif id == "first_town" or id == "last_town" then
+		if #stops == 0 or (id == "last_town" and #stops < 2) then return nil end
+		local s = id == "first_town" and stops[1] or stops[#stops]
 		if s.town == nil or s.town == "" then return nil end
-		return engine.townCode(s.town, s.townKey, short)
+		if b.as == "code" then return engine.townCode(s.town, s.townKey, short) end
+		return stopTown(s, b.short or over.short, short)
 	elseif id == "first_industry" or id == "last_industry" then
 		if facts.kind ~= "freight" or #stops == 0 or (id == "last_industry" and #stops < 2) then return nil end
 		local s = id == "first_industry" and stops[1] or stops[#stops]
@@ -256,8 +256,7 @@ local function value(b, facts, ctx, over)
 		local d = facts.directionText
 		if d == nil then return nil end
 		if b.as == "word" then return d.word end
-		if b.as == "code" then return d.code end
-		return d.icon
+		return d.code
 	elseif id == "text" then
 		local t = b.text
 		if t == nil or t == "" then return nil end
