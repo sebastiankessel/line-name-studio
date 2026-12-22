@@ -72,17 +72,17 @@ local function rail(ctx)
 	rows[#rows + 1] = ui.hbox({
 		ui.button(ui.hbox({ ui.icon(ui.ICON_PERSON, 16), ui.gap(6, 1), ui.text(tr("Passenger")) }), function()
 			ctx.st.kind:set("pax"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "pax", width = 126 }),
+		end, { primary = kind == "pax", width = 112 }),
 		ui.gap(6, 1),
 		ui.button(ui.hbox({ ui.icon(ui.ICON_CARGO, 16), ui.gap(6, 1), ui.text(tr("Freight")) }), function()
 			ctx.st.kind:set("freight"); ctx.st.target:set(nil); ctx.st.sel:set(1)
-		end, { primary = kind == "freight", width = 126 }),
+		end, { primary = kind == "freight", width = 112 }),
 	})
 	rows[#rows + 1] = ui.gap(1, 10)
 	local defaultLabel = kind == "pax" and tr("Passenger default") or tr("Freight default")
 	rows[#rows + 1] = ui.button(ui.text(defaultLabel, target == nil and ui.WHITE or ui.MUTED), function()
 		ctx.st.target:set(nil); ctx.st.sel:set(1)
-	end, { primary = target == nil, width = M.RAIL_W - 12 })
+	end, { primary = target == nil, width = M.RAIL_W - 30 })
 	for _i, r in ipairs(roles.ofKind(kind)) do
 		local view = naming.role(r.key, d, lang)
 		local custom = P.roles[r.key] ~= nil
@@ -90,16 +90,17 @@ local function rail(ctx)
 		rows[#rows + 1] = ui.button(ui.hbox({
 			ui.block({ size = { 12, 12 }, backgroundColor = ui.rgba(view.color) }, ui.text("")),
 			ui.gap(8, 1),
-			ui.text(view.code .. " " .. view.name, ui.WHITE, { width = M.RAIL_W - 110 }),
+			ui.text(view.code .. " " .. view.name, ui.WHITE, { width = M.RAIL_W - 128 }),
 			ui.small(custom and tr("Custom") or "", ui.AMBER),
 		}), function()
 			ctx.st.target:set(r.key); ctx.st.sel:set(1)
-		end, { primary = target == r.key, width = M.RAIL_W - 12, tooltip = view.name .. ": " .. view.help })
+		end, { primary = target == r.key, width = M.RAIL_W - 30, tooltip = view.name .. ": " .. view.help })
 	end
 	rows[#rows + 1] = ui.gap(1, 10)
 	local kindName = kind == "pax" and tr("Passenger default") or tr("Freight default")
 	rows[#rows + 1] = ui.small(ui.wrap(tr("Custom roles have their own pattern. The others use {default}.", { default = kindName }), 30))
-	return ui.blockOf({ size = { M.RAIL_W, M.BODY_H } }, rows, true)
+	-- a scroll area puts its content at the top left, which a plain block does not do in the game
+	return ui.scroll(ui.vbox(rows), M.RAIL_W, M.BODY_H)
 end
 
 -- the strip and the palette ------------------------------------------------------------------------
@@ -185,21 +186,6 @@ local function helpPanel(ctx, b, def, samples)
 		ui.gap(1, 4),
 		ui.text(ui.wrap(tr(def.help), PANEL_CHARS), ui.WHITE),
 	}
-	if #samples > 0 and not def.separator then
-		local seen, values = {}, {}
-		for i = 1, math.min(4, #samples) do
-			local s = samples[i]
-			local v = engine.blockValue(b, s.facts, ctxFor(s.entity, s.facts, ctx.d, ctx.lang, s.role))
-			v = v or tr("(left out)")
-			if not seen[v] then seen[v] = true; values[#values + 1] = v end
-		end
-		rows[#rows + 1] = ui.gap(1, 6)
-		rows[#rows + 1] = ui.hbox({
-			ui.small(tr("On your lines:"), ui.MUTED),
-			ui.gap(8, 1),
-			ui.small(ui.wrap(table.concat(values, "   ·   "), PANEL_CHARS - 16), ui.WHITE),
-		})
-	end
 	rows[#rows + 1] = ui.gap(1, 4)
 	rows[#rows + 1] = ui.small(ui.wrap(tr(def.empty), PANEL_CHARS), ui.MUTED)
 	return ui.blockOf({ size = { PANEL_W, -1 }, backgroundColor = ui.PANEL, padding = { 8, 10, 8, 10 } }, rows, true)
@@ -271,13 +257,12 @@ local function preview(ctx, pattern, samples)
 		if info.shortened > 0 then tooltip = tooltip .. "\n" .. tr("Shortened to fit the length limit.") end
 		if now == "" then now = "—" end
 		local oldParts, newParts = text.diff(now, name)
-		rows[#rows + 1] = flow(ui.pieces(oldParts, { same = ui.MUTED, changed = ui.MUTED, strike = true }), PREVIEW_TEXT_W)
+		rows[#rows + 1] = ui.text(ui.wrap(ui.struck(oldParts), PREVIEW_CHARS), ui.MUTED)
 		if now == name then
 			rows[#rows + 1] = ui.text(tr("→ no change"), ui.MUTED, { tooltip = tooltip })
 		else
-			local list = ui.pieces(newParts, { same = ui.WHITE, changed = ui.AMBER })
-			table.insert(list, 1, ui.text("→ ", ui.WHITE))
-			rows[#rows + 1] = ui.block({ size = { PREVIEW_TEXT_W, -1 }, tooltip = tooltip }, flow(list, PREVIEW_TEXT_W))
+			rows[#rows + 1] = ui.block({ size = { PREVIEW_TEXT_W, -1 }, tooltip = tooltip },
+				ui.pieceLines(newParts, ui.WHITE, ui.AMBER, PREVIEW_CHARS, "→ "))
 		end
 		rows[#rows + 1] = ui.gap(1, 8)
 	end

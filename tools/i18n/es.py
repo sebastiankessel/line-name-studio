@@ -143,8 +143,7 @@ T.update({
     'Your own words. Type them under Options.': 'Tus propias palabras. Escríbelas en Opciones.',
     'Dropped when the block next to it is left out.': 'Se quita si el bloque de al lado se omite.',
 })
-T.update({"(left out)": "(se omite)", "from {line}": "de {line}", "What it gives on your lines": "Lo que da en tus líneas"})
-T.update({"On your lines:": "En tus líneas:"})
+T.update({"from {line}": "de {line}", "What it gives on your lines": "Lo que da en tus líneas"})
 T.update({'Direction': 'Sentido', 'CW': 'H', 'CCW': 'AH', 'Clockwise': 'Horario', 'Counterclockwise': 'Antihorario', 'Which way a loop line runs: CW for clockwise, CCW for counterclockwise. A loop has three or more stops and visits none twice. Handy for Local lines that circle a town.': 'En qué sentido gira una línea circular: H para horario, AH para antihorario. Una línea circular tiene tres paradas o más y no repite ninguna. Útil para líneas locales que rodean una ciudad.', 'Left out when the line is no loop, such as a line that goes out and back.': 'Se omite si la línea no es circular, por ejemplo una línea de ida y vuelta.', '+ Direction': '+ Sentido'})
 T.update({"Each button adds just that character. For spaces around it, type your own below (up to 5 characters, spaces count).": "Cada botón añade solo ese carácter. Para tener espacios alrededor, escribe el tuyo abajo (hasta 5 caracteres, los espacios cuentan)."})
 T.update({"Each role has its own color. Pick them below.": "Cada rol tiene su propio color. Elígelos abajo.", "A line with Color locked keeps its color.": "Una línea con el color bloqueado conserva su color."})

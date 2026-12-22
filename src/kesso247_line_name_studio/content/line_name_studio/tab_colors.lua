@@ -31,12 +31,25 @@ local function translated(list)
 	return out
 end
 
--- one row of the color list: the label, then the picker, left-aligned in fixed columns
+-- one cell of the color grid: the picker, then the label
+local CELL_W, COLUMNS = 300, 4
 local function colorRow(label, hex, onChange, tooltip, defaults)
 	return ui.hbox({
-		ui.text(label, ui.WHITE, { width = 240 }),
 		ui.colorPicker(hex, onChange, tooltip, defaults),
+		ui.gap(10, 1),
+		ui.text(label, ui.WHITE, { width = CELL_W - 110 }),
 	})
+end
+
+-- cells in rows of COLUMNS, each cell the same width, so the grid fills the window's width
+local function grid(cells)
+	local rows, cur = {}, {}
+	for _i, c in ipairs(cells) do
+		cur[#cur + 1] = ui.block({ size = { CELL_W, -1 } }, c)
+		if #cur == COLUMNS then rows[#rows + 1] = ui.hbox(cur); rows[#rows + 1] = ui.gap(1, 4); cur = {} end
+	end
+	if #cur > 0 then rows[#rows + 1] = ui.hbox(cur) end
+	return rows
 end
 
 -- the list for the chosen line color mode, set right here (also for roles)
@@ -44,44 +57,45 @@ local function lineList(ctx)
 	local d, lang = ctx.d, ctx.lang
 	local rows = {}
 	local mode = d.colors.line
+	local function add(list) for _i, r in ipairs(list) do rows[#rows + 1] = r end end
 	if mode == "role" then
-		local lastKind = nil
-		for _i, r in ipairs(roles.LIST) do
-			if r.kind ~= lastKind then
-				if lastKind then rows[#rows + 1] = ui.gap(1, 8) end
-				rows[#rows + 1] = ui.small(r.kind == "pax" and tr("Passenger") or tr("Freight"), ui.MUTED)
-				rows[#rows + 1] = ui.gap(1, 4)
-				lastKind = r.kind
+		for _k, kind in ipairs({ "pax", "freight" }) do
+			local cells = {}
+			for _i, r in ipairs(roles.ofKind(kind)) do
+				local view = naming.role(r.key, d, lang)
+				cells[#cells + 1] = colorRow(view.code .. "  " .. view.name, view.color, function(hex)
+					ctx.update(function(x)
+						x.roles[lang] = x.roles[lang] or {}
+						local e = x.roles[lang][r.key] or {}
+						e.color = hex
+						x.roles[lang][r.key] = e
+					end)
+				end, tr("Color of {role} lines", { role = view.name }), { r.color })
 			end
-			local view = naming.role(r.key, d, lang)
-			rows[#rows + 1] = colorRow(view.code .. "  " .. view.name, view.color, function(hex)
-				ctx.update(function(x)
-					x.roles[lang] = x.roles[lang] or {}
-					local e = x.roles[lang][r.key] or {}
-					e.color = hex
-					x.roles[lang][r.key] = e
-				end)
-			end, tr("Color of {role} lines", { role = view.name }), { r.color })
+			rows[#rows + 1] = ui.small(kind == "pax" and tr("Passenger") or tr("Freight"), ui.MUTED)
 			rows[#rows + 1] = ui.gap(1, 4)
+			add(grid(cells))
+			rows[#rows + 1] = ui.gap(1, 10)
 		end
-		rows[#rows + 1] = ui.gap(1, 4)
 		rows[#rows + 1] = ui.small(tr("A line with Color locked keeps its color."), ui.MUTED)
 	elseif mode == "type" then
+		local cells = {}
 		for _i, t in ipairs(settings.TYPES) do
-			rows[#rows + 1] = colorRow(t.code .. "  " .. tr(t.name), settings.typeColor(d, t.code), function(hex)
+			cells[#cells + 1] = colorRow(t.code .. "  " .. tr(t.name), settings.typeColor(d, t.code), function(hex)
 				ctx.update(function(x) x.colors.types[t.code] = hex end)
 			end, tr("Color of {type} lines", { type = tr(t.name) }), { t.color })
-			rows[#rows + 1] = ui.gap(1, 4)
 		end
+		add(grid(cells))
 	elseif mode == "cargo" then
 		rows[#rows + 1] = ui.small(tr("Passenger lines keep their role color."), ui.MUTED)
 		rows[#rows + 1] = ui.gap(1, 6)
+		local cells = {}
 		for _i, c in ipairs(facts.freightCargos()) do
-			rows[#rows + 1] = colorRow(c.name, naming.cargoColor(d, c), function(hex)
+			cells[#cells + 1] = colorRow(c.name, naming.cargoColor(d, c), function(hex)
 				ctx.update(function(x) x.colors.cargos[c.key] = hex end)
 			end, tr("Color of lines that carry {cargo}", { cargo = c.name }))
-			rows[#rows + 1] = ui.gap(1, 4)
 		end
+		add(grid(cells))
 	else
 		rows[#rows + 1] = ui.small(tr("Line colors stay as the game or you set them."), ui.MUTED)
 	end

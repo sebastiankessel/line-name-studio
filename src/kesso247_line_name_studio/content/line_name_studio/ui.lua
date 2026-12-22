@@ -272,29 +272,42 @@ function ui.charsFor(width)
 	return math.floor(width / 6.6)
 end
 
---- The pieces of a name (text.diff) as text items for a FlowLayout: pieces both names share in
--- opts.same, the others in opts.changed, crossed out when opts.strike. The line over a crossed
--- piece is as wide as its text, by the measured width of the game font (about 6.4 per character).
-function ui.pieces(parts, opts)
+--- A name's pieces (text.diff) as one string, the pieces that go crossed out: each of their
+-- characters gets the combining long stroke (U+0336), which the game's font draws over it.
+function ui.struck(parts)
 	local out = {}
 	for _i, p in ipairs(parts) do
-		local body, tail = p.text:match("^(.-)(%s*)$")
-		if p.same or not opts.strike then
-			out[#out + 1] = ui.text(p.text, p.same and opts.same or opts.changed)
+		if p.same then out[#out + 1] = p.text
 		else
-			local w = math.max(4, math.floor(text.len(body) * 6.4 + 0.5))
-			local ok, node = pcall(function()
-				return builtin.FloatingLayout{ children = {
-					builtin.FloatingLayoutChild{ h = 0, v = 0.5, item = ui.text(body, opts.changed) },
-					builtin.FloatingLayoutChild{ h = 0, v = 0.55, item = builtin.Component{
-						meta = { styleSheet = ui.style{ size = { w, 2 }, maxSize = { w, 2 }, backgroundColor = opts.changed } } } },
-				} }
-			end)
-			out[#out + 1] = ok and node or ui.text(body, opts.changed)
-			if tail ~= "" then out[#out + 1] = ui.text(tail, opts.changed) end
+			for _j, ch in ipairs(text.chars(p.text)) do
+				out[#out + 1] = ch == " " and ch or (ch .. "\204\182")
+			end
 		end
 	end
-	return out
+	return table.concat(out)
+end
+
+--- A name's pieces as text on one or more lines: shared pieces in sameColor, new ones in
+-- changedColor. Lines break between pieces at maxChars. The pieces sit edge to edge (lns-tight),
+-- so no space shows where the name has none.
+function ui.pieceLines(parts, sameColor, changedColor, maxChars, first)
+	local lines, cur, len = {}, {}, 0
+	local function flush()
+		if #cur > 0 then
+			lines[#lines + 1] = builtin.BoxLayout{ orientation = builtin.type.Orientation.Horizontal, children = cur,
+				meta = { class = "lns-row lns-tight" } }
+		end
+		cur, len = {}, 0
+	end
+	if first then cur[1] = ui.text(first, sameColor, { class = "font-scale-body lns-piece" }); len = text.len(first) end
+	for _i, p in ipairs(parts) do
+		local n = text.len(p.text)
+		if len > 0 and len + n > maxChars then flush() end
+		cur[#cur + 1] = ui.text(p.text, p.same and sameColor or changedColor, { class = "font-scale-body lns-piece" })
+		len = len + n
+	end
+	flush()
+	return ui.vbox(lines)
 end
 
 --- A number with − and + buttons: "−  3  +".

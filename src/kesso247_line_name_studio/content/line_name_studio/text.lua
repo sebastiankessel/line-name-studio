@@ -8,10 +8,13 @@ function text.chars(s)
 	return out
 end
 
---- The number of characters (not bytes) in s.
+--- The number of characters (not bytes) in s. The combining long stroke (U+0336, the preview's
+-- cross-out) takes no room, so it does not count.
 function text.len(s)
 	local n = 0
-	for _ in tostring(s or ""):gmatch("[%z\1-\127\194-\244][\128-\191]*") do n = n + 1 end
+	for ch in tostring(s or ""):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+		if ch ~= "\204\182" then n = n + 1 end
+	end
 	return n
 end
 
