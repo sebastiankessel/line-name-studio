@@ -17,7 +17,7 @@ function data()
 	-- keeps its own size and sits at the top left of whatever holds it.
 	add("BoxLayout!lns-col, BoxLayout!lns-top, BoxLayout!lns-row", { gravity = { 0, 0 } })
 	-- pieces of one name in the preview: edge to edge, no gap and no padding between them
-	add("BoxLayout!lns-tight, !lns-tight > BoxLayout", { innerSpacing = { 0, 0 } })
+	add("BoxLayout!lns-tight, !lns-tight > BoxLayout, !lns-tight BoxLayout", { innerSpacing = { 0, 0 } })
 	add("TextView!lns-piece", { padding = { 0, 0, 0, 0 }, margin = { 0, 0, 0, 0 } })
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
