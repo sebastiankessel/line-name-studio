@@ -268,7 +268,7 @@ local function preview(ctx, pattern, samples)
 		local c = ctxFor(s.entity, s.facts, d, lang, s.role)
 		if ctx.mode == "vehicle" then
 			c.lineName = naming.nameFor(s.entity, s.facts, d, lang, { role = s.role })
-			local vehicles = facts.vehicles(s.entity)
+			local vehicles = facts.vehicles(s.entity) or {}
 			for v = 1, math.min(2, #vehicles) do
 				c.vehicleNumber = v
 				local vi = facts.vehicleInfo(vehicles[v])

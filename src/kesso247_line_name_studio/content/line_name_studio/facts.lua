@@ -315,8 +315,10 @@ end
 
 -- vehicles ---------------------------------------------------------------------------------------
 
+--- The vehicles of a line; nil when the game could not list them this time.
 function facts.vehicles(lineEntity)
-	local list = try(api.engine.system.transportVehicleSystem.getLineVehicles, lineEntity) or {}
+	local list = try(api.engine.system.transportVehicleSystem.getLineVehicles, lineEntity)
+	if list == nil then return nil end
 	local out = {}
 	for i = 1, #list do out[#out + 1] = list[i] end
 	return out

@@ -158,6 +158,55 @@ describe("vehicles that join a line later", function()
 		scan(m)
 		assert.equal(sent, #w.sent)
 	end)
+	it("leave the vehicles of a line from revision 1 alone until one joins", function()
+		local m, w = start(true)
+		m.store.line(10).vsig = nil
+		w.names[1010] = "My tram"
+		scan(m)
+		assert.equal("My tram", w.names[1010])
+		w.vehicles[10] = { 1010, 1011, 1099 }
+		w.names[1099] = "Bought later"
+		scan(m)
+		assert.truthy(w.names[1099] ~= "Bought later")
+	end)
+	it("wait when the game cannot list the vehicles", function()
+		local m, w = start(true)
+		w.names[1011] = "My tram"
+		local list = w.vehicles[10]
+		w.vehicles[10] = nil
+		local system = api.engine.system.transportVehicleSystem
+		local read = system.getLineVehicles
+		system.getLineVehicles = function() error("not now") end
+		scan(m)
+		system.getLineVehicles = read
+		w.vehicles[10] = list
+		scan(m)
+		assert.equal("My tram", w.names[1011])
+	end)
+	it("wait until a line has its number", function()
+		local m, w = start(true)
+		m.store.setLine(10, { role = "XF" })
+		w.names[1010] = "Vehicle A"
+		scan(m)
+		assert.equal("Vehicle A", w.names[1010])
+	end)
+	it("follow the Auto-Rename dialog only once the line has the new name", function()
+		local m, w = start(true)
+		w.addLine(13, "New line", { 200, 201 }, w.MODES.TRAM, { 1 })
+		local name = m.naming.planned(13)
+		scan(m)
+		assert.equal("Vehicle A", w.names[1013]) -- canceled
+		w.names[13] = name
+		scan(m)
+		assert.truthy(w.names[1013] ~= "Vehicle A")
+	end)
+	it("keep the line's type and number when only its stops changed", function()
+		local m, w = start(true)
+		m.store.line(10).t = "R"
+		w.vehicles[10] = { 1010, 1011, 1099 }
+		scan(m)
+		assert.truthy(w.names[1099]:find("-R-", 1, true), w.names[1099])
+	end)
 	it("keep their names while Name vehicles too is off", function()
 		local m, w = start(false)
 		w.vehicles[10] = { 1010, 1011, 1099 }
