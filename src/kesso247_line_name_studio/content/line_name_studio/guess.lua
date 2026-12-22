@@ -1,6 +1,7 @@
 --- The automatic role guess for a line nobody gave a role yet. Plain Lua: it reads the facts that
 -- facts.lua collects (engine.lua describes them), plus per stop: hub (a station, airport or port of
--- another kind of transport), warehouse (the stop serves a warehouse).
+-- another kind of transport), warehouse (the stop serves a warehouse), workplace (passenger lines:
+-- the stop is there for an industry's workers).
 local guess = {}
 
 local FAST = { R = true, A = true, H = true }
@@ -29,8 +30,10 @@ function guess.role(facts)
 	local towns = townCount(stops)
 	local hub = false
 	for _i, s in ipairs(stops) do if s.hub then hub = true end end
-	-- an end of the line is at an industry outside a town: workers
+	-- an end of the line is at an industry: workers. The game counts most industry stops to a town, so
+	-- the town alone does not say; a train or plane between towns is no workers' line.
 	if (last.industry and not last.town) or (first.industry and not first.town) then return "WK" end
+	if (last.workplace or first.workplace) and (towns <= 1 or not FAST[facts.typeCode]) then return "WK" end
 	if towns <= 1 then
 		if hub and (facts.typeCode == "B" or facts.typeCode == "TM") then return "SH" end
 		return "LC"

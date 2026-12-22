@@ -27,9 +27,18 @@ function naming.short(s)
 	return { towns = s.towns, words = s.words, cargo = s.cargo }
 end
 
+--- Did a line change since the mod guessed its role? A guess made while the line was being built can
+-- be wrong. A role the player chose, or a line with Name locked, never changes by itself.
+local function guessAgain(f, rec)
+	return rec.guessed and not rec.nameLock and f ~= nil and #f.stops >= 2 and facts.signature(f) ~= rec.sig
+end
+
 --- The role a line has: its record's, else the code its name starts with, else the guess.
 function naming.roleOf(entity, f, rec, s)
-	if rec and rec.role and roles.BY_KEY[rec.role] then return rec.role, "set" end
+	if rec and rec.role and roles.BY_KEY[rec.role] then
+		if guessAgain(f, rec) then return guess.role(f), "guess" end
+		return rec.role, rec.guessed and "guess" or "set"
+	end
 	local fromName = roles.fromName(facts.name(entity), s.roles, f and f.kind)
 	if fromName then return fromName, "name" end
 	if f then return guess.role(f), "guess" end
@@ -54,11 +63,13 @@ function naming.lineColor(f, roleKey, s, lang)
 	return nil
 end
 
---- The name a line gets with settings s. Returns name, info (engine.render), role, number.
+--- The name a line gets with settings s. Returns name, info (engine.render), role, number, guessed
+-- (true when the role is the mod's own guess).
 function naming.nameFor(entity, f, s, lang, opts)
 	opts = opts or {}
 	local rec = store.line(entity)
-	local roleKey = opts.role or naming.roleOf(entity, f, rec, s)
+	local roleKey, source = opts.role, "set"
+	if roleKey == nil then roleKey, source = naming.roleOf(entity, f, rec, s) end
 	local view = roleKey and naming.role(roleKey, s, lang) or nil
 	local number = store.numberFor(entity, roleKey, f.typeCode)
 	local pattern = settings.patternFor(s, roleKey, f.kind)
@@ -66,7 +77,7 @@ function naming.nameFor(entity, f, s, lang, opts)
 		roleCode = view and view.code, roleName = view and view.name, number = number, roleKey = roleKey,
 		short = naming.short(s), limit = s.limit,
 	})
-	return name, info, roleKey, number
+	return name, info, roleKey, number, source == "guess"
 end
 
 -- cache of facts while the window is open (reading hundreds of lines on every redraw is too slow)
@@ -98,7 +109,8 @@ function naming.update(entity, opts)
 		rec.nameLock = true
 		log.info("line " .. tostring(entity) .. " was renamed by hand: name locked")
 	end
-	local name, _info, roleKey, number = naming.nameFor(entity, f, s, lang, { role = opts.role })
+	local name, _info, roleKey, number, guessed = naming.nameFor(entity, f, s, lang, { role = opts.role })
+	rec.guessed = guessed or nil
 	rec.role, rec.t, rec.n = roleKey, f.typeCode, number
 	rec.sig, rec.planned = facts.signature(f), nil
 	local result = "same"
@@ -137,8 +149,9 @@ function naming.planned(entity)
 	local rec = store.line(entity) or {}
 	local current = facts.name(entity)
 	if rec.nameLock then return current end
-	local name, _info, roleKey, number = naming.nameFor(entity, f, s, i18n.lang())
+	local name, _info, roleKey, number, guessed = naming.nameFor(entity, f, s, i18n.lang())
 	if name == nil or name == "" then return nil end
+	rec.guessed = guessed or nil
 	rec.role, rec.t, rec.n, rec.sig = roleKey, f.typeCode, number, facts.signature(f)
 	if name ~= current then rec.prev = current end
 	rec.name, rec.planned = name, true
@@ -211,7 +224,7 @@ end
 --- Sets a line's role (line window). Renames it unless its name is locked.
 function naming.setRole(entity, roleKey)
 	local rec = store.line(entity) or {}
-	rec.role = roleKey
+	rec.role, rec.guessed = roleKey, nil
 	store.setLine(entity, rec)
 	local result = naming.update(entity, { role = roleKey })
 	store.flush()

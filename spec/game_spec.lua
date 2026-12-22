@@ -118,6 +118,77 @@ describe("background work", function()
 	end)
 end)
 
+describe("the role of a line that is still being built", function()
+	-- a road stop takes trucks too, and the game sets no cargo on a line with one stop
+	local function build()
+		local m = load()
+		m.store.saveSettings(m.store.settings())
+		m.store.write()
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		mock.world.cargoStations[305] = true
+		mock.world.addLine(13, "Line 13", { 205 }, mock.world.MODES.BUS, {})
+		return m
+	end
+	local function scans(m, n) for _i = 1, n * m.auto.SCAN_EVERY do m.auto.tick() end end
+	local function stops(groups) mock.world.addLine(13, mock.world.names[13], groups, mock.world.MODES.BUS, { 0 }) end
+
+	it("waits for the second stop", function()
+		local m = build()
+		scans(m, 3)
+		assert.falsy(m.store.line(13))
+		assert.equal("Line 13", mock.world.names[13])
+		stops({ 205, 206 })
+		scans(m, 1)
+		assert.equal("SH", m.store.line(13).role)
+	end)
+	it("changes with the stops while the role is the mod's own guess", function()
+		local m = build()
+		m.naming.update(13)
+		assert.equal("DL", m.store.line(13).role)
+		stops({ 205, 206, 207 })
+		scans(m, 3)
+		assert.equal("WK", m.store.line(13).role)
+		assert.truthy(mock.world.names[13]:find("^WK%-B%-001"), mock.world.names[13])
+	end)
+	it("stays when the player set it, or locked the name", function()
+		local m = build()
+		stops({ 205, 206 })
+		scans(m, 1)
+		m.naming.setRole(13, "RG")
+		stops({ 205, 206, 207 })
+		scans(m, 3)
+		assert.equal("RG", m.store.line(13).role)
+		m.store.setLine(13, { role = "LC", guessed = true, t = "B", n = 1, sig = "old", nameLock = true })
+		scans(m, 3)
+		assert.equal("LC", m.store.line(13).role)
+	end)
+	it("stays when a line is cut back to one stop", function()
+		local m = build()
+		stops({ 205, 206 })
+		scans(m, 1)
+		mock.world.addLine(13, mock.world.names[13], { 205 }, mock.world.MODES.BUS, {})
+		scans(m, 3)
+		assert.equal("SH", m.store.line(13).role)
+	end)
+end)
+
+describe("stops at an industry", function()
+	it("are workplaces when no homes are near, or when they carry the industry's name", function()
+		local m = load()
+		local function last()
+			mock.world.addLine(13, "Line 13", { 205, 206, 207 }, mock.world.MODES.BUS, { 0 })
+			local s = m.facts.line(13).stops
+			return s[#s].workplace, s[1].workplace
+		end
+		local farm, town = last()
+		assert.truthy(farm); assert.falsy(town)
+		mock.world.people[307] = { 707, 800 }
+		assert.truthy((last()))
+		mock.world.names[207] = "Main Street"
+		assert.falsy((last()))
+	end)
+end)
+
 describe("vehicles that join a line later", function()
 	local function start(on, vehicleColor)
 		local m = load()

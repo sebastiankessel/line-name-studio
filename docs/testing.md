@@ -84,7 +84,9 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 
 ## H. Automatic
 
-- [ ] H1. Build a new line: it gets a role and a name a few seconds later.
+- [ ] H1. Build a new line: with its second stop it gets a role and a name a few seconds later.
+- [ ] H6. Build a bus line with two stops in a town and wait for its name (LC), then add a stop at an
+      industry: it turns into WK a few seconds later. Click another role: more stops don't change it.
 - [ ] H2. Add a stop to a line: its route part changes a few seconds later.
 - [ ] H5. With Name vehicles too on, buy a vehicle for a line: it gets the vehicle pattern a few
       seconds later, and the line keeps its name.
