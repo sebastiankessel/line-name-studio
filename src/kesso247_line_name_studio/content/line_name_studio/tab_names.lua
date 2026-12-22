@@ -174,44 +174,35 @@ local function ctxFor(entity, f, d, lang, rolesKey)
 	}
 end
 
+-- what the selected block does: one plain sentence, what it gives on your own lines, and when it
+-- is left out. Full width under the strip, above the options.
+local PANEL_W = INNER
+local PANEL_CHARS = ui.charsFor(PANEL_W - 24)
+
 local function helpPanel(ctx, b, def, samples)
 	local rows = {
 		ui.text(tr(def.name), ui.AMBER),
 		ui.gap(1, 4),
-		ui.text(ui.wrap(tr(def.help), ui.charsFor(250)), ui.WHITE),
+		ui.text(ui.wrap(tr(def.help), PANEL_CHARS), ui.WHITE),
 	}
 	if #samples > 0 and not def.separator then
-		rows[#rows + 1] = ui.gap(1, 6)
-		rows[#rows + 1] = ui.small(tr("What it gives on your lines"))
-		if b.b == "route" then
-			local s = samples[1]
-			local c = ctxFor(s.entity, s.facts, ctx.d, ctx.lang, s.role)
-			for _i, src in ipairs({ { "towns", "Towns" }, { "stops", "Stops" }, { "codes", "Town codes" } }) do
-				local copy = {}
-				for k, v in pairs(b) do copy[k] = v end
-				copy.source = src[1]
-				local v = engine.blockValue(copy, s.facts, c)
-				rows[#rows + 1] = ui.hbox({ ui.small(tr(src[2]) .. ":", ui.MUTED, { width = 110 }), ui.text(v or "—") })
-			end
-		else
-			-- what the block gives on each of up to three lines, with the line it comes from, so the
-			-- reader sees where a value comes from; equal values are shown once
-			local seen = {}
-			for i = 1, math.min(3, #samples) do
-				local s = samples[i]
-				local v = engine.blockValue(b, s.facts, ctxFor(s.entity, s.facts, ctx.d, ctx.lang, s.role))
-				local key = v or ""
-				if not seen[key] then
-					seen[key] = true
-					rows[#rows + 1] = ui.text(v or tr("(left out)"), v and ui.WHITE or ui.DIM)
-					rows[#rows + 1] = ui.small(ui.wrap(tr("from {line}", { line = text.cut(facts.describe(s.facts), 70) }), ui.charsFor(250)), ui.MUTED)
-				end
-			end
+		local seen, values = {}, {}
+		for i = 1, math.min(4, #samples) do
+			local s = samples[i]
+			local v = engine.blockValue(b, s.facts, ctxFor(s.entity, s.facts, ctx.d, ctx.lang, s.role))
+			v = v or tr("(left out)")
+			if not seen[v] then seen[v] = true; values[#values + 1] = v end
 		end
+		rows[#rows + 1] = ui.gap(1, 6)
+		rows[#rows + 1] = ui.hbox({
+			ui.small(tr("On your lines:"), ui.MUTED),
+			ui.gap(8, 1),
+			ui.small(ui.wrap(table.concat(values, "   ·   "), PANEL_CHARS - 16), ui.WHITE),
+		})
 	end
-	rows[#rows + 1] = ui.gap(1, 6)
-	rows[#rows + 1] = ui.small(ui.wrap(tr(def.empty), ui.charsFor(250, true)))
-	return ui.blockOf({ size = { 274, -1 }, backgroundColor = ui.PANEL, padding = { 8, 10, 8, 10 } }, rows, true)
+	rows[#rows + 1] = ui.gap(1, 4)
+	rows[#rows + 1] = ui.small(ui.wrap(tr(def.empty), PANEL_CHARS), ui.MUTED)
+	return ui.blockOf({ size = { PANEL_W, -1 }, backgroundColor = ui.PANEL, padding = { 8, 10, 8, 10 } }, rows, true)
 end
 
 local function optionsPanel(ctx, b, def, sel)
@@ -228,7 +219,7 @@ local function optionsPanel(ctx, b, def, sel)
 				{ ring = b.text == t, fill = b.text == t and ui.SELECTED or ui.BLOCK, tooltip = "“" .. t .. "”" })
 			seps[#seps + 1] = ui.gap(4, 1)
 		end
-		rows[#rows + 1] = flow(seps, 250)
+		rows[#rows + 1] = flow(seps, PANEL_W - 24)
 		rows[#rows + 1] = ui.gap(1, 6)
 		rows[#rows + 1] = ui.hbox({ ui.small(tr("Your own"), ui.MUTED, { width = 80 }),
 			ui.field(b.text, function(v) set("text", v) end, { width = 120, maxLength = blocks.MAX_SEPARATOR, live = true }) })
@@ -241,7 +232,7 @@ local function optionsPanel(ctx, b, def, sel)
 			if o.choices then
 				local list = {}
 				for _j, c in ipairs(blocks.choices(o, kind)) do list[#list + 1] = { value = c[1], label = tr(c[2]) } end
-				rows[#rows + 1] = flow({ ui.choices(list, value, function(v) set(o.key, v) end) }, 250)
+				rows[#rows + 1] = flow({ ui.choices(list, value, function(v) set(o.key, v) end) }, PANEL_W - 24)
 			elseif o.kind == "number" then
 				local n = tonumber(value) or o.default
 				rows[#rows + 1] = ui.stepper(n,
@@ -254,7 +245,7 @@ local function optionsPanel(ctx, b, def, sel)
 		end
 	end
 	if #rows == 2 then rows[#rows + 1] = ui.small(tr("This block has no options.")) end
-	return ui.blockOf({ size = { 274, -1 }, backgroundColor = ui.PANEL, padding = { 8, 10, 8, 10 } }, rows, true)
+	return ui.blockOf({ size = { PANEL_W, -1 }, backgroundColor = ui.PANEL, padding = { 8, 10, 8, 10 } }, rows, true)
 end
 
 -- the preview --------------------------------------------------------------------------------------
@@ -360,7 +351,9 @@ function M.render(ctx)
 	middle[#middle + 1] = palette(ctx, pattern, sel)
 	middle[#middle + 1] = ui.gap(1, 10)
 	if def then
-		middle[#middle + 1] = ui.columns({ helpPanel(ctx, b, def, samples), ui.gap(10, 1), optionsPanel(ctx, b, def, sel) })
+		middle[#middle + 1] = helpPanel(ctx, b, def, samples)
+		middle[#middle + 1] = ui.gap(1, 8)
+		middle[#middle + 1] = optionsPanel(ctx, b, def, sel)
 	end
 
 	return ui.columns({

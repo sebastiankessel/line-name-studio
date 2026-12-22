@@ -12,9 +12,10 @@ function data()
 	add("!lns-col > *", { gravity = { 0, 0 } }) -- stacked: from the top, at the left
 	add("!lns-top > *", { gravity = { 0, 0 } }) -- side by side, tops in line (columns, panels)
 	add("!lns-row > *", { gravity = { 0, 0.5 } }) -- side by side, middles in line (a row of items)
-	-- a block's own layout fills the block, so the content can start at its top left
-	add("BoxLayout!lns-fill", { gravity = { -1, -1 } })
-	add("!lns-col > !lns-spacer, !lns-top > !lns-spacer, !lns-row > !lns-spacer", { gravity = { -1, -1 } })
+	-- Learned in the game: a BoxLayout shares any room it has to spare out among its items, and a
+	-- layout that fills its block spread a short list down the whole block. So every layout of ours
+	-- keeps its own size and sits at the top left of whatever holds it.
+	add("BoxLayout!lns-col, BoxLayout!lns-top, BoxLayout!lns-row, BoxLayout!lns-fill", { gravity = { 0, 0 } })
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
 	end)

@@ -144,3 +144,4 @@ T.update({
     'Dropped when the block next to it is left out.': 'Se quita si el bloque de al lado se omite.',
 })
 T.update({"(left out)": "(se omite)", "from {line}": "de {line}", "What it gives on your lines": "Lo que da en tus líneas"})
+T.update({"On your lines:": "En tus líneas:"})
