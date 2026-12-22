@@ -26,6 +26,20 @@ describe("facts", function()
 		assert.equal("B", p.typeCode)
 		assert.truthy(p.stops[1].hub)
 	end)
+	it("tells a loop's direction, and no direction for out-and-back lines", function()
+		local m = load()
+		local function pts(list)
+			local out = {}
+			for i, p in ipairs(list) do out[i] = { group = p[3] or i, x = p[1], y = p[2] } end
+			return out
+		end
+		-- x east, y north: east, then north, then west is a left turn, counterclockwise
+		assert.equal("ccw", m.facts.direction(pts({ { 0, 0 }, { 100, 0 }, { 100, 100 }, { 0, 100 } })))
+		assert.equal("cw", m.facts.direction(pts({ { 0, 0 }, { 0, 100 }, { 100, 100 }, { 100, 0 } })))
+		assert.is_nil(m.facts.direction(pts({ { 0, 0 }, { 100, 0 } })))
+		assert.is_nil(m.facts.direction(pts({ { 0, 0, 1 }, { 100, 0, 2 }, { 100, 100, 3 }, { 100, 0, 2 } })))
+		assert.is_nil(m.facts.direction({ { group = 1, x = 0, y = 0 }, { group = 2 }, { group = 3, x = 5, y = 5 } }))
+	end)
 end)
 
 describe("naming", function()

@@ -33,6 +33,17 @@ describe("engine.render", function()
 		assert.equal("XF-R-004 | Neuquén – Río Negro | Oil, Fuel", (engine.render(freight, neuquen, ctx(4))))
 	end)
 
+	it("writes a loop's direction as code or word, and leaves it out otherwise", function()
+		local loop = { kind = "pax", typeCode = "B", stops = neuquen.stops, cargos = {},
+			directionText = { code = "CW", word = "Clockwise" } }
+		local p = { { b = "role" }, { b = "sep", text = "-" }, { b = "number", width = 3 }, { b = "sep", text = " " }, { b = "direction" } }
+		assert.equal("XF-004 CW", (engine.render(p, loop, ctx(4))))
+		p[5].as = "word"
+		assert.equal("XF-004 Clockwise", (engine.render(p, loop, ctx(4))))
+		loop.directionText = nil
+		assert.equal("XF-004", (engine.render(p, loop, ctx(4))))
+	end)
+
 	it("drops an empty block with its separator", function()
 		local noCargo = { kind = "freight", typeCode = "R", stops = neuquen.stops, cargos = {} }
 		assert.equal("XF-R-004 | Neuquén – Río Negro", (engine.render(freight, noCargo, ctx(4))))

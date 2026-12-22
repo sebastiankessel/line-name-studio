@@ -158,6 +158,40 @@ local function industryAt(station)
 	return found.name, found.warehouse
 end
 
+--- Where a station is on the map: x, y of its first catchment area (nil when unknown).
+local function positionOf(station)
+	if station == nil then return nil end
+	local st = try(api.engine.getComponent, station, ct().STATION)
+	local area = st and st.catchmentAreas and st.catchmentAreas[1]
+	local p = area and area.position
+	if p == nil then return nil end
+	local x, y = tonumber(p.x or p[1]), tonumber(p.y or p[2])
+	if x == nil or y == nil then return nil end
+	return x, y
+end
+
+--- "cw" or "ccw" for a loop, nil for anything else. A loop has at least three stops and visits no
+-- station twice (a line that goes out and back, A B C B, is no loop). The turn comes from the
+-- signed area of the stops on the map: positive is counterclockwise (x east, y north).
+function facts.direction(points)
+	if #points < 3 then return nil end
+	local seen = {}
+	for _i, p in ipairs(points) do
+		if p.group ~= nil then
+			if seen[p.group] then return nil end
+			seen[p.group] = true
+		end
+		if p.x == nil then return nil end
+	end
+	local area = 0
+	for i = 1, #points do
+		local a, b = points[i], points[i % #points + 1]
+		area = area + a.x * b.y - b.x * a.y
+	end
+	if math.abs(area) < 1 then return nil end
+	return area > 0 and "ccw" or "cw"
+end
+
 --- The facts of one line (engine.lua describes them), or nil when it can't be read.
 function facts.line(entity)
 	local line = try(api.engine.getComponent, entity, ct().LINE)
@@ -199,11 +233,18 @@ function facts.line(entity)
 		local industry, warehouse = industryAt(r.station)
 		s.industry, s.warehouse = industry, warehouse
 		s.hub = looksLikeHub(s.name)
+		s.x, s.y = positionOf(r.station)
 		stops[i] = s
 	end
 	local typeCode = typeCodeOf(entity, kind)
 	local typeDef = settings.TYPE_BY_CODE[typeCode]
+	local direction = facts.direction(stops)
 	return {
+		direction = direction,
+		directionText = direction and {
+			code = direction == "cw" and i18n.tr("CW") or i18n.tr("CCW"),
+			word = direction == "cw" and i18n.tr("Clockwise") or i18n.tr("Counterclockwise"),
+		} or nil,
 		entity = entity,
 		kind = kind,
 		typeCode = typeCode,

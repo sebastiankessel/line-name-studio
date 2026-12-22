@@ -211,6 +211,10 @@ local function value(b, facts, ctx, over)
 		end
 		if #names == 0 then return nil end
 		return table.concat(names, ", ")
+	elseif id == "direction" then
+		local d = facts.directionText
+		if d == nil then return nil end
+		return b.as == "word" and d.word or d.code
 	elseif id == "text" then
 		local t = b.text
 		if t == nil or t == "" then return nil end
