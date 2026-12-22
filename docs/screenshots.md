@@ -16,7 +16,7 @@ placeholder with its file name.
 
 ## Shots (Argentina save, English, medium font, taken 2026-12-21)
 
-In `assets/screenshots/` (local only, git ignores it). The crops are in `SHOTS`, in each shot's own pixels, so a new shot needs
+In `assets/screenshots/`. The crops are in `SHOTS`, in each shot's own pixels, so a new shot needs
 a new crop.
 
 1. `manager.png`: the Line Manager with renamed lines. Only the names are used: the cargo icons and
