@@ -182,7 +182,7 @@ local function helpPanel(ctx, b, def, samples)
 	}
 	if #samples > 0 and not def.separator then
 		rows[#rows + 1] = ui.gap(1, 6)
-		rows[#rows + 1] = ui.small(tr("On your lines"))
+		rows[#rows + 1] = ui.small(tr("What it gives on your lines"))
 		if b.b == "route" then
 			local s = samples[1]
 			local c = ctxFor(s.entity, s.facts, ctx.d, ctx.lang, s.role)
@@ -194,10 +194,18 @@ local function helpPanel(ctx, b, def, samples)
 				rows[#rows + 1] = ui.hbox({ ui.small(tr(src[2]) .. ":", ui.MUTED, { width = 110 }), ui.text(v or "—") })
 			end
 		else
+			-- what the block gives on each of up to three lines, with the line it comes from, so the
+			-- reader sees where a value comes from; equal values are shown once
+			local seen = {}
 			for i = 1, math.min(3, #samples) do
 				local s = samples[i]
 				local v = engine.blockValue(b, s.facts, ctxFor(s.entity, s.facts, ctx.d, ctx.lang, s.role))
-				rows[#rows + 1] = ui.text(v or ("— " .. tr("empty")), v and ui.WHITE or ui.DIM)
+				local key = v or ""
+				if not seen[key] then
+					seen[key] = true
+					rows[#rows + 1] = ui.text(v or tr("(left out)"), v and ui.WHITE or ui.DIM)
+					rows[#rows + 1] = ui.small(ui.wrap(tr("from {line}", { line = text.cut(facts.describe(s.facts), 70) }), ui.charsFor(250)), ui.MUTED)
+				end
 			end
 		end
 	end

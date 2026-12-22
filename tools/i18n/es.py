@@ -110,3 +110,37 @@ T = {
 "1 stop": "1 parada", "{n} stops": "{n} paradas", "1 town": "1 ciudad", "{n} towns": "{n} ciudades",
 "Line Name Studio: names and colors for your lines.": "Line Name Studio: nombres y colores para tus líneas.",
 }
+
+# block help, rewritten 2026-12-22
+T.update({
+    "Puts the line's role in the name: its code, such as FR for Freight, or its visible name (pick under Options). You set codes and names on Short names, Roles.": 'Pone el rol de la línea en el nombre: su código, como FR para Carga, o su nombre visible (elígelo en Opciones). Los códigos y nombres se definen en Nombres cortos, Roles.',
+    'Left out while the line has no role.': 'Se omite mientras la línea no tenga rol.',
+    'Puts what runs on the line in the name: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter.': 'Pone en el nombre qué circula por la línea: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero.',
+    'Always filled in.': 'Siempre tiene valor.',
+    'A running number that keeps names apart: your first FR truck line gets 001, the next 002. Every pattern has it, so two lines never get the same name.': 'Un número correlativo que distingue los nombres: tu primera línea de camiones FR recibe 001, la siguiente 002. Todo patrón lo lleva, así dos líneas nunca se llaman igual.',
+    'Where the line goes, from the first stop to the last, such as Chubut – Río Negro. Pick towns, stops or town codes under Options. It shortens itself when the name is over the length limit.': 'Adónde va la línea, de la primera parada a la última, como Chubut – Río Negro. Elige ciudades, paradas o códigos en Opciones. Se acorta sola si el nombre supera el límite de largo.',
+    'Left out when the line has only one stop, together with the separator next to it.': 'Se omite si la línea tiene una sola parada, junto con el separador de al lado.',
+    "The name of the line's first stop, or of its town (pick under Options).": 'El nombre de la primera parada de la línea, o de su ciudad (elígelo en Opciones).',
+    "The name of the line's last stop, or of its town (pick under Options).": 'El nombre de la última parada de la línea, o de su ciudad (elígelo en Opciones).',
+    'Left out when the line has only one stop.': 'Se omite si la línea tiene una sola parada.',
+    "The short code of the first stop's town, such as BA for Buenos Aires. You set town codes on Short names, Towns.": 'El código corto de la ciudad de la primera parada, como BA para Buenos Aires. Los códigos se definen en Nombres cortos, Ciudades.',
+    'Left out when the first stop is outside every town.': 'Se omite si la primera parada está fuera de toda ciudad.',
+    "The short code of the last stop's town, such as COR for Córdoba. You set town codes on Short names, Towns.": 'El código corto de la ciudad de la última parada, como COR para Córdoba. Los códigos se definen en Nombres cortos, Ciudades.',
+    'Left out when the line has only one stop, or the last stop is outside every town.': 'Se omite si la línea tiene una sola parada o la última parada está fuera de toda ciudad.',
+    'The industry or warehouse at the first stop, such as Oil well. Freight lines only.': 'La industria o el depósito de la primera parada, como Pozo de petróleo. Solo líneas de carga.',
+    'Left out when the first stop serves no industry.': 'Se omite si la primera parada no atiende ninguna industria.',
+    'The industry or warehouse at the last stop, such as Refinery. Freight lines only.': 'La industria o el depósito de la última parada, como Refinería. Solo líneas de carga.',
+    'Left out when the last stop serves no industry.': 'Se omite si la última parada no atiende ninguna industria.',
+    'The goods the line carries, in stop order, such as Fuel, Crude Oil. Short names for goods are on Short names, Cargo.': 'Las mercancías que lleva la línea, en orden de paradas, como Combustible, Petróleo. Los nombres cortos están en Nombres cortos, Carga.',
+    'Left out while the line carries nothing.': 'Se omite mientras la línea no lleve nada.',
+    'Your own words, such as to or via. Type them under Options.': 'Tus propias palabras, como a o vía. Escríbelas en Opciones.',
+    'Goes between two blocks, such as – or |. Pick one under Options or type your own, up to 5 characters (spaces count).': 'Va entre dos bloques, como – o |. Elige uno en Opciones o escribe el tuyo, hasta 5 caracteres (los espacios cuentan).',
+    'Dropped when the block next to it is left out, so names never get gaps like | |.': 'Se quita si el bloque de al lado se omite, así los nombres nunca quedan con huecos como | |.',
+    "The whole name of the vehicle's line, such as FR-TM-001.": 'El nombre completo de la línea del vehículo, como FR-TM-001.',
+    "The role of the vehicle's line: its code, such as FR, or its visible name (pick under Options).": 'El rol de la línea del vehículo: su código, como FR, o su nombre visible (elígelo en Opciones).',
+    "The number of the vehicle's line, such as 001 in FR-TM-001.": 'El número de la línea del vehículo, como 001 en FR-TM-001.',
+    "The vehicle's place on its line: 01 for the first, 02 for the next. Every pattern has it, so two vehicles never get the same name.": 'El lugar del vehículo en su línea: 01 para el primero, 02 para el siguiente. Todo patrón lo lleva, así dos vehículos nunca se llaman igual.',
+    'Your own words. Type them under Options.': 'Tus propias palabras. Escríbelas en Opciones.',
+    'Dropped when the block next to it is left out.': 'Se quita si el bloque de al lado se omite.',
+})
+T.update({"(left out)": "(se omite)", "from {line}": "de {line}", "What it gives on your lines": "Lo que da en tus líneas"})
