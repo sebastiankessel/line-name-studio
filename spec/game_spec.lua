@@ -593,6 +593,28 @@ describe("a draft that is not applied yet", function()
 			assert.same({ 1260, 560 }, found[1].meta.styleSheet.size, tab)
 		end
 	end)
+	it("shows two columns of words, adds one on the last page and removes the right one", function()
+		local m = begin()
+		local node = short(m, "Words")
+		assert.equal(40, #fields(node)) -- 20 words, two fields each
+		assert.truthy(field(node, "Station"))
+		assert.truthy(field(node, "Buenos Aires")) -- word 20, the last of the second column
+		assert.truthy(has(node, "Page 1 of 2"))
+		mock.find(node, "+ Add a word").onClick()
+		assert.truthy(has(show(m), "Page 2 of 2"))
+		assert.truthy(field(show(m), "Word"))
+		mock.find(show(m), "Remove").onClick() -- the first word of the second page
+		assert.is_nil(field(show(m), "Río"))
+		assert.truthy(field(show(m), "Bahnhof"))
+		mock.find(show(m), "Save and rename").onClick()
+		assert.equal(23, #m.store.settings().words)
+		assert.equal("Bahnhof", m.store.settings().words[21].from)
+	end)
+	it("shows no page buttons for a list of one page", function()
+		local m = begin()
+		assert.falsy(has(short(m, "Towns"), "Page 1"))
+		assert.falsy(has(short(m, "Cargo"), "Page 1"))
+	end)
 	it("warns when two vehicle types read the same", function()
 		local m = begin()
 		local WARN = "Two types have the same code or name"

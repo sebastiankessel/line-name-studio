@@ -15,9 +15,11 @@ local tr = i18n.tr
 local M = {}
 
 M.WIDTH, M.BODY_H = 1260, 560
--- rows per page, so every list fits the window without scrolling (a row with a text field is
--- about 40 high; what sits above and below each list takes the rest)
-M.TOWNS_PER_PAGE, M.WORDS_PER_PAGE, M.CARGO_PER_PAGE = 9, 8, 10
+-- Towns, Words and Cargo stand in two columns. Rows per column, so every list fits the window without
+-- scrolling: measured in the game, a row with a text field is 40.4 high, and what sits above the rows
+-- takes about 136 (Towns), 110 (Words) and 89 (Cargo) of the 560.
+M.COLUMNS = 2
+M.TOWN_ROWS, M.WORD_ROWS, M.CARGO_ROWS = 10, 10, 11
 
 local function subTabs(ctx)
 	local list = {
@@ -131,6 +133,7 @@ local townList = nil
 function M.clearTowns() townList = nil end
 
 local function pager(ctx, page, pages)
+	if pages <= 1 then return ui.gap(1, 1) end
 	return ui.hbox({
 		ui.button("<", function() ctx.st.page:set(math.max(1, page - 1)) end, { enabled = page > 1, width = 40 }),
 		ui.gap(8, 1),
@@ -146,6 +149,25 @@ local function pageOf(ctx, n, per)
 	return math.max(1, math.min(pages, ctx.st.page:old() or 1)), pages
 end
 
+--- The items of one page in columns, filled from the top: each column has its own head (head() makes
+-- it, nil for none), and row(item, index in the whole list) makes a row.
+local function columns(items, page, rowsPer, head, row)
+	local start, cols = (page - 1) * rowsPer * M.COLUMNS, {}
+	for c = 1, M.COLUMNS do
+		local from = start + (c - 1) * rowsPer + 1
+		if from > #items then break end
+		local col = {}
+		if head then col[1], col[2] = head(), ui.gap(1, 4) end
+		for i = from, math.min(#items, from + rowsPer - 1) do
+			col[#col + 1] = row(items[i], i)
+			col[#col + 1] = ui.gap(1, 4)
+		end
+		if c > 1 then cols[#cols + 1] = ui.gap(40, 1) end
+		cols[#cols + 1] = ui.vbox(col)
+	end
+	return ui.columns(cols)
+end
+
 local function townsView(ctx)
 	local d = ctx.d
 	townList = townList or facts.towns()
@@ -154,7 +176,7 @@ local function townsView(ctx)
 	for _i, t in ipairs(townList) do
 		if needle == "" or text.key(t.name):find(needle, 1, true) then list[#list + 1] = t end
 	end
-	local page, pages = pageOf(ctx, #list, M.TOWNS_PER_PAGE)
+	local page, pages = pageOf(ctx, #list, M.TOWN_ROWS * M.COLUMNS)
 	local function set(key, field, value)
 		ctx.update(function(x)
 			local e = x.towns[key] or {}
@@ -174,23 +196,23 @@ local function townsView(ctx)
 		ui.gap(1, 4),
 		ui.small(tr("Until you change them, short names follow the Words list and codes are the first letters. Empty a field to go back to that.")),
 		ui.gap(1, 8),
-		ui.hbox({
-			ui.small(tr("In the game"), ui.MUTED, { width = 300 }),
-			ui.small(tr("Short name"), ui.MUTED, { width = 230 }),
-			ui.small(tr("Code"), ui.MUTED),
-		}),
-		ui.gap(1, 4),
 	}
-	for i = (page - 1) * M.TOWNS_PER_PAGE + 1, math.min(#list, page * M.TOWNS_PER_PAGE) do
-		local t = list[i]
-		local own = d.towns[t.key] or {}
-		rows[#rows + 1] = ui.hbox({
-			ui.text(t.name, ui.WHITE, { width = 300 }),
-			ui.ownField(own.short, engine.applyWords(t.name, d.words), function(v) set(t.key, "short", v) end, { width = 210, maxLength = 40 }),
-			ui.gap(20, 1),
-			ui.ownField(own.code, engine.autoCode(t.name), function(v) set(t.key, "code", v) end, { width = 90, maxLength = 5 }),
-		})
-		rows[#rows + 1] = ui.gap(1, 4)
+	if #list > 0 then
+		rows[#rows + 1] = columns(list, page, M.TOWN_ROWS, function()
+			return ui.hbox({
+				ui.small(tr("In the game"), ui.MUTED, { width = 230 }),
+				ui.small(tr("Short name"), ui.MUTED, { width = 236 }),
+				ui.small(tr("Code"), ui.MUTED),
+			})
+		end, function(t)
+			local own = d.towns[t.key] or {}
+			return ui.hbox({
+				ui.text(t.name, ui.WHITE, { width = 230 }),
+				ui.ownField(own.short, engine.applyWords(t.name, d.words), function(v) set(t.key, "short", v) end, { width = 210, maxLength = 40 }),
+				ui.gap(20, 1),
+				ui.ownField(own.code, engine.autoCode(t.name), function(v) set(t.key, "code", v) end, { width = 90, maxLength = 5 }),
+			})
+		end)
 	end
 	if #list == 0 then rows[#rows + 1] = ui.small(tr("No town matches.")) end
 	return ui.vbox(rows)
@@ -200,33 +222,31 @@ end
 
 local function wordsView(ctx)
 	local d = ctx.d
+	local perPage = M.WORD_ROWS * M.COLUMNS
+	local page, pages = pageOf(ctx, #d.words, perPage)
 	local rows = {
-		ui.small(ui.wrap(tr("Whole words that get shorter wherever short names are on: in stop, town and industry names. Station becomes Sta."), 140)),
+		ui.hbox({
+			ui.small(ui.wrap(tr("Whole words that get shorter wherever short names are on: in stop, town and industry names. Station becomes Sta."), 120)),
+			ui.gap(16, 1),
+			ui.button(tr("+ Add a word"), function()
+				ctx.update(function(x) x.words[#x.words + 1] = { from = tr("Word"), to = "" } end)
+				ctx.st.page:set(math.ceil((#d.words + 1) / perPage))
+			end),
+			ui.gap(16, 1),
+			pager(ctx, page, pages),
+		}),
 		ui.gap(1, 8),
-		ui.hbox({ ui.small(tr("Word"), ui.MUTED, { width = 250 }), ui.small(tr("Short"), ui.MUTED) }),
-		ui.gap(1, 4),
 	}
-	local page, pages = pageOf(ctx, #d.words, M.WORDS_PER_PAGE)
-	rows[1] = ui.hbox({ rows[1], ui.gap(16, 1), pager(ctx, page, pages) })
-	local list = {}
-	for i = (page - 1) * M.WORDS_PER_PAGE + 1, math.min(#d.words, page * M.WORDS_PER_PAGE) do
-		list[#list + 1] = { i = i, w = d.words[i] }
-	end
-	for _k, item in ipairs(list) do
-		local i = item.i
-		rows[#rows + 1] = ui.hbox({
-			ui.field(item.w.from, function(v) ctx.update(function(x) if x.words[i] then x.words[i].from = text.trim(v) end end) end, { width = 230, maxLength = 30 }),
+	rows[#rows + 1] = columns(d.words, page, M.WORD_ROWS, function()
+		return ui.hbox({ ui.small(tr("Word"), ui.MUTED, { width = 256 }), ui.small(tr("Short"), ui.MUTED) })
+	end, function(w, i)
+		return ui.hbox({
+			ui.field(w.from, function(v) ctx.update(function(x) if x.words[i] then x.words[i].from = text.trim(v) end end) end, { width = 230, maxLength = 30 }),
 			ui.gap(20, 1),
-			ui.field(item.w.to, function(v) ctx.update(function(x) if x.words[i] then x.words[i].to = text.trim(v) end end) end, { width = 150, maxLength = 12 }),
+			ui.field(w.to, function(v) ctx.update(function(x) if x.words[i] then x.words[i].to = text.trim(v) end end) end, { width = 150, maxLength = 12 }),
 			ui.gap(10, 1),
 			ui.button(tr("Remove"), function() ctx.update(function(x) table.remove(x.words, i) end) end, { width = 90, tooltip = tr("Remove this word") }),
 		})
-		rows[#rows + 1] = ui.gap(1, 4)
-	end
-	rows[#rows + 1] = ui.gap(1, 6)
-	rows[#rows + 1] = ui.button(tr("+ Add a word"), function()
-		ctx.update(function(x) x.words[#x.words + 1] = { from = tr("Word"), to = "" } end)
-		ctx.st.page:set(math.ceil((#d.words + 1) / M.WORDS_PER_PAGE))
 	end)
 	return ui.vbox(rows)
 end
@@ -236,21 +256,19 @@ end
 local function cargoView(ctx)
 	local d = ctx.d
 	local all = facts.freightCargos()
-	local page, pages = pageOf(ctx, #all, M.CARGO_PER_PAGE)
+	local page, pages = pageOf(ctx, #all, M.CARGO_ROWS * M.COLUMNS)
 	local rows = {
 		ui.hbox({ ui.small(tr("Short names for goods, used by the Cargo block when its short names are on.")), ui.gap(16, 1), pager(ctx, page, pages) }),
 		ui.gap(1, 8),
 	}
-	for i = (page - 1) * M.CARGO_PER_PAGE + 1, math.min(#all, page * M.CARGO_PER_PAGE) do
-		local c = all[i]
-		rows[#rows + 1] = ui.hbox({
+	rows[#rows + 1] = columns(all, page, M.CARGO_ROWS, nil, function(c)
+		return ui.hbox({
 			ui.text(c.name, ui.WHITE, { width = 250 }),
 			ui.ownField(d.cargo[c.key], c.name, function(v)
 				ctx.update(function(x) x.cargo[c.key] = v end)
 			end, { width = 230, maxLength = 40 }),
 		})
-		rows[#rows + 1] = ui.gap(1, 4)
-	end
+	end)
 	return ui.vbox(rows)
 end
 
