@@ -190,6 +190,7 @@ T.update({
 # own codes and names for vehicle types, Number that can be removed, fields that start with their default
 T.update({
 "Types": "Tipos",
+"Two types have the same code or name, so two lines can get the same name.": "Dos tipos tienen el mismo código o nombre, así que dos líneas pueden llamarse igual.",
 "What the Type block writes. Under its options you pick the code or the visible name.": "Lo que escribe el bloque Tipo. En sus opciones eliges el código o el nombre visible.",
 "Back to the default codes and names for this language.": "Vuelve a los códigos y nombres predeterminados de este idioma.",
 "Until you change them, short names follow the Words list and codes are the first letters. Empty a field to go back to that.": "Mientras no los cambies, los nombres cortos siguen la lista Palabras y los códigos son las primeras letras. Vacía un campo para volver a eso.",

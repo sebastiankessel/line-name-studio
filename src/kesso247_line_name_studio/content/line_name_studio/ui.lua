@@ -253,7 +253,10 @@ function ui.field(value, onChange, opts)
 		acceptOnFocusLoss = true,
 		resetValueOnCancel = false,
 		onValueChange = handler,
-		onTyping = opts.live and handler or function(v) typing = { value = v, apply = apply } end,
+		onTyping = opts.live and handler or function(v)
+			-- back to the text it started with: nothing to hand in
+			typing = v ~= (value or "") and { value = v, apply = apply } or nil
+		end,
 		onCancel = ui.commitTyping,
 	}
 end

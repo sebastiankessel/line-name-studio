@@ -109,6 +109,16 @@ local function typesView(ctx)
 		})
 		rows[#rows + 1] = ui.gap(1, 4)
 	end
+	-- each type has its own count, so two types that read the same can give two lines the same name
+	local seen, same = {}, false
+	for _i, t in ipairs(settings.TYPES) do
+		local code, name = settings.typeView(d, t.code, lang, tr)
+		if seen["c" .. code] or seen["n" .. name] then same = true end
+		seen["c" .. code], seen["n" .. name] = true, true
+	end
+	if same then
+		rows[#rows + 1] = ui.small(tr("Two types have the same code or name, so two lines can get the same name."), ui.AMBER)
+	end
 	rows[#rows + 1] = ui.gap(1, 8)
 	rows[#rows + 1] = ui.button(tr("Reset to defaults"), function() ctx.update(function(x) x.types[lang] = nil end) end,
 		{ tooltip = tr("Back to the default codes and names for this language.") })
