@@ -807,6 +807,17 @@ describe("the first run in a save", function()
 		m = load()
 		api.engine.system.lineSystem.getLinesForPlayer = function() return {} end
 		first(m)
+		assert.falsy(m.store.data().welcomed) -- can be a failed read: look again
+		for _i = 1, m.welcome.EMPTY * m.welcome.EVERY do m.welcome.tick() end
 		assert.equal(0, mock.windows.opened)
+		assert.truthy(mock.world.save[MOD_ID].welcomed) -- lines built later are not old ones at the next load
+	end)
+	it("does nothing where the player only used the line window so far", function()
+		local m = load()
+		m.naming.setRole(12, "RG")
+		assert.falsy(m.store.started())
+		first(m)
+		assert.equal(0, mock.windows.opened)
+		assert.same({ 0, 0 }, { m.naming.lockCounts() })
 	end)
 end)

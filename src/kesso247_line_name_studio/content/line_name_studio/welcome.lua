@@ -18,10 +18,11 @@ local tr = i18n.tr
 local welcome = {}
 
 welcome.EVERY = 45 -- steps between two looks, until it is clear whether to show the window
+welcome.EMPTY = 5 -- looks in a row without a line before the save counts as a new game (one can be a failed read)
 
 local WIDTH = 640
 local WRAP = 95 -- characters per line of text
-local step, decided, isOpen, count = 0, false, false, 0
+local step, decided, isOpen, count, empty = 0, false, false, 0, 0
 local Window
 
 local function close()
@@ -83,13 +84,19 @@ welcome.Window = Window
 
 local function look()
 	local d = store.data()
-	if d.started or d.welcomed then decided = true; return end
+	-- a record without a Save: the player already set a role or a lock in the line window
+	if d.started or d.welcomed or next(d.lines) ~= nil then decided = true; return end
 	local lines = facts.lines()
 	local windows = gameGlobals.getDefaultWindowApi()
 	if lines == nil or not windows then return end -- not ready yet: look again
+	if #lines == 0 and empty + 1 < welcome.EMPTY then empty = empty + 1; return end
 	decided = true
-	if #lines == 0 then return end -- a new game: nothing to protect
 	d.welcomed = true
+	if #lines == 0 then -- a new game: nothing to protect, also not when it is loaded again
+		store.touch()
+		store.write()
+		return
+	end
 	count = naming.lockAll()
 	log.info("first run in this save: locked " .. count .. " line(s)")
 	isOpen = true
