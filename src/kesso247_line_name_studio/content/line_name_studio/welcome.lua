@@ -1,6 +1,7 @@
 --- The first time the mod runs in a save that already has lines: every line gets both locks, so the mod
 -- changes nothing the player made, and a small window says so and offers to take the locks off.
--- A save where the player already pressed Save and rename never sees it.
+-- A save where the player already pressed Save and rename never sees it. Such a save gets another message
+-- when its lines don't match the shared settings any more, because another game changed them.
 local MOD = "kesso247_line_name_studio"
 local req = ug_require or require
 local react = req("::/gui/main/react.lua")
@@ -13,6 +14,7 @@ local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
+local auto = require(MOD .. "::/line_name_studio/auto.lua")
 
 local tr = i18n.tr
 local welcome = {}
@@ -22,6 +24,7 @@ welcome.EMPTY = 5 -- looks in a row without a line before the save counts as a n
 
 local WIDTH = 640
 local WRAP = 95 -- characters per line of text
+local mode = "first" -- which message: "first" or "changed"
 local step, decided, isOpen, count, empty = 0, false, false, 0, 0
 local Window
 
@@ -32,16 +35,50 @@ local function close()
 	if windows then pcall(windows.removeAllWindows, Window) end
 end
 
+local function openStudio()
+	close()
+	require(MOD .. "::/line_name_studio/studio.lua").open()
+end
+
 local function unlockAndOpen()
 	naming.unlockAll()
 	log.info("first run: every line unlocked")
+	openStudio()
+end
+
+local function renameNow()
+	naming.clearCache()
+	auto.renameAll(facts.lines() or {})
 	close()
-	require(MOD .. "::/line_name_studio/studio.lua").open()
+end
+
+local function changedRows(line)
+	local rows = {
+		ui.text(tr("Your naming settings changed in another game"), ui.AMBER),
+		ui.gap(1, 10),
+		line(tr("This game now uses the new settings, but its lines still have the names from before. Lines that get a new name: {n}.", { n = count })),
+	}
+	if store.changed and store.changed.colors then
+		rows[#rows + 1] = ui.gap(1, 8)
+		rows[#rows + 1] = line(tr("The colors changed too. Renaming also updates them."))
+	end
+	rows[#rows + 1] = ui.gap(1, 8)
+	rows[#rows + 1] = line(tr("Locked lines stay as they are. You can also rename later with Save and rename all lines."))
+	rows[#rows + 1] = ui.gap(1, 16)
+	rows[#rows + 1] = ui.hbox({
+		ui.button(tr("Rename now"), renameNow, { primary = true, width = 180 }),
+		ui.gap(10, 1),
+		ui.button(tr("Open the studio"), openStudio, { width = 180 }),
+		ui.gap(10, 1),
+		ui.button(tr("Later"), close, { width = 120 }),
+	})
+	return rows
 end
 
 welcome.Content = react.RegisterRecipe("Kesso247LineNameStudioWelcomeContent", function()
 	local ok, node = pcall(function()
 		local function line(s) return ui.text(ui.wrap(s, WRAP), ui.WHITE) end
+		if mode == "changed" then return ui.blockOf({ size = { WIDTH, -1 }, padding = { 10, 14, 14, 14 } }, changedRows(line), true) end
 		return ui.blockOf({ size = { WIDTH, -1 }, padding = { 10, 14, 14, 14 } }, {
 			ui.text(tr("Line Name Studio is new in this game"), ui.AMBER),
 			ui.gap(1, 10),
@@ -61,7 +98,7 @@ welcome.Content = react.RegisterRecipe("Kesso247LineNameStudioWelcomeContent", f
 		}, true)
 	end)
 	if ok then return ui.hbox({ node }) end
-	log.info("first-run window failed: " .. tostring(node))
+	log.info("message window failed: " .. tostring(node))
 	return ui.vbox({ ui.text(tr("Line Name Studio hit an error. See stdout.txt."), ui.RED) })
 end)
 
@@ -82,8 +119,26 @@ Window = react.RegisterWrapperRecipe("Kesso247LineNameStudioWelcome", builtin.Wi
 end)
 welcome.Window = Window
 
+local function show(which, windows)
+	mode, isOpen = which, true
+	windows.addSingletonWindow(Window, {})
+end
+
+--- Another game changed the shared settings: say so when lines here would get other names or colors.
+local function lookChanged()
+	local lines = facts.lines()
+	local windows = gameGlobals.getDefaultWindowApi()
+	if lines == nil or not windows then return end
+	if #lines == 0 and empty + 1 < welcome.EMPTY then empty = empty + 1; return end
+	decided = true
+	count = naming.countChanges(store.settings(), i18n.lang())
+	log.info("settings changed in another game: " .. count .. " line(s) would get a new name")
+	if count > 0 or (store.changed.colors and #lines > 0) then show("changed", windows) end
+end
+
 local function look()
 	local d = store.data()
+	if d.started and store.changed then return lookChanged() end
 	-- a record without a Save: the player already set a role or a lock in the line window
 	if d.started or d.welcomed or next(d.lines) ~= nil then decided = true; return end
 	local lines = facts.lines()
@@ -99,8 +154,7 @@ local function look()
 	end
 	count = naming.lockAll()
 	log.info("first run in this save: locked " .. count .. " line(s)")
-	isOpen = true
-	windows.addSingletonWindow(Window, {})
+	show("first", windows)
 end
 
 --- Called on every game step. Never throws.

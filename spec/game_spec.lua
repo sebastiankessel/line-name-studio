@@ -835,3 +835,44 @@ describe("the save button", function()
 		assert.falsy(texts:find("Renaming", 1, true))
 	end)
 end)
+
+describe("settings another game changed", function()
+	-- this save named its lines, then another game shared other settings; the save is loaded again
+	local function reload(change)
+		local m = load()
+		m.store.saveSettings(m.store.settings())
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		m.store.write()
+		for _p, file in pairs(mock.world.userdata) do
+			file.savedAt = file.savedAt + 100
+			change(file.settings)
+		end
+		m.store.reset()
+		mock.world.sent = {}
+		m.welcome = require(MOD_ID .. "::/line_name_studio/welcome.lua")
+		for _i = 1, 2 * m.welcome.EVERY do m.welcome.tick() end
+		return m
+	end
+	local function shorter(s) s.patterns.freight = { { b = "role", as = "code" }, { b = "number", width = 2 } } end
+	it("are told once, and the lines renamed on a click", function()
+		local m = reload(shorter)
+		assert.equal(1, mock.windows.opened)
+		local node = mock.render(m.welcome.Content)
+		assert.truthy(mock.texts(node):find("a new name: 2.", 1, true), mock.texts(node))
+		assert.equal(0, #mock.world.sent)
+		mock.find(node, "Rename now").onClick()
+		for _i = 1, 5 do m.auto.tick() end
+		assert.equal("XF01", mock.world.names[10])
+	end)
+	it("change nothing with Later", function()
+		local m = reload(shorter)
+		mock.find(mock.render(m.welcome.Content), "Later").onClick()
+		assert.equal(0, #mock.world.sent)
+	end)
+	it("are not told when every name already matches, or only a switch changed", function()
+		reload(function() end)
+		assert.equal(0, mock.windows.opened)
+		reload(function(s) if s.manager then s.manager.scroll = false end end)
+		assert.equal(0, mock.windows.opened)
+	end)
+end)

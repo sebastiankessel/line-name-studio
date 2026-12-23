@@ -115,6 +115,7 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 - [ ] I12. The text before the direction stays: `LC-B-004 | Salta | CW` shows ` | ` and then the arrow. A
       name without the pattern's text before (`Misiones CW` while the pattern writes ` | CW`) keeps its
       text until Save and rename all lines.
+- [ ] I14. With Text before empty (`TucumánCW`), the arrow shows right after the name.
 - [ ] I13. A name with an arrow has as much room as the names around it, and its arrow is whole. An arrow at
       the end of a name shows also when the name is too long.
 - [ ] I2. A name without an arrow looks exactly as before: same place, same cut.
@@ -159,3 +160,6 @@ Copy every line starting with `[kesso247_line_name_studio]` from
       the old lines, and a new line gets its name.
 - [ ] J3. In another such save, Unlock all and open the studio: the studio opens, with no locks.
 - [ ] J4. A save where the mod already renamed lines, and a new game with no lines, show no window.
+- [ ] J5. Change the pattern in one save and press Save and rename. Load another save that uses the mod: a
+      window says how many lines get a new name. Rename now renames them; Later changes nothing.
+- [ ] J6. The same with nothing changed, or with only a switch changed: no window.

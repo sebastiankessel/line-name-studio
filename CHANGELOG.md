@@ -13,6 +13,7 @@ mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's 
 - Every list on the Short names tab now has a search.
 - When you rename a line yourself, the mod now locks its name. Unlock all lines on the Settings tab removes every lock.
 - In a save that is new to the mod, your existing lines start locked. A message explains this and offers to unlock them all.
+- When your naming settings changed in another game, a message says so when you load a save, and you can rename its lines with one click.
 
 ## v1.1.0 (revision 3, uploaded 2026-12-22)
 
