@@ -1,8 +1,9 @@
 --- Small GUI building blocks in TF3's own look, shared by the studio window and the line window
 -- panel. What the game does with sizes (from Seb's other mods): a BoxLayout ignores a size, a
 -- Component with a styleSheet keeps it, a TextView with a size makes a fixed gap, layouts never shrink
--- below their content, and TextViews don't wrap. Buttons get the game's look from the classes
--- "primary" and "secondary"; this mod's own classes (studio.css.lua) start with "lns-".
+-- below their content, and TextViews don't wrap. Buttons use the game's rounded button art with this
+-- mod's own fills and edges (classes "lns-", studio.css.lua): the game's "secondary" button has no
+-- fill and a dark edge, so players took it for a label.
 local MOD = "kesso247_line_name_studio"
 local req = ug_require or require
 local builtin = req("::/gui/main/builtin.lua")
@@ -23,10 +24,8 @@ ui.rgba = rgba
 ui.PANEL = rgba("283037")
 ui.FIELD = rgba("1d2127")
 ui.EDGE = rgba("343b41")
-ui.SELECTED = rgba("4a5055")
-ui.BLOCK = rgba("323b44")
-ui.BLOCK_EDGE = rgba("444e58")
-ui.SEP_EDGE = rgba("56677c")
+ui.SELECTED = rgba("3a6390") -- as !lns-button-on
+ui.BLOCK = rgba("434e59") -- as !lns-button
 ui.WHITE = rgba("ffffff")
 ui.MUTED = rgba("a7b0b8")
 ui.DIM = rgba("7d8790")
@@ -121,21 +120,22 @@ ui.safe = safe
 --- A button is this much wider than the width it is given (measured in the game).
 ui.BUTTON_EXTRA = 16
 
---- A game button. opts: primary, enabled, tooltip, width, height, class.
+--- A game button. opts: primary (filled blue: chosen, on, or the main action), enabled, tooltip,
+-- width, height, padding, class, icon (left of a text label), iconColor.
 function ui.button(label, onClick, opts)
 	opts = opts or {}
-	local meta = { class = opts.class or (opts.primary and "primary" or "secondary"), enabled = opts.enabled ~= false, tooltip = opts.tooltip }
-	if opts.width or opts.height then
-		local size = { opts.width or -1, opts.height or -1 }
-		meta.styleSheet = ui.style{ size = size, maxSize = size }
+	local meta = { class = opts.class or (opts.primary and "lns-button-on" or "lns-button"), enabled = opts.enabled ~= false, tooltip = opts.tooltip }
+	if opts.width or opts.height or opts.padding then
+		local size = (opts.width or opts.height) and { opts.width or -1, opts.height or -1 } or nil
+		meta.styleSheet = ui.style{ size = size, maxSize = size, padding = opts.padding }
 	end
-	local content = type(label) == "string" and ui.text(label, opts.color) or label
+	-- the text has an inline color, which the game's own gray for a disabled button can't override
+	local color = opts.color or (opts.enabled == false and ui.DIM or ui.WHITE)
+	local content = type(label) == "string" and ui.text(label, color) or label
+	if opts.icon then content = ui.hbox({ ui.icon(opts.icon, 16, nil, opts.iconColor or color), ui.gap(4, 1), content }) end
 	return builtin.Button{ meta = meta, content = content, onClick = safe(type(label) == "string" and label or "button", onClick) }
 end
 
---- A colored chip as a button: role buttons, blocks in the name strip. opts: fill (hex or rgba),
--- ink, ring (white edge when selected), dashed (a separator: no fill, a lighter edge), dim, tooltip,
--- width.
 --- Estimated widths of chips and gaps, for wrapping rows by hand (ui.wrapRow).
 ui.WIDTH_OF = setmetatable({}, { __mode = "k" })
 
@@ -158,6 +158,10 @@ function ui.wrapRow(children, width)
 	return ui.vbox(rows)
 end
 
+--- A colored button: role buttons, blocks in the name strip. The fill is the button's own surface, so
+-- it has the same rounded shape as ui.button and all of it is the click area. opts: fill (hex or
+-- rgba), ink, ring (selected: white edge), check (a check mark before the label), dashed (a separator:
+-- no fill until it is selected, a lighter edge), dim, tooltip.
 function ui.chip(label, onClick, opts)
 	opts = opts or {}
 	local fill = opts.fill
@@ -167,24 +171,24 @@ function ui.chip(label, onClick, opts)
 	if type(ink) == "string" then ink = rgba(ink) end
 	ink = ink or ui.WHITE
 	if opts.dim then
-		fill = { fill[1], fill[2], fill[3], (fill[4] or 1) * 0.35 }
-		ink = { ink[1], ink[2], ink[3], 0.55 }
+		-- white ink: a dark one can't be read on a see-through fill
+		fill = { fill[1], fill[2], fill[3], (fill[4] or 1) * 0.4 }
+		ink = { 1, 1, 1, 0.7 }
 	end
-	local edge = opts.ring and ui.WHITE or (opts.dashed and ui.SEP_EDGE or (opts.edge or ui.BLOCK_EDGE))
-	local def = {
-		backgroundColor = opts.dashed and ui.CLEAR or fill,
-		borderColor = edge,
-		borderWidth = opts.ring and { 2, 2, 2, 2 } or { 1, 1, 1, 1 },
-		padding = { 4, 10, 4, 10 },
-	}
-	if opts.width then def.size = { opts.width, -1 } end
-	local inner = ui.block(def, ui.text(label, ink))
+	local content = ui.text(label, ink)
+	if opts.check then content = ui.hbox({ ui.icon(ui.ICON_CHECK, 14, nil, ink), ui.gap(3, 1), content }) end
 	local node = builtin.Button{
-		meta = { class = "lns-flat", tooltip = opts.tooltip, enabled = opts.enabled ~= false },
-		content = inner,
+		meta = {
+			class = opts.ring and "lns-chip-on" or opts.dim and "lns-chip-dim" or opts.dashed and "lns-chip-sep" or "lns-chip",
+			tooltip = opts.tooltip, enabled = opts.enabled ~= false,
+			-- the padding is inline too: the game has its own for buttons in entity windows
+			styleSheet = ui.style{ backgroundColor1 = opts.dashed and not opts.ring and ui.CLEAR or fill, padding = { 6, 12, 6, 12 } },
+		},
+		content = content,
 		onClick = safe(label, onClick),
 	}
-	ui.WIDTH_OF[node] = (opts.width or (text.len(label) * 7.5 + 24)) + 16 -- plus the button's own margin
+	-- the text, the padding (12 on each side) and some room to spare
+	ui.WIDTH_OF[node] = text.len(label) * 7.5 + 32 + (opts.check and 26 or 0)
 	return node
 end
 
@@ -275,11 +279,11 @@ function ui.ownField(own, default, onChange, opts)
 	end, opts)
 end
 
---- An image from the game (icons).
-function ui.icon(path, size, tooltip)
+--- An image from the game (icons), tinted with color (default: as the game draws it).
+function ui.icon(path, size, tooltip, color)
 	local ok, node = pcall(function()
 		return builtin.ImageView{
-			meta = { tooltip = tooltip, styleSheet = ui.style{ size = { size, size }, maxSize = { size, size } } },
+			meta = { tooltip = tooltip, styleSheet = ui.style{ size = { size, size }, maxSize = { size, size }, color = color } },
 			path = path,
 			scaling = builtin.type.ImageViewScaling.AutoFit,
 		}
@@ -290,6 +294,9 @@ end
 
 ui.ICON_PERSON = "::/gui/line_vehicle_mgmt/icons/symbol_person.tga"
 ui.ICON_CARGO = "::/gui/line_vehicle_mgmt/icons/symbol_cargo.tga"
+ui.ICON_LOCK = "::/gui/builtin/window/icons/lock.tga"
+ui.ICON_UNLOCK = "::/gui/menu/icons/symbol_lock_unlocked.tga"
+ui.ICON_CHECK = "::/gui/menu/icons/symbol_check.tga"
 ui.ICON_PAINT = "::/gui/line_vehicle_mgmt/icons/symbol_paintbucket.tga"
 
 --- The game's line color palette as Vec3f list (for color pickers), or {}.

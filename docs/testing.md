@@ -159,6 +159,17 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       RG-TM-002 (buses) turns into RG-B. A line with real trams, such as DL-TM-025, stays TM.
 - [ ] N2. Build a truck line on streets with tram tracks and buy a truck: T. Sell it: still T.
 
+## M. Buttons that look like buttons (v1.2.0; Seb confirmed them in English)
+
+- [x] M1. Line window: Name auto and Color auto are filled gray buttons with an edge and an open lock. A click
+      turns them blue with a closed amber lock. The mouse on one makes it lighter.
+- [x] M2. The role buttons are rounded and colored, and the chosen one has a white edge and a check mark. The
+      roles that don't fit the line are dimmed, can be read, and still work.
+- [ ] M3. Nothing is cut off in the line window, with small, medium and large text, and in Spanish.
+      Seen in English. Spanish is only measured offline: the longest lock row takes about 374 of 440 units.
+- [x] M4. The studio, every tab: the buttons have the same look, the chosen one is blue, a disabled one is dark
+      with gray text. The blocks wrap inside their box and the footer fits.
+
 ## H. Automatic
 
 - [ ] H1. Build a new line: with its second stop it gets a role and a name a few seconds later.

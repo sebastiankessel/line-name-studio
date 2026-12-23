@@ -9,6 +9,7 @@ local function load()
 		auto = require(MOD_ID .. "::/line_name_studio/auto.lua"),
 		studio = require(MOD_ID .. "::/line_name_studio/studio.lua"),
 		panel = require(MOD_ID .. "::/line_name_studio/panel.lua"),
+		ui = require(MOD_ID .. "::/line_name_studio/ui.lua"),
 	}
 end
 
@@ -859,6 +860,68 @@ describe("line window panel", function()
 		assert.truthy(mock.world.names[12]:find("^RG%-B%-001"), mock.world.names[12])
 		mock.find(mock.render(m.panel.render, { entityId = 12, ownershipState = "Player" }), "Name auto").onClick()
 		assert.truthy(m.store.line(12).nameLock)
+	end)
+end)
+
+describe("buttons", function()
+	local function button(m, label)
+		return mock.find(mock.render(m.panel.render, { entityId = 12, ownershipState = "Player" }), label)
+	end
+	local function icon(node)
+		if type(node) ~= "table" then return nil end
+		if node.__kind == "ImageView" then return node.path end
+		for _k, v in pairs(node) do
+			local found = icon(v)
+			if found then return found end
+		end
+	end
+	it("show a lock's state by fill and icon", function()
+		local m = load()
+		m.naming.update(12)
+		for _i, name in ipairs({ "Name", "Color" }) do
+			local b = button(m, name .. " auto")
+			assert.equal("lns-button", b.meta.class)
+			assert.equal(m.ui.ICON_UNLOCK, icon(b.content))
+			b.onClick()
+			b = button(m, name .. " locked")
+			assert.equal("lns-button-on", b.meta.class)
+			assert.equal(m.ui.ICON_LOCK, icon(b.content))
+		end
+	end)
+	it("mark the chosen role, and only that one", function()
+		local m = load()
+		button(m, "RG").onClick()
+		assert.equal("lns-chip-on", button(m, "RG").meta.class)
+		assert.equal(m.ui.ICON_CHECK, icon(button(m, "RG").content))
+		assert.equal("lns-chip", button(m, "SH").meta.class)
+		assert.is_nil(icon(button(m, "SH").content))
+		assert.equal("lns-chip-dim", button(m, "FR").meta.class)
+	end)
+	it("fill a selected separator", function()
+		local m = load()
+		local function fill(opts) return m.ui.chip("|", function() end, opts).meta.styleSheet.backgroundColor1 end
+		assert.same(m.ui.CLEAR, fill({ dashed = true, fill = m.ui.SELECTED }))
+		assert.same(m.ui.SELECTED, fill({ dashed = true, ring = true, fill = m.ui.SELECTED }))
+	end)
+	it("have a style for every class they use, with a fill and an edge at rest", function()
+		load()
+		require(MOD_ID .. "::/line_name_studio/studio.css.lua")
+		local rules = {}
+		for _i, r in ipairs(data()) do
+			for sel in (r[1] .. ","):gmatch("%s*(.-)%s*,") do
+				rules[sel] = rules[sel] or {}
+				for k, v in pairs(r[2]) do rules[sel][k] = v end
+			end
+		end
+		for _i, class in ipairs({ "lns-button", "lns-button-on" }) do
+			assert.equal(1, rules["Button!" .. class].backgroundColor1[4], class)
+			assert.equal(1, rules["Button!" .. class].borderColor[4], class)
+			assert.truthy(rules["Button!" .. class .. ":disabled"], class)
+		end
+		for _i, class in ipairs({ "lns-chip", "lns-chip-on", "lns-chip-dim", "lns-chip-sep" }) do
+			assert.equal(1, rules["Button!" .. class].borderColor[4], class)
+			assert.truthy(rules["Button!" .. class .. ":hover"], class)
+		end
 	end)
 end)
 

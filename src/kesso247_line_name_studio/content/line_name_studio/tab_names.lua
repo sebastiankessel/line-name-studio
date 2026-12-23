@@ -112,7 +112,7 @@ local function strip(ctx, pattern, sel)
 			ring = i == sel, fill = i == sel and ui.SELECTED or ui.BLOCK, dashed = b.b == "sep",
 			tooltip = def and tr(def.help) or nil,
 		})
-		chips[#chips + 1] = ui.gap(4, 1)
+		chips[#chips + 1] = ui.gap(6, 1)
 	end
 	return ui.blockOf({ size = { INNER, -1 }, backgroundColor = ui.FIELD, padding = { 8, 8, 8, 8 }, borderColor = ui.EDGE, borderWidth = { 1, 1, 1, 1 } },
 		{ flow(chips, INNER - 20) }, true)
@@ -158,7 +158,7 @@ local function palette(ctx, pattern, sel)
 			edit(ctx, function(p) table.insert(p, math.min(#p + 1, at), blocks.new(def.id, ctx.mode)) end)
 			ctx.st.sel:set(at)
 		end, { dashed = def.separator, tooltip = ui.wrap(tip, 60) })
-		buttons[#buttons + 1] = ui.gap(4, 1)
+		buttons[#buttons + 1] = ui.gap(6, 1)
 	end
 	return flow(buttons, INNER)
 end
@@ -204,7 +204,7 @@ local function optionsPanel(ctx, b, def, sel)
 		for _i, t in ipairs(blocks.SEPARATORS) do
 			seps[#seps + 1] = ui.chip(t:match("^%s+$") and tr("space") or text.trim(t), function() set("text", t) end,
 				{ ring = b.text == t, fill = b.text == t and ui.SELECTED or ui.BLOCK, tooltip = "“" .. t .. "”" })
-			seps[#seps + 1] = ui.gap(4, 1)
+			seps[#seps + 1] = ui.gap(6, 1)
 		end
 		rows[#rows + 1] = flow(seps, PANEL_W - 24)
 		rows[#rows + 1] = ui.gap(1, 6)
