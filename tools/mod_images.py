@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the mod.io cards, 1920x1080, in src/kesso247_line_name_studio/_metadata/:
 0.png (cover) and 1.png (first gallery image, the same card), then one feature card each for
-Line names, Short names, Vehicle names and colors, and Settings and the line window.
+Line names, arrows and long names, Short names, vehicles and colors, and roles and locks.
 Same look as Line Manager Stats and Warehouse Transfer: blue gradient, Lato, amber bar, Kesso247
 logo bottom-left (24 px in). The cover has no line of facts.
 
@@ -28,18 +28,21 @@ KICKER = "LINE NAME STUDIO"
 
 # view -> (file in assets/screenshots, crop, what it shows: the placeholder text)
 SHOTS = {
-    # names only: the icons and numbers in the full rows come from other mods
-    "manager":  ("manager.png", (326, 276, 1250, 780), "Line Manager: your renamed lines"),
-    "studio":   ("studio.png", (182, 122, 3660, 2140), "Studio, Line names tab"),
-    "roles":    ("studio.png", (196, 590, 984, 1004), "Role list on the left"),
-    "blocks":   ("studio.png", (1060, 505, 2300, 770), "Pattern strip"),
-    "preview":  ("studio.png", (2666, 425, 3300, 838), "Preview: old name, new name with changes in yellow"),
-    "short":    ("short.png", (278, 440, 2130, 1866), "Studio, Short names tab"),
+    # names and arrows only: the icons beside them come from other mods. Four rows; the rest is cut off
+    "manager":  ("manager.png", (266, 26, 1150, 313), "Line Manager: loop lines with their arrows"),
+    "names":    ("manager.png", (266, 26, 886, 313), "The same rows, for the cover"),
+    # without the preview: its old names have a double dash in this shot
+    "studio":   ("studio.png", (28, 18, 2446, 1292), "Studio, Line names tab"),
+    "roles":    ("studio.png", (44, 484, 828, 900), "Role list on the left"),
+    "blocks":   ("studio.png", (892, 390, 2190, 516), "Pattern strip"),
+    "preview":  ("preview.png", None, "Preview: old name, new name with changes in yellow"),
+    "short":    ("short.png", (30, 272, 1980, 1740), "Studio, Short names tab"),
     "vehicles": ("vehicles.png", (1132, 372, 3500, 1396), "Studio, Vehicle names tab"),
     "colors":   ("colors.png", (145, 440, 3040, 1500), "Studio, Colors tab"),
-    "settings": ("settings.png", (160, 392, 2400, 1262), "Studio, Settings tab"),
-    # below the line's color bar, down to the locks
-    "panel":    ("panel.png", (164, 214, 1100, 572), "Line window: role chips and locks"),
+    "settings": ("settings.png", (190, 340, 2440, 1494), "Studio, Settings tab"),
+    "switches": ("settings.png", (190, 656, 1390, 940), "Settings tab, Line Manager switches"),
+    # below the line's name, down to the locks
+    "panel":    ("panel.png", (134, 160, 1268, 566), "Line window: roles and locks"),
 }
 
 
@@ -144,7 +147,7 @@ def cover():
     text_block(d, 120, 630, "Name and color your lines by role, with patterns you build from blocks.",
                font("Light", 44), SUB, 720)
     paste_card(bg, shot("studio", 16 / 9), 900, 110, w=960)
-    paste_card(bg, shot("manager", 11 / 6), 1240, 620, w=620)
+    paste_card(bg, shot("names", 11 / 6), 1240, 660, w=620)
     add_logo(bg)
     return bg
 
@@ -200,6 +203,10 @@ CARDS = [
      "lines with their new names before anything is renamed.",
      ("studio", 16 / 9),
      [("roles", 0.6, "Roles"), ("blocks", 2.4, "Blocks"), ("preview", 2.4, "Before and after")]),
+    ("Arrows and long names",
+     "In the Line Manager, loop lines show an arrow in place of CW or CCW. If a name is too long for "
+     "its row, point at it and it scrolls. You can switch off both on the Settings tab.",
+     ("manager", 3), [("switches", 4, "Settings tab")]),
     ("Short names",
      "Change the codes and names of roles and vehicle types. Give towns and goods short names, and "
      "shorten words such as Station to Sta.",
@@ -209,8 +216,8 @@ CARDS = [
      "or cargo. Vehicles can use their line's color.",
      ("vehicles", 16 / 9), [("colors", 16 / 9, "Colors")]),
     ("Roles and locks",
-     "Set a line's role in its own window, and lock a name or color you want to keep. On the Settings "
-     "tab you can rename and recolor all lines, or unlock them.",
+     "Set a line's role in its own window. If you rename a line yourself, the mod locks its name. "
+     "In a save that's new to the mod, all your lines start locked, and you can unlock them with one click.",
      ("settings", 16 / 9), [("panel", 2.2, "Line window")]),
 ]
 
