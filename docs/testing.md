@@ -153,20 +153,21 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 - [x] L3. Build a bus line between two towns without vehicles, then buy a bus: it is RG (or SH at a station).
 - [x] L4. Load the save: no line that was right before changes its role.
 
-## N. The type of a line (v1.2.0, not run in the game yet)
+## N. The type of a line (v1.2.0)
 
-- [ ] N1. The Argentina save: a moment after loading, DL-TM-030 (Corrientes – Chaco, a truck) turns into DL-T.
+- [x] N1. The Argentina save: a moment after loading, DL-TM-030 (Corrientes – Chaco, a truck) turns into DL-T.
       RG-TM-002 (buses) turns into RG-B. A line with real trams, such as DL-TM-025, stays TM.
 - [ ] N2. Build a truck line on streets with tram tracks and buy a truck: T. Sell it: still T.
 
-## M. Buttons that look like buttons (not run in the game yet)
+## M. Buttons that look like buttons (v1.2.0; Seb confirmed them in English)
 
-- [ ] M1. Line window: Name auto and Color auto are filled gray buttons with an edge and an open lock. A click
+- [x] M1. Line window: Name auto and Color auto are filled gray buttons with an edge and an open lock. A click
       turns them blue with a closed amber lock. The mouse on one makes it lighter.
-- [ ] M2. The role buttons are rounded and colored, and the chosen one has a white edge and a check mark. The
+- [x] M2. The role buttons are rounded and colored, and the chosen one has a white edge and a check mark. The
       roles that don't fit the line are dimmed, can be read, and still work.
 - [ ] M3. Nothing is cut off in the line window, with small, medium and large text, and in Spanish.
-- [ ] M4. The studio, every tab: the buttons have the same look, the chosen one is blue, a disabled one is dark
+      Seen in English. Spanish is only measured offline: the longest lock row takes about 374 of 440 units.
+- [x] M4. The studio, every tab: the buttons have the same look, the chosen one is blue, a disabled one is dark
       with gray text. The blocks wrap inside their box and the footer fits.
 
 ## H. Automatic
