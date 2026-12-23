@@ -754,6 +754,11 @@ describe("line window panel", function()
 		local node = mock.render(m.panel.render, params)
 		assert.falsy(mock.find(node, "Color auto"))
 		assert.truthy(mock.texts(node):find("Line colors: Game colors", 1, true))
+		m.store.settings().colors.vehicle = "cargo"
+		assert.truthy(mock.find(mock.render(m.panel.render, params), "Color auto"))
+		m.store.settings().colors.vehicle = "line"
+		m.store.line(12).colorLock = true
+		assert.truthy(mock.find(mock.render(m.panel.render, params), "Color locked"))
 	end)
 	it("shows the roles and sets one", function()
 		local m = load()
