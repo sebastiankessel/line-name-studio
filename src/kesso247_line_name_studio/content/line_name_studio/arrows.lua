@@ -42,13 +42,13 @@ function arrows.pick(name, places, before)
 	return nil
 end
 
---- What the line's pattern writes before the direction, or nil.
-local function textBefore(entity)
-	local f = facts.line(entity)
-	if f == nil or f.directionText == nil then return nil end
+--- What the line's pattern writes before the direction, or nil when it writes none.
+local function textBefore(entity, f)
 	-- as long as the real text, so the name is shortened in the same way
-	f.directionText = { code = MARK:rep(text.len(f.directionText.code)), word = MARK:rep(text.len(f.directionText.word)) }
-	local name = naming.nameFor(entity, f, store.settings(), i18n.lang())
+	local marked = {}
+	for k, v in pairs(f) do marked[k] = v end
+	marked.directionText = { code = MARK:rep(text.len(f.directionText.code)), word = MARK:rep(text.len(f.directionText.word)) }
+	local name = naming.nameFor(entity, marked, store.settings(), i18n.lang())
 	local at = name and name:find(MARK, 1, true)
 	return at and name:sub(1, at - 1) or nil
 end
@@ -60,13 +60,22 @@ local function find(entity, name)
 	for _i, word in ipairs({ loop.text.code, loop.text.word }) do
 		for _j, p in ipairs(arrows.places(name, word)) do places[#places + 1] = p end
 	end
-	local place = places[1]
-	if #places > 1 then place = arrows.pick(name, places, textBefore(entity)) end
-	if place == nil then return nil end
+	if #places == 0 then return nil end
+	local f = facts.line(entity)
+	if f == nil or f.directionText == nil then return nil end
+	local place = arrows.pick(name, places, textBefore(entity, f))
+	if place == nil then
+		-- a name the mod wrote has its direction where the pattern puts it, or none. In a name of the
+		-- player's own one match will do, unless it reads like the vehicle type.
+		local rec = store.line(entity)
+		if (rec and rec.name == name) or #places > 1 then return nil end
+		place = places[1]
+		if name:sub(place.from, place.to) == f.typeCode then return nil end
+	end
 	return { direction = loop.direction, before = name:sub(1, place.from - 1), after = name:sub(place.to + 1) }
 end
 
--- the last answer per line, for the name it was given for: rows draw again on every hover
+-- the last answer per line, with what it depends on: rows draw again on every hover
 local cache = {}
 
 --- Any direction text in the name at all? Most names have none, and then nothing else is read.
@@ -80,10 +89,17 @@ end
 --- { direction = "cw" | "ccw", before, after } for a line whose name shows its direction, else nil.
 function arrows.locate(entity, name)
 	local c = cache[entity]
-	if c and c.name == name then return c.found or nil end
-	local found = mayHave(name) and find(entity, name) or nil
-	cache[entity] = { name = name, found = found or false }
-	return found
+	if c == nil or c.name ~= name then
+		c = { name = name, may = mayHave(name) }
+		cache[entity] = c
+	end
+	if not c.may then return nil end
+	-- Save puts a new settings table in place, so the same table means the same patterns
+	local stops, s = facts.stopsKey(entity), store.settings()
+	if c.settings ~= s or c.stops ~= stops then
+		c.settings, c.stops, c.found = s, stops, find(entity, name)
+	end
+	return c.found
 end
 
 --- For the specs.

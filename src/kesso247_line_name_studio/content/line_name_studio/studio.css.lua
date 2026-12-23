@@ -23,12 +23,14 @@ function data()
 	-- Line Manager Stats' columns share the row (its own name widths, minus the button's padding)
 	add("BoxLayout!lns-name, BoxLayout!lns-name-strip", { gravity = { 0, 0.5 }, innerSpacing = { 0, 0 } })
 	add("BoxLayout!lns-name > *, BoxLayout!lns-name-strip > *", { gravity = { 0, 0.5 } })
+	add("BoxLayout!lns-name-rest", { gravity = { 0, 0.5 }, innerSpacing = { 0, 0 } })
+	add("BoxLayout!lns-name-rest > *", { gravity = { 0, 0 } })
 	add("ScrollArea!lns-name-view", { size = { 270, -1 } })
 	for font, width in pairs({ small = 126, medium = 112, large = 92 }) do
 		add("!font-" .. font .. " ScrollArea!lns-name-view!lns-narrow", { size = { width, -1 } })
 	end
 	add("ImageView!lns-loop", { size = { 14, 14 }, margin = { 0, 3, 0, 3 }, padding = { 0, 0, 0, 0 } })
-	add("Component!lns-ruler", { size = { 40, 1 }, margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
+	add("Component!lns-ruler", { size = { 32, 0 }, margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
 	end)

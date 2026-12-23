@@ -33,7 +33,7 @@ function hook.install(replacementApi)
 	local originals = type(_react) == "table" and _react.originalRecipeFn or nil
 	local colorId, textId = react.GetRecipeId(ColorWidget), react.GetRecipeId(TextView)
 	if slots == nil or originals == nil or colorId == nil or textId == nil or originals[colorId] == nil
-		or originals[textId] == nil or type(react.getCurrentRecipeName) ~= "function" then
+		or type(react.getCurrentRecipeName) ~= "function" then
 		log.once("this game version builds the Line Manager in another way; line names stay as they are")
 		return false
 	end
@@ -51,8 +51,13 @@ function hook.install(replacementApi)
 	end
 
 	watch = function(...)
-		local direct = before or originals[textId]
-		if not inRow() then return direct(...) end
+		-- the game's TextView itself draws the text, with the watch out of its slot
+		if not inRow() then
+			slots[textId] = before
+			local out = TextView(...)
+			slots[textId] = watch
+			return out
+		end
 		local entity = line
 		release()
 		local p = select(select("#", ...), ...)
@@ -63,7 +68,7 @@ function hook.install(replacementApi)
 		end)
 		if ok and node ~= nil then return node end
 		if not ok then log.once("could not put a name in the Line Manager: " .. tostring(node)) end
-		return direct(...)
+		return TextView(...)
 	end
 
 	local color = slots[colorId] or originals[colorId]

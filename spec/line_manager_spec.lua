@@ -81,6 +81,22 @@ describe("arrows", function()
 		assert.is_nil(mod("arrows").locate(11, "Line CW"))
 		assert.is_nil(mod("arrows").locate(999, "Line CW"))
 	end)
+	it("does not take the helicopter type for Horario", function()
+		local w = mock.reset()
+		_ = function(s) return ({ CW = "B", CCW = "AB" })[s] or s end -- luacheck: ignore 121
+		loop(w, "LC-B-001 | X", true)
+		assert.is_nil(mod("arrows").locate(20, "LC-B-001 | X")) -- a name from before the mod
+		mod("naming").update(20, { role = "LC" })
+		assert.truthy(w.names[20]:match("%-B%-"))
+		assert.is_nil(mod("arrows").locate(20, w.names[20]))
+	end)
+	it("looks again when the stops change and the name does not", function()
+		local w = mock.reset()
+		loop(w, "Ring CW", true)
+		assert.equal("cw", mod("arrows").locate(20, "Ring CW").direction)
+		w.addLine(20, "Ring CW", { 202, 201, 200 }, w.MODES.BUS, { 0 })
+		assert.is_nil(mod("arrows").locate(20, "Ring CW"))
+	end)
 	it("asks the pattern when the same text stands twice (H: a helicopter and Horario)", function()
 		local w = mock.reset()
 		_ = function(s) return ({ CW = "B", CCW = "AB" })[s] or s end -- luacheck: ignore 121
@@ -114,7 +130,7 @@ describe("the name in a row", function()
 	it("glides while the mouse is on it, and stops when it leaves", function()
 		mock.reset()
 		local Name = mod("name_cell").Name
-		mock.widths = { TextView = 0.13, view = 0.13, strip = 0.24, Component = 0.04 }
+		mock.widths = { TextView = 0.13, view = 0.13, strip = 0.232, Component = 0.032 }
 		mock.render(Name, PARAMS)
 		mock.mouse({ type = 1 })
 		mock.render(Name, PARAMS)
@@ -124,10 +140,23 @@ describe("the name in a row", function()
 		local node = mock.render(Name, PARAMS)
 		local area = first(node, "ScrollArea")
 		assert.equal("Line 11", area.meta.tooltip)
+		assert.equal("lns:Line 11", area.meta.localKey)
 		assert.truthy(math.abs(area.meta.styleSheet.size[1] - 130) < 0.001) -- as wide as the text was
 		assert.equal(-45, area.content.meta.styleSheet.padding[4])
 		mock.mouse({ type = 2 })
 		assert.is_nil(first(mock.render(Name, PARAMS), "ScrollArea"))
+	end)
+	it("has the right width from the first moment, and glides to the end of the name", function()
+		mock.reset()
+		local Name = mod("name_cell").Name
+		mock.widths = { TextView = 0.2, view = 0.27, strip = 0.332, Component = 0.032 } -- a view not laid out yet
+		mock.render(Name, PARAMS)
+		mock.mouse({ type = 1 })
+		assert.truthy(math.abs(first(mock.render(Name, PARAMS), "ScrollArea").meta.styleSheet.size[1] - 200) < 0.001)
+		for _i = 1, 3 do mock.step() end
+		mock.time = 0.7 + 100 / 45 + 0.5
+		mock.step()
+		assert.equal(-100, first(mock.render(Name, PARAMS), "ScrollArea").content.meta.styleSheet.padding[4])
 	end)
 	it("stays still with the switch off", function()
 		mock.reset()

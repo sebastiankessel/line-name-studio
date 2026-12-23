@@ -187,7 +187,7 @@ function mock.reset()
 	_react = { recipeReplace = {}, originalRecipeFn = {} } -- luacheck: ignore 121
 	mock.recipeIds = {}
 	local function recipe(id, original)
-		_react.originalRecipeFn[id] = original
+		if id ~= 1 then _react.originalRecipeFn[id] = original end -- the game does not promise one for a builtin
 		local fn = function(...) return (_react.recipeReplace[id] or original)(...) end
 		mock.recipeIds[fn] = id
 		return fn
