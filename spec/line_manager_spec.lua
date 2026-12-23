@@ -190,9 +190,9 @@ describe("the name in a row", function()
 		mock.mouse({ type = 1 })
 		assert.truthy(math.abs(first(mock.render(Name, PARAMS), "ScrollArea").meta.styleSheet.size[1] - 200) < 0.001)
 		for _i = 1, 3 do mock.step() end
-		mock.time = 0.7 + 100 / 45 + 0.5
+		mock.time = 0.7 + 104 / 45 + 0.5
 		mock.step()
-		assert.equal(-100, first(mock.render(Name, PARAMS), "ScrollArea").content.meta.styleSheet.padding[4])
+		assert.equal(-104, first(mock.render(Name, PARAMS), "ScrollArea").content.meta.styleSheet.padding[4])
 	end)
 	it("stays still with the switch off", function()
 		mock.reset()
@@ -219,7 +219,9 @@ describe("the name in a row", function()
 		assert.same({ "LC-B-001 |", "loop_cw", "| X" }, flat(node))
 		assert.truthy(math.abs(first(node, "ScrollArea").meta.styleSheet.size[1] - 300) < 0.001)
 		for _i = 1, 3 do mock.step() end
-		assert.equal(201, first(mock.render(Name, p), "ScrollArea").meta.styleSheet.size[1]) -- no wider than its pieces
+		node = mock.render(Name, p)
+		assert.is_nil(first(node, "ScrollArea")) -- it fits: its own width, nothing to cut it
+		assert.same({ "LC-B-001 |", "loop_cw", "| X" }, flat(node))
 		local s = withDirection()
 		s.manager.arrows = false
 		mod("store").saveSettings(s)
@@ -238,13 +240,31 @@ describe("the name in a row", function()
 		assert.same({ "LC-B-001 |", "loop_cw" }, flat(node))
 		local area = first(node, "ScrollArea")
 		assert.same({ "LC-B-001 |" }, flat(area))
-		assert.truthy(math.abs(area.meta.styleSheet.size[1] - 220) < 0.001) -- 240 without the arrow's 20
+		assert.truthy(math.abs(area.meta.styleSheet.size[1] - 223) < 0.001) -- 240 without the arrow's 17
 		mock.mouse({ type = 1 })
 		mock.render(Name, p)
 		for _i = 1, 3 do mock.step() end
-		mock.time = 0.7 + 80 / 45 + 0.5
+		mock.time = 0.7 + 81 / 45 + 0.5
 		mock.step()
-		assert.equal(-80, first(mock.render(Name, p), "ScrollArea").content.meta.styleSheet.padding[4])
+		assert.equal(-81, first(mock.render(Name, p), "ScrollArea").content.meta.styleSheet.padding[4])
+	end)
+	it("lets a name that fits, with its arrow at the end, take its own width", function()
+		local w = mock.reset()
+		local Name = mod("name_cell").Name
+		loop(w, "LC-B-001 | CW", true)
+		mod("store").saveSettings(withDirection())
+		local p = { entity = 20, name = "LC-B-001 | CW", class = "" }
+		mock.widths = { TextView = 0.174, ruler = 0.032, view = 0.157, strip = 0.032 + 0.156 }
+		mock.render(Name, p)
+		for _i = 1, 3 do mock.steps[1]() end
+		mock.render(Name, p)
+		for _i = 1, 3 do mock.step() end
+		for _i = 1, 2 do -- also with the mouse on it
+			local node = mock.render(Name, p)
+			assert.is_nil(first(node, "ScrollArea"))
+			assert.same({ "LC-B-001 |", "loop_cw" }, flat(node))
+			mock.mouse({ type = 1 })
+		end
 	end)
 	it("stays plain text when nothing can be measured", function()
 		local w = mock.reset()

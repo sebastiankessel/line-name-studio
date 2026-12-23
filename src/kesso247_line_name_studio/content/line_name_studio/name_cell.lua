@@ -2,8 +2,9 @@
 -- tooltip when it is cut, and a cut name that glides while the mouse is on it.
 --
 -- Every name starts as the game's own TextView, so the row gives it the room it gives any name. A flat
--- ruler under it tells how wide that is in pixels, and what replaces the text (the arrow's pieces, or a
--- gliding name) stands in a ScrollArea of exactly that width.
+-- ruler under it tells how wide that is in pixels. The arrow's pieces, or a gliding name, first stand in a
+-- ScrollArea of that width, where they are measured. A name that fits then leaves the ScrollArea and takes
+-- its own width, so nothing can cut it; only a name that is too long stays in it.
 local MOD = "kesso247_line_name_studio"
 local req = ug_require or require
 local react = req("::/gui/main/react.lua")
@@ -17,7 +18,9 @@ local glide = require(MOD .. "::/line_name_studio/glide.lua")
 local cell = {}
 
 local RULER = 32 -- pixels; see glide.measure
-local ARROW = 20 -- pixels an arrow takes with its margins, as !lns-loop in studio.css.lua
+local ARROW = 17 -- pixels an arrow at the end takes with its margin, as !lns-last in studio.css.lua
+local TAIL = 4 -- pixels a long name glides further: a ScrollArea cut the last letter of a name that was
+-- measured to fit it exactly (seen in the game)
 local SETTLE = 3 -- steps until new pieces have their places
 
 local function widthOf(ref)
@@ -45,15 +48,15 @@ local function ruler(ref)
 		styleSheet = styleutil.makeStyle{ size = { RULER, 1 }, minSize = { RULER, 1 }, maxSize = { RULER, 1 } } } })
 end
 
-local function icon(direction)
-	return builtin.ImageView{ meta = { class = "lns-loop" }, path = arrows.ICONS[direction],
+local function icon(direction, class)
+	return builtin.ImageView{ meta = { class = class or "lns-loop" }, path = arrows.ICONS[direction],
 		scaling = builtin.type.ImageViewScaling.AutoFit }
 end
 
 -- An arrow that ends the name stands next to the moving part, so it shows however long the name is.
 local function isLast(arrow) return arrow ~= nil and not arrow.after:find("%S") end
 
--- the pieces that move, side by side, and the ruler at the end
+-- the pieces of the name without an arrow at its end, side by side, and the ruler (when there is a ref for it)
 local function pieces(params, rulerRef)
 	local out = {}
 	local function add(t)
@@ -66,7 +69,7 @@ local function pieces(params, rulerRef)
 	else
 		add(params.name)
 	end
-	out[#out + 1] = ruler(rulerRef)
+	if rulerRef then out[#out + 1] = ruler(rulerRef) end
 	return out
 end
 
@@ -93,7 +96,7 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 				if r.steps < SETTLE then return end
 				m = glide.measure(widthOf(viewRef), widthOf(stripRef), widthOf(rulerRef), RULER)
 				if m == nil then return end
-				m.view, m.distance = space, math.max(0, m.full - space)
+				m.view, m.distance = space, m.full > space and m.full - space + TAIL or 0
 				m.name = params.name
 				if m.distance > 1 then
 					log.once(string.format("long names move: %.0f px of room, the first one needs %.0f", m.view, m.full))
@@ -119,8 +122,12 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 	local ok, node = pcall(function()
 		local m = size:old()
 		if m and m.name ~= params.name then m = nil end
-		local width = space
-		if params.arrow and m and m.full + 1 < width then width = math.ceil(m.full) + 1 end
+		local ending = last and icon(params.arrow.direction, "lns-last") or nil
+		if m and m.distance == 0 then
+			local out = pieces(params)
+			out[#out + 1] = ending
+			return row(out, "lns-name")
+		end
 		local x = m and offset:old() or 0
 		local shift = api.gui.StyleSheet.new()
 		shift.padding = api.type.Vec4f.new(0, x, 0, -x)
@@ -130,8 +137,8 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 					-- a new name gets a new node: a node keeps its old inline width when it gets none
 					localKey = "lns:" .. params.name,
 					class = "lns-name-view",
-					styleSheet = styleutil.makeStyle{ size = { width, -1 }, maxSize = { width, -1 } },
-					tooltip = m and m.distance > 1 and params.name or nil,
+					styleSheet = styleutil.makeStyle{ size = { space, -1 }, maxSize = { space, -1 } },
+					tooltip = m and params.name or nil,
 				},
 				horizontalPolicy = builtin.type.ScrollBarPolicy.AsNeeded,
 				verticalPolicy = builtin.type.ScrollBarPolicy.AlwaysOff,
@@ -142,7 +149,7 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 					layout = row(pieces(params, rulerRef), "lns-name-strip"),
 				}),
 			}),
-			last and icon(params.arrow.direction) or nil,
+			ending,
 		}, "lns-name")
 	end)
 	if ok then return node end

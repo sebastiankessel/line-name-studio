@@ -116,7 +116,7 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       name without the pattern's text before (`Misiones CW` while the pattern writes ` | CW`) keeps its
       text until Save and rename all lines.
 - [ ] I14. With Text before empty the name reads `Tucumán CW` (the mod adds the space), and the arrow shows after it.
-- [ ] I13. A name with an arrow has as much room as the names around it, and its arrow is whole. An arrow at
+- [ ] I13. A name with an arrow has as much room as the names around it, and its last letter and its arrow are whole. An arrow at
       the end of a name shows also when the name is too long.
 - [ ] I2. A name without an arrow looks exactly as before: same place, same cut.
 - [ ] I3. The mouse on a cut name: the full name shows as a tooltip, and the name glides to its end,

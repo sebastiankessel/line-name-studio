@@ -29,6 +29,7 @@ function data()
 	add("ScrollArea!lns-name-view ScrollBar", { visibility = "transparent" })
 	add("ScrollArea!lns-name-view ScrollBar!horizontal", { size = { -1, 0 }, minSize = { 0, 0 }, maxSize = { -1, 0 }, margin = { 0, 0, 0, 0 } })
 	add("ImageView!lns-loop", { size = { 14, 14 }, margin = { 0, 3, 0, 3 }, padding = { 0, 0, 0, 0 } })
+	add("ImageView!lns-last", { size = { 14, 14 }, margin = { 0, 0, 0, 3 }, padding = { 0, 0, 0, 0 } })
 	add("TextView!lns-ruler", { margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
