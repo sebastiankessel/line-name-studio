@@ -3,6 +3,12 @@
 Newest first. The first release has no entry; entries start with the first version after it. The
 mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's changelog.
 
+## v1.1.0 (revision 3)
+
+- Your changes are still there when you close the window with right-click or Esc and open it again. Discard changes drops them.
+- New button Save without renaming: keeps your changes in your save, and your lines keep their names until you press Save and rename all lines.
+- The Direction block has a text before and after, which goes away with the direction when a line is no loop.
+
 ## v1.0.1 (revision 2, uploaded 2026-12-21)
 
 - Vehicles that join a line later now get their names.
