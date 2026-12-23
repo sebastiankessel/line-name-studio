@@ -147,9 +147,12 @@ function store.draft() return store.data().draft end
 -- Returns false when the game did not take them.
 function store.saveDraft(s)
 	local d = store.data()
+	local before = d.draft
 	d.draft = s and settings.normalize(s) or nil
 	if d.draft and settings.same(d.draft, d.settings) then d.draft = nil end
-	return store.write()
+	if store.write() then return true end
+	d.draft = before
+	return false
 end
 
 --- Takes the shared settings when they are newer than this game's (once, when the data loads).
@@ -160,7 +163,14 @@ function store.adoptShared()
 	if not ok or type(shared) ~= "table" or type(shared.settings) ~= "table" then return false end
 	local at = tonumber(shared.savedAt) or 0
 	if at <= (d.sharedAt or 0) then return false end
-	d.settings = settings.adopt(d.settings, shared.settings)
+	local old = d.settings
+	d.settings = settings.adopt(old, shared.settings)
+	-- a draft takes the newer shared fields too, except those the player changed in it
+	if d.draft then
+		for _i, k in ipairs(settings.SHARED) do
+			if settings.same(d.draft[k], old[k]) then d.draft[k] = settings.copy(d.settings[k]) end
+		end
+	end
 	d.sharedAt = at
 	store.touch()
 	log.info("took the settings shared by your other games")

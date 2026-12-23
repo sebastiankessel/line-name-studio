@@ -100,8 +100,11 @@ end
 
 --- Back to the settings the lines use now.
 local function discard(note, draftState)
+	if store.draft() and not store.saveDraft(nil) then
+		note:set({ text = tr("Could not save your changes. See stdout.txt."), color = ui.RED })
+		return
+	end
 	session.draft = nil
-	if store.draft() then store.saveDraft(nil) end
 	draftState:set(settings.copy(store.settings()))
 	note:set(nil)
 end
@@ -208,10 +211,10 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			ui.button(tr("Close"), close, { width = 110,
 				tooltip = unsaved and tr("Your changes stay in this window until you leave the game. Save without renaming keeps them in your save.") or nil }),
 			ui.gap(8, 1),
-			ui.button(tr("Save without renaming"), function() saveOnly(session.draft or d, note, draft) end, { width = 200, enabled = unsaved,
+			ui.button(tr("Save without renaming"), function() confirmDiscard:set(false); saveOnly(session.draft or d, note, draft) end, { width = 200, enabled = unsaved,
 				tooltip = tr("Keeps your changes for later, the next time you save the game too. No line changes, and new lines still use the settings from before.") }),
 			ui.gap(8, 1),
-			ui.button(saveLabel, function() save(session.draft or d, note, draft) end,
+			ui.button(saveLabel, function() confirmDiscard:set(false); save(session.draft or d, note, draft) end,
 				{ primary = true, width = 260, tooltip = saveTip, enabled = total == 0 and (dirty or n > 0 or not store.started()) }),
 		})
 
