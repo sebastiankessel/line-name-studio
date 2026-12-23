@@ -360,7 +360,7 @@ describe("passengers or freight", function()
 	end)
 	it("one freight vehicle after many for passengers still counts", function()
 		local m = build({ 1 }, { 0, 1 })
-		local freight = mock.world.vehicles[13][1]
+		local freight = mock.world.vehicles[13][2] -- line 12 shares the first one in this mock
 		mock.world.setLoad(12, { 0 })
 		local bus = mock.world.vehicles[12][1]
 		mock.world.vehicles[13] = { bus, bus, bus, bus, bus, bus, bus, bus, bus, bus, freight }
