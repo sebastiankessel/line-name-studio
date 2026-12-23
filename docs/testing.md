@@ -104,6 +104,8 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 
 - [ ] I1. A loop named `LC-B-001 CW | ...` shows a clockwise arrow in place of CW. The line window and
       the map still show CW. A line that goes out and back has no arrow.
+- [ ] I12. A save whose names come from an older pattern (`LC-TM-017 | Misiones CW` while the pattern now
+      writes ` | CW`) shows the arrows before Save and rename all lines, too.
 - [ ] I2. A name without an arrow looks exactly as before: same place, same cut.
 - [ ] I3. The mouse on a cut name: the full name shows as a tooltip, and the name glides to its end,
       waits and starts over. It stops when the mouse leaves. A name that fits does not move.

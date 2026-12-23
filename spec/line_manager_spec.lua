@@ -90,6 +90,38 @@ describe("arrows", function()
 		assert.truthy(w.names[20]:match("%-B%-"))
 		assert.is_nil(mod("arrows").locate(20, w.names[20]))
 	end)
+	it("finds the direction in a name the mod wrote with earlier settings", function()
+		local w = mock.reset()
+		loop(w, "Ring", true)
+		local store = mod("store")
+		local function pattern(before)
+			local s = mod("settings").defaults()
+			s.patterns.pax = { { b = "role", as = "code" }, { b = "sep", text = "-" }, { b = "number", width = 3 }, { b = "sep", text = " | " },
+				{ b = "route", source = "towns", span = "ends", once = true } }
+			if before then table.insert(s.patterns.pax, { b = "direction", as = "code", before = before }) end
+			store.saveSettings(s)
+		end
+		pattern(" ")
+		mod("naming").update(20, { role = "LC" })
+		local name = w.names[20]
+		assert.truthy(name:match("%a CW$"), name)
+		assert.equal(name, store.line(20).name)
+		for _i, before in ipairs({ " | ", false }) do -- another text before it, then no Direction block at all
+			pattern(before)
+			assert.same({ direction = "cw", before = name:sub(1, -3), after = "" }, mod("arrows").locate(20, name))
+		end
+	end)
+	it("shows no arrow for a stop whose name reads like a direction", function()
+		local w = mock.reset()
+		loop(w, "Ring", true)
+		w.names[200] = "CW"
+		local s = mod("settings").defaults()
+		s.patterns.pax = { { b = "number", width = 3 }, { b = "sep", text = " " }, { b = "first_stop" } }
+		mod("store").saveSettings(s)
+		mod("naming").update(20, { role = "LC" })
+		assert.equal("001 CW", w.names[20])
+		assert.is_nil(mod("arrows").locate(20, w.names[20]))
+	end)
 	it("looks again when the stops change and the name does not", function()
 		local w = mock.reset()
 		loop(w, "Ring CW", true)

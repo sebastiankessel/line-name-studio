@@ -8,6 +8,7 @@ local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
+local settings = require(MOD .. "::/line_name_studio/settings.lua")
 
 local arrows = {}
 
@@ -65,12 +66,15 @@ local function find(entity, name)
 	if f == nil or f.directionText == nil then return nil end
 	local place = arrows.pick(name, places, textBefore(entity, f))
 	if place == nil then
-		-- a name the mod wrote has its direction where the pattern puts it, or none. In a name of the
-		-- player's own one match will do, unless it reads like the vehicle type.
-		local rec = store.line(entity)
-		if (rec and rec.name == name) or #places > 1 then return nil end
+		-- The name is not what the pattern writes now: the player's own, or written with earlier settings
+		-- (an older save takes the settings of the newest game, and its lines keep their names until
+		-- Save). One match will do, unless it reads like the vehicle type. A name that is just what the
+		-- pattern writes has no direction in it: the match is something else, such as a stop's name.
+		if #places > 1 then return nil end
 		place = places[1]
-		if name:sub(place.from, place.to) == f.typeCode then return nil end
+		local word, s, lang = name:sub(place.from, place.to), store.settings(), i18n.lang()
+		if word == f.typeCode or word == (settings.typeView(s, f.typeCode, lang, i18n.tr)) then return nil end
+		if naming.nameFor(entity, f, s, lang) == name then return nil end
 	end
 	return { direction = loop.direction, before = name:sub(1, place.from - 1), after = name:sub(place.to + 1) }
 end
