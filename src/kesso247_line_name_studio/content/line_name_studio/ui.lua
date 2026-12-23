@@ -121,13 +121,13 @@ ui.safe = safe
 ui.BUTTON_EXTRA = 16
 
 --- A game button. opts: primary (filled blue: chosen, on, or the main action), enabled, tooltip,
--- width, height, class, icon (left of a text label), iconColor.
+-- width, height, padding, class, icon (left of a text label), iconColor.
 function ui.button(label, onClick, opts)
 	opts = opts or {}
 	local meta = { class = opts.class or (opts.primary and "lns-button-on" or "lns-button"), enabled = opts.enabled ~= false, tooltip = opts.tooltip }
-	if opts.width or opts.height then
-		local size = { opts.width or -1, opts.height or -1 }
-		meta.styleSheet = ui.style{ size = size, maxSize = size }
+	if opts.width or opts.height or opts.padding then
+		local size = (opts.width or opts.height) and { opts.width or -1, opts.height or -1 } or nil
+		meta.styleSheet = ui.style{ size = size, maxSize = size, padding = opts.padding }
 	end
 	-- the text has an inline color, which the game's own gray for a disabled button can't override
 	local color = opts.color or (opts.enabled == false and ui.DIM or ui.WHITE)
@@ -161,7 +161,7 @@ end
 --- A colored button: role buttons, blocks in the name strip. The fill is the button's own surface, so
 -- it has the same rounded shape as ui.button and all of it is the click area. opts: fill (hex or
 -- rgba), ink, ring (selected: white edge), check (a check mark before the label), dashed (a separator:
--- no fill, a lighter edge), dim, tooltip.
+-- no fill until it is selected, a lighter edge), dim, tooltip.
 function ui.chip(label, onClick, opts)
 	opts = opts or {}
 	local fill = opts.fill
@@ -181,12 +181,13 @@ function ui.chip(label, onClick, opts)
 		meta = {
 			class = opts.ring and "lns-chip-on" or opts.dim and "lns-chip-dim" or opts.dashed and "lns-chip-sep" or "lns-chip",
 			tooltip = opts.tooltip, enabled = opts.enabled ~= false,
-			styleSheet = ui.style{ backgroundColor1 = opts.dashed and ui.CLEAR or fill },
+			-- the padding is inline too: the game has its own for buttons in entity windows
+			styleSheet = ui.style{ backgroundColor1 = opts.dashed and not opts.ring and ui.CLEAR or fill, padding = { 6, 12, 6, 12 } },
 		},
 		content = content,
 		onClick = safe(label, onClick),
 	}
-	-- the text, the padding of !lns-chip (12 on each side) and some room to spare
+	-- the text, the padding (12 on each side) and some room to spare
 	ui.WIDTH_OF[node] = text.len(label) * 7.5 + 32 + (opts.check and 26 or 0)
 	return node
 end

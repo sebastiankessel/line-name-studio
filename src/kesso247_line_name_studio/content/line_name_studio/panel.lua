@@ -79,7 +79,8 @@ local function body(entity, version, bump)
 	local nameLocked, colorLocked = rec.nameLock == true, rec.colorLock == true
 	-- a closed amber lock on blue, or an open white one on gray: the state shows without the words
 	local function lockLook(locked, tooltip)
-		return { primary = locked, icon = locked and ui.ICON_LOCK or ui.ICON_UNLOCK, iconColor = locked and ui.AMBER or ui.WHITE, tooltip = tooltip }
+		-- the game squeezes buttons in entity windows, so these bring their own padding
+		return { primary = locked, padding = { 6, 10, 6, 10 }, icon = locked and ui.ICON_LOCK or ui.ICON_UNLOCK, iconColor = locked and ui.AMBER or ui.WHITE, tooltip = tooltip }
 	end
 	local locks = ui.hbox({
 		ui.button(nameLocked and tr("Name locked") or tr("Name auto"), function()

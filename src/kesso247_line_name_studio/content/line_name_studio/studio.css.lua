@@ -44,7 +44,7 @@ function data()
 	add("Button!lns-button-on:active", { backgroundColor1 = { 0.180, 0.310, 0.451, 1 }, borderColor = white })
 	add("Button!lns-button:disabled, Button!lns-button-on:disabled", { backgroundColor1 = { 0.169, 0.192, 0.216, 1 }, borderColor = { 0.239, 0.271, 0.302, 1 } })
 	-- colored buttons (ui.chip): the fill is inline, so the mouse shows on the edge
-	add("Button!lns-chip, Button!lns-chip-on, Button!lns-chip-dim, Button!lns-chip-sep", { padding = { 6, 12, 6, 12 }, borderColor = button.edge })
+	add("Button!lns-chip, Button!lns-chip-on, Button!lns-chip-dim, Button!lns-chip-sep", { borderColor = button.edge })
 	add("Button!lns-chip-dim", { borderColor = { 0.337, 0.404, 0.471, 1 } })
 	add("Button!lns-chip-sep", { borderColor = bright })
 	add("Button!lns-chip-on, Button!lns-chip:hover, Button!lns-chip-on:hover, Button!lns-chip-dim:hover, Button!lns-chip-sep:hover", { borderColor = white })
