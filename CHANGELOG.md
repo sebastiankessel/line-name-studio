@@ -3,7 +3,7 @@
 Newest first. The first release has no entry; entries start with the first version after it. The
 mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's changelog.
 
-## v1.2.0 (revision 4)
+## v1.2.0 (revision 4, uploaded 2026-12-23)
 
 - In the Line Manager, loop lines show a round arrow in place of CW or CCW. The name itself keeps its text.
 - Names that are too long for the Line Manager scroll while the mouse is on them, and a tooltip shows the full name.
