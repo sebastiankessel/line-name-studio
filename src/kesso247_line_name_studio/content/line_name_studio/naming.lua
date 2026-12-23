@@ -109,7 +109,7 @@ function naming.noticeRename(entity, unsure)
 	local rec = store.line(entity)
 	if rec == nil or rec.name == nil or rec.nameLock then return false end
 	local current = facts.name(entity)
-	if current == rec.name and rec.prev ~= nil and not rec.planned then
+	if current == rec.name and rec.prev ~= nil then
 		-- the game has taken the mod's name: from now on the name before it is the player's choice too
 		rec.prev = nil
 		store.touch()
