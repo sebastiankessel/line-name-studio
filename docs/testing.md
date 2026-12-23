@@ -133,13 +133,13 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       them; the other lines have ours.
 - [ ] I11. The Argentina save (196 lines): the Line Manager opens and scrolls as fast as before.
 
-## K. Lines that go out and back (not run in the game yet)
+## K. Lines that go out and back
 
-- [ ] K1. A line with the stops A, B, C, D, C, B is named A – D: in the Argentina save, unlock IC-R-002 and
+- [x] K1. A line with the stops A, B, C, D, C, B is named A – D: in the Argentina save, unlock IC-R-002 and
       it stays "Buenos Aires – Catamarca" (it was "Buenos Aires – Mendoza").
-- [ ] K2. After Save and rename all lines, RG-TM-002 (Argentina save) ends at the stop where it turns back.
+- [x] K2. After Save and rename all lines, RG-TM-002 (Argentina save) ends at the stop where it turns back.
       A shuttle still ends at its hub, also when the hub is on the way: SH-TM-013 stays "Santa Cruz – Station".
-- [ ] K4. A new tram line from La Rioja to Catamarca's train station gets SH, not RG. A line between two towns
+- [x] K4. A new tram line from La Rioja to Catamarca's train station gets SH, not RG. A line between two towns
       with no hub at its ends still gets RG.
 - [ ] K5. With Line colors on Game colors, the line window shows "Line colors: Game colors" in place of Color
       auto. With By role, a click on SH turns the line teal.
