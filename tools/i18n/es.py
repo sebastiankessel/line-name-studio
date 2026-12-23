@@ -224,3 +224,9 @@ T.update({
 "Without the Number block, two lines can get the same name.": "Sin el bloque Número, dos líneas pueden llamarse igual.",
 "Without the Vehicle number block, two vehicles can get the same name.": "Sin el bloque Número de vehículo, dos vehículos pueden llamarse igual.",
 })
+T.update({
+"Where the line goes, from the first stop to the last, such as Chubut – Río Negro. Pick towns, stops or town codes under Options. It shortens itself when the name is over the length limit. On a line that goes out and back, the last stop is where it turns back.": "Adónde va la línea, de la primera parada a la última, como Chubut – Río Negro. Elige ciudades, paradas o códigos en Opciones. Se acorta sola si el nombre supera el límite de largo. En una línea de ida y vuelta, la última parada es donde da la vuelta.",
+"The name of the line's last stop, such as Cipolletti Depot. On a line that goes out and back, the last stop is where it turns back.": "El nombre de la última parada de la línea, como Cipolletti Depósito. En una línea de ida y vuelta, la última parada es donde da la vuelta.",
+"The town of the line's last stop: its name, such as Córdoba, or its code, such as COR (pick under Options). You set short names and codes on Short names, Towns. On a line that goes out and back, the last stop is where it turns back.": "La ciudad de la última parada: su nombre, como Córdoba, o su código, como COR (elige en Opciones). Los nombres cortos y códigos se definen en Nombres cortos, Ciudades. En una línea de ida y vuelta, la última parada es donde da la vuelta.",
+"The industry or warehouse at the last stop, such as Refinery. Freight lines only. On a line that goes out and back, the last stop is where it turns back.": "La industria o el depósito de la última parada, como Refinería. Solo líneas de carga. En una línea de ida y vuelta, la última parada es donde da la vuelta."
+})

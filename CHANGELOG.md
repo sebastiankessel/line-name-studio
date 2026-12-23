@@ -5,6 +5,7 @@ mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's 
 
 ## v1.2.0 (revision 4, uploaded 2026-12-23)
 
+- A line that goes out and back is now named by the stop where it turns back. The stops A, B, C, D, C, B give A – D, not A – B.
 - In the Line Manager, loop lines show a round arrow in place of CW or CCW. The name itself keeps its text.
 - Names that are too long for the Line Manager scroll while the mouse is on them, and a tooltip shows the full name.
 - You can switch off the arrows and the scrolling on the Settings tab.
