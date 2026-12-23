@@ -153,9 +153,9 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 - [x] L3. Build a bus line between two towns without vehicles, then buy a bus: it is RG (or SH at a station).
 - [x] L4. Load the save: no line that was right before changes its role.
 
-## N. The type of a line (v1.2.0, not run in the game yet)
+## N. The type of a line (v1.2.0)
 
-- [ ] N1. The Argentina save: a moment after loading, DL-TM-030 (Corrientes – Chaco, a truck) turns into DL-T.
+- [x] N1. The Argentina save: a moment after loading, DL-TM-030 (Corrientes – Chaco, a truck) turns into DL-T.
       RG-TM-002 (buses) turns into RG-B. A line with real trams, such as DL-TM-025, stays TM.
 - [ ] N2. Build a truck line on streets with tram tracks and buy a truck: T. Sell it: still T.
 
