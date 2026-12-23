@@ -158,13 +158,12 @@ local function tramAtEveryStop(entity)
 	return true
 end
 
--- The type code of a line: what its vehicles are (or were: lastType), else a guess from its stops.
+-- The type code of a line that has no vehicles: what they were (lastType), else a guess from its stops.
 local function typeCodeOf(entity, kind, lastType)
-	local code = facts.lineType(entity) or lastType
-	if code then return code end
+	if lastType then return lastType end
 	local modes = try(api.engine.util.line.getLineTransportModesUnion, entity)
 	local skip = { [kind == "freight" and "B" or "T"] = true } -- a road stop takes buses and trucks
-	code = codeOfModes(modes, skip)
+	local code = codeOfModes(modes, skip)
 	if code == "TM" and not tramAtEveryStop(entity) then
 		skip.TM = true
 		code = codeOfModes(modes, skip)
