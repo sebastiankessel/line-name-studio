@@ -310,13 +310,10 @@ local function carries(vehicle)
 	end)
 end
 
-local LOOK_AT = 8 -- vehicles read per line: enough to tell, and long lines stay cheap
-
 --- What a line's vehicles are for: "pax", "freight", "both", or nil when it has none that say so.
 function facts.lineLoad(entity)
 	local pax, freight = false, false
-	for i, v in ipairs(facts.vehicles(entity) or {}) do
-		if i > LOOK_AT then break end
+	for _i, v in ipairs(facts.vehicles(entity) or {}) do
 		local c = carries(v)
 		if c then pax, freight = pax or c.pax, freight or c.freight end
 		if pax and freight then return "both" end

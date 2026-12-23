@@ -358,6 +358,15 @@ describe("passengers or freight", function()
 		mock.world.components[1013], mock.world.components[1014] = nil, nil
 		assert.is_nil(m.facts.lineLoad(13))
 	end)
+	it("one freight vehicle after many for passengers still counts", function()
+		local m = build({ 1 }, { 0, 1 })
+		local freight = mock.world.vehicles[13][1]
+		mock.world.setLoad(12, { 0 })
+		local bus = mock.world.vehicles[12][1]
+		mock.world.vehicles[13] = { bus, bus, bus, bus, bus, bus, bus, bus, bus, bus, freight }
+		assert.equal("both", m.facts.lineLoad(13))
+		assert.equal("freight", m.facts.line(13).kind)
+	end)
 	it("a role the player clicked stays", function()
 		local m = build({ 1 }, { 1 })
 		scans(m, 2)
