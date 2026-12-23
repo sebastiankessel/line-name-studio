@@ -23,7 +23,7 @@ local function lineFacts(entity, version)
 	local e = seen[entity]
 	local now = os.clock()
 	if e == nil or e.version ~= version or now - e.at > 3 then
-		e = { facts = facts.line(entity), at = now, version = version }
+		e = { facts = naming.read(entity), at = now, version = version }
 		seen[entity] = e
 	end
 	return e.facts

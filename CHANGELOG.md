@@ -18,6 +18,7 @@ mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's 
 - When your naming settings changed in another game, a message says so when you load a save, and you can rename its lines with one click.
 - A bus or tram line that ends at a station, airport or port now gets the Shuttle role also when that hub belongs to another town.
 - When line colors are set to Game colors, the line window now says so.
+- Whether a line carries passengers or freight now depends on its vehicles, so a truck line no longer turns from Distribution into Regional.
 
 ## v1.1.0 (revision 3, uploaded 2026-12-22)
 

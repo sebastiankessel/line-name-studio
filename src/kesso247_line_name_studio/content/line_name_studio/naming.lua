@@ -27,6 +27,18 @@ function naming.short(s)
 	return { towns = s.towns, words = s.words, cargo = s.cargo, types = s.types and s.types[i18n.lang()] }
 end
 
+--- The facts of a line. Its record remembers what its vehicles were for, so a line that has none for
+-- a while (sold, to be replaced) does not change between passengers and freight.
+function naming.read(entity)
+	local rec = store.line(entity)
+	local f = facts.line(entity, rec and rec.load)
+	if f and f.load and rec and rec.load ~= f.load then
+		rec.load = f.load
+		store.touch()
+	end
+	return f
+end
+
 --- Did a line change since the mod guessed its role? A guess made while the line was being built can
 -- be wrong. A role the player chose, or a line with Name locked, never changes by itself.
 local function guessAgain(f, rec)
@@ -93,7 +105,7 @@ end
 local cache = {}
 function naming.clearCache() cache = {} end
 function naming.factsOf(entity)
-	if cache[entity] == nil then cache[entity] = facts.line(entity) or false end
+	if cache[entity] == nil then cache[entity] = naming.read(entity) or false end
 	return cache[entity] or nil
 end
 
@@ -168,7 +180,7 @@ function naming.update(entity, opts)
 	opts = opts or {}
 	local s = store.settings()
 	local lang = i18n.lang()
-	local f = opts.facts or facts.line(entity)
+	local f = opts.facts or naming.read(entity)
 	if f == nil then return nil end
 	cache[entity] = f
 	local rec = store.line(entity) or {}
@@ -181,6 +193,7 @@ function naming.update(entity, opts)
 	if name == nil then return nil end
 	noteGuess(rec, source, f)
 	rec.role, rec.t, rec.n = roleKey, f.typeCode, number
+	rec.load = f.load or rec.load
 	rec.sig, rec.planned = facts.signature(f), nil
 	-- a pattern whose blocks are all left out for this line: it keeps the name it has
 	if name == "" then name = current end
@@ -214,7 +227,7 @@ end
 -- it now: its number stays reserved, and the new name is not taken for a rename by hand. A line with
 -- Name locked keeps its current name.
 function naming.planned(entity)
-	local f = facts.line(entity)
+	local f = naming.read(entity)
 	if f == nil then return nil end
 	local s = store.settings()
 	local rec = store.line(entity) or {}
@@ -224,6 +237,7 @@ function naming.planned(entity)
 	if name == nil or name == "" then return nil end
 	noteGuess(rec, source, f)
 	rec.role, rec.t, rec.n, rec.sig = roleKey, f.typeCode, number, facts.signature(f)
+	rec.load = f.load or rec.load
 	if name ~= current then rec.prev = current end
 	rec.name, rec.planned = name, true
 	store.setLine(entity, rec)
@@ -283,7 +297,7 @@ function naming.followVehicles(entity)
 			return false
 		end
 	end
-	local f = facts.line(entity)
+	local f = naming.read(entity)
 	if f == nil then return false end
 	-- the line's number belongs to the type it was named with
 	if rec.t then f.typeCode = rec.t end

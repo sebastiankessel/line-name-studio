@@ -145,6 +145,14 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       auto. With By role, a click on SH turns the line teal.
 - [ ] K3. A loop keeps its last stop and its CW or CCW. A line that goes out and back has no direction.
 
+## L. Passengers or freight (v1.2.0, not run in the game yet)
+
+- [ ] L1. A truck line that ends in a second town gets DL. In its cargo window switch every cargo off and
+      passengers on: it stays DL.
+- [ ] L2. Send all its trucks to the depot and sell them: it stays DL.
+- [ ] L3. Build a bus line between two towns without vehicles, then buy a bus: it is RG (or SH at a station).
+- [ ] L4. Load the save: no line that was right before changes its role.
+
 ## H. Automatic
 
 - [ ] H1. Build a new line: with its second stop it gets a role and a name a few seconds later.

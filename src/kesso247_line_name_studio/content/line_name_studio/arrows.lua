@@ -68,7 +68,7 @@ end
 local function find(entity, name)
 	local loop = facts.loop(entity)
 	if loop == nil then return nil end
-	local f = facts.line(entity)
+	local f = naming.read(entity)
 	if f == nil or f.directionText == nil then return nil end
 	local s = store.settings()
 	local role = naming.roleOf(entity, f, store.line(entity), s)

@@ -77,7 +77,7 @@ local function follow(e)
 	local rec = store.line(e)
 	if rec == nil then return end
 	try("follow", e, function()
-		local f = facts.line(e)
+		local f = naming.read(e)
 		if f and facts.signature(f) ~= rec.sig then
 			watch(e)
 			log.info("line " .. tostring(e) .. " changed: " .. tostring(naming.update(e, { facts = f })))
@@ -96,6 +96,8 @@ local function findEdited(list)
 		state.stopCursor = state.stopCursor + 1
 		local key = facts.stopsKey(e)
 		if key then
+			-- the first vehicle can tell passengers from freight, and so change the guess
+			key = key .. (#(facts.vehicles(e) or {}) > 0 and "|vehicles" or "")
 			if state.stops[e] and state.stops[e] ~= key then watch(e); found = found + 1 end
 			state.stops[e] = key
 		end

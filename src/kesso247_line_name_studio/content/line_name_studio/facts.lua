@@ -295,8 +295,38 @@ function facts.loop(entity)
 	return direction and { direction = direction, text = directionText(direction) } or nil
 end
 
---- The facts of one line (engine.lua describes them), or nil when it can't be read.
-function facts.line(entity)
+--- What a vehicle can carry in any of its load settings: passengers, freight (an engine: neither).
+-- nil when it can't be read.
+local function carries(vehicle)
+	return try(function()
+		local caps = api.engine.getComponent(vehicle, ct().TRANSPORT_VEHICLE).config.allCaps
+		local pax, freight = false, false
+		for id, c in pairs(facts.cargoTypes()) do
+			if (tonumber(caps[id + 1]) or 0) > 0 then
+				if c.passenger then pax = true else freight = true end
+			end
+		end
+		return { pax = pax, freight = freight }
+	end)
+end
+
+local LOOK_AT = 8 -- vehicles read per line: enough to tell, and long lines stay cheap
+
+--- What a line's vehicles are for: "pax", "freight", "both", or nil when it has none that say so.
+function facts.lineLoad(entity)
+	local pax, freight = false, false
+	for i, v in ipairs(facts.vehicles(entity) or {}) do
+		if i > LOOK_AT then break end
+		local c = carries(v)
+		if c then pax, freight = pax or c.pax, freight or c.freight end
+		if pax and freight then return "both" end
+	end
+	return pax and "pax" or freight and "freight" or nil
+end
+
+--- The facts of one line (engine.lua describes them), or nil when it can't be read. lastLoad: what the
+-- line's vehicles were for when it last had some (naming.read keeps it).
+function facts.line(entity, lastLoad)
 	local line = try(api.engine.getComponent, entity, ct().LINE)
 	if line == nil or line.stops == nil then return nil end
 	local types = facts.cargoTypes()
@@ -327,7 +357,13 @@ function facts.line(entity)
 	local path = {}
 	for i, r in ipairs(raw) do path[i] = { group = r.stop.stationGroup } end
 	local far = guess.farEnd(path)
-	if freightLoads or (not paxLoads and cargoStation == true) then kind = "freight" end
+	-- the vehicles say what the line is for. The stops are only a guess: a road stop takes buses and trucks,
+	-- and the game can leave only passengers on at a truck line's stops after an edit.
+	local load = facts.lineLoad(entity)
+	local by = load or lastLoad
+	if by == "freight" then kind = "freight"
+	elseif by == "pax" then cargos = {}
+	elseif freightLoads or (not paxLoads and cargoStation == true) then kind = "freight" end
 	for i, r in ipairs(raw) do
 		local t = town(r.station)
 		local s = {
@@ -352,6 +388,7 @@ function facts.line(entity)
 		directionText = direction and directionText(direction) or nil,
 		entity = entity,
 		kind = kind,
+		load = load,
 		typeCode = typeCode,
 		typeName = typeDef and i18n.tr(typeDef.name) or typeCode,
 		stops = stops,

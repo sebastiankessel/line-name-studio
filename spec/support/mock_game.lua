@@ -63,6 +63,14 @@ function mock.reset()
 	line(12, "Bus line", { 205, 206 }, MODES.BUS, { 0 })
 	w.addLine = line -- addLine(entity, name, stopGroups, mode, cargoIds)
 	w.MODES = MODES
+	-- setLoad(line, cargoIds): its two vehicles can carry these; nil sells every vehicle
+	w.setLoad = function(e, ids)
+		w.vehicles[e] = ids and { e + 1000, e + 1001 } or {}
+		if ids == nil then return end
+		local caps = { 0, 0, 0, 0, 0 }
+		for _i, id in ipairs(ids) do caps[id + 1] = 10 end
+		for _i, v in ipairs(w.vehicles[e]) do add(v, CT.TRANSPORT_VEHICLE, { config = { allCaps = caps } }) end
+	end
 
 	local function comp(e, ct) return w.components[e] and w.components[e][ct] or nil end
 
