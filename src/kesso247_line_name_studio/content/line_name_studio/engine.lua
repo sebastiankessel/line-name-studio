@@ -255,8 +255,11 @@ local function value(b, facts, ctx, over)
 	elseif id == "direction" then
 		local d = facts.directionText
 		if d == nil then return nil end
-		if b.as == "word" then return d.word end
-		return d.code
+		local t = d.code
+		if b.as == "word" then t = d.word end
+		if t == nil or t == "" then return nil end
+		-- the block's own separators: they show and go with the direction
+		return (b.before or "") .. t .. (b.after or "")
 	elseif id == "text" then
 		local t = b.text
 		if t == nil or t == "" then return nil end

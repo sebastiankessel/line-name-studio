@@ -73,6 +73,22 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 - [ ] F3. Line colors change as chosen on the Colors tab.
 - [ ] F4. Save the game, quit (Cmd+Q), start, load: the studio shows the same settings.
 
+## F2. Drafts (revision 3)
+
+- [ ] F5. Change something, close the window with right-click, open it again: the change is there and
+      the footer says "You have unsaved changes." The same with Esc.
+- [ ] F6. Type in a Short names field and right-click while the cursor is still in it: is the text
+      kept? Try Esc too. (Esc may only leave the field and drop what was typed in it.)
+- [ ] F7. **Save without renaming**: no line changes, also after a minute, and a new line still gets a
+      name in the old pattern. Save the game, quit, start, load: the change is still in the window.
+- [ ] F8. **Discard changes** asks for a second click, then the window shows the old settings.
+- [ ] F9. **Save and rename all lines** applies the draft, and the footer's message goes away.
+- [ ] F10. The footer fits on one line, in English and in Spanish.
+- [ ] F11. Direction block: type a space in Text before and use " | " as the next separator. A loop
+      reads `LC-B-001 CW | ...`, another line `LC-B-001 | ...`.
+- [ ] F12. Click a filled Short names field (its text turns blue), then press End or the right arrow:
+      the text stays and the cursor is at its end. Does a second click place the cursor too?
+
 ## G. Line window
 
 - [ ] G1. Open a line: under its name, a row with a person icon and six role chips, and a row with a

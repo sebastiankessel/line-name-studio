@@ -6,7 +6,9 @@
 --   lines = { [lineKey] = { role, guessed (the mod guessed the role: the sig it guessed from), t (type
 --   code), n (number), nameLock, colorLock, name (last name the mod wrote), prev (the name before it),
 --   sig (stops and cargo when last named), vsig (its vehicles when they were last named), planned (the
---   Auto-Rename dialog asked for name; true until the line has it) } }, sharedAt }
+--   Auto-Rename dialog asked for name; true until the line has it) } }, sharedAt,
+--   draft = settings the player saved without renaming (nil when there are none). Only the window reads
+--   them: lines, new ones too, keep following settings until Save and rename. }
 local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
@@ -32,6 +34,7 @@ function store.data()
 	if ok and type(stored) == "table" and stored.v then
 		data = stored
 		data.settings = settings.normalize(data.settings)
+		data.draft = type(data.draft) == "table" and settings.normalize(data.draft) or nil
 		data.lines = type(data.lines) == "table" and data.lines or {}
 		data.sharedAt = tonumber(data.sharedAt) or 0
 	else
@@ -120,6 +123,7 @@ end
 function store.saveSettings(s)
 	local d = store.data()
 	d.settings = settings.normalize(s)
+	d.draft = nil
 	d.started = true
 	if d.settings.auto.shared then
 		local now = tonumber(os.time()) or 0
@@ -134,6 +138,18 @@ function store.saveSettings(s)
 		end
 	end
 	store.write()
+end
+
+--- The settings saved without renaming, or nil.
+function store.draft() return store.data().draft end
+
+--- Keeps settings in the save without using them (nil, or the settings in use, forgets them).
+-- Returns false when the game did not take them.
+function store.saveDraft(s)
+	local d = store.data()
+	d.draft = s and settings.normalize(s) or nil
+	if d.draft and settings.same(d.draft, d.settings) then d.draft = nil end
+	return store.write()
 end
 
 --- Takes the shared settings when they are newer than this game's (once, when the data loads).

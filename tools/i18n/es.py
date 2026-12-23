@@ -167,3 +167,22 @@ T.update({"Settings": "Ajustes", "Automatic": "Automático", "Refresh": "Actuali
 "Every line is unlocked. Press Rename and recolor all lines now to apply your settings to them.": "Todas las líneas están desbloqueadas. Pulsa Renombrar y recolorear todas ahora para aplicarles tus ajustes.",
 "Takes Name locked and Color locked off every line. This takes effect at once and does not wait for Save.": "Quita el bloqueo de nombre y de color de todas las líneas. Se aplica al instante, sin esperar a Guardar.",
 "Cancel": "Cancelar"})
+
+# saving without renaming, the draft that stays, and Direction's own text before and after
+T.update({
+"You have unsaved changes.": "Tienes cambios sin guardar.",
+"Saved. Your lines still use the settings from before.": "Guardado. Tus líneas aún usan los ajustes anteriores.",
+"Save without renaming": "Guardar sin renombrar",
+"Keeps your changes for later, the next time you save the game too. No line changes, and new lines still use the settings from before.": "Conserva tus cambios para después, también en tu partida la próxima vez que la guardes. Ninguna línea cambia, y las líneas nuevas siguen usando los ajustes anteriores.",
+"Discard changes": "Descartar cambios",
+"Click again to discard": "Pulsa otra vez",
+"Goes back to the settings your lines use now.": "Vuelve a los ajustes que tus líneas usan ahora.",
+"Your changes stay in this window until you leave the game. Save without renaming keeps them in your save.": "Tus cambios siguen en esta ventana hasta que salgas del juego. Guardar sin renombrar los conserva en tu partida.",
+"Could not save your changes. See stdout.txt.": "No se pudieron guardar tus cambios. Mira stdout.txt.",
+"These switches take effect when you press Save and rename all lines.": "Estos interruptores se aplican al pulsar Guardar y renombrar todas.",
+"Goes through every line again with the settings your lines use now, also lines that already match. Changes you have not applied with Save and rename all lines are not used.": "Vuelve a pasar por todas las líneas con los ajustes que usan ahora, también las que ya coinciden. No usa los cambios que no hayas aplicado con Guardar y renombrar todas.",
+"Uses the settings from your last Save and rename all lines.": "Usa los ajustes de tu último Guardar y renombrar todas.",
+"Left out when the line is no loop, such as a line that goes out and back, together with its text before and after.": "Se omite si la línea no es circular, por ejemplo una línea de ida y vuelta, junto con su texto de antes y después.",
+"Text before, only when the direction shows (spaces count)": "Texto antes, solo cuando se muestra el sentido (los espacios cuentan)",
+"Text after, only when the direction shows (spaces count)": "Texto después, solo cuando se muestra el sentido (los espacios cuentan)",
+})

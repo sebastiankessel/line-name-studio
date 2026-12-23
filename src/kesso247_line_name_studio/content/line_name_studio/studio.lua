@@ -1,6 +1,7 @@
 --- The Line Name Studio window: four tabs (Line names, Vehicle names, Short names, Colors) over one
--- draft of the settings, and the footer with the switches and Save. Nothing changes in the game
--- until Save.
+-- draft of the settings, and the footer with Save. Nothing changes in the game until Save and rename.
+-- The draft outlives the window: right-click and Esc close it, and the next opening goes on from there.
+-- Save without renaming keeps the draft in the save too (store.saveDraft).
 --
 -- GUI rules (from Seb's other mods): every hook first and in the same order on each render, then
 -- pcall the rest and show a short error on failure, so an error never drops the game UI.
@@ -31,7 +32,8 @@ studio.WINDOW_ID = "kesso247-lns-window"
 local WIDTH = 1260
 local COUNT_LIMIT = 600 -- lines counted for "Save and rename N lines"; more shows "N+"
 
-local session = { open = false, nonce = 0 }
+-- draft: the player's edits that no save button has taken yet, nil when there are none
+local session = { open = false, nonce = 0, draft = nil }
 local Window
 
 -- the count of lines a Save renames, worked out once per draft
@@ -72,6 +74,7 @@ end
 local function save(draft, note, draftState)
 	local first = not store.started()
 	store.saveSettings(draft)
+	session.draft = nil
 	draftState:set(settings.copy(store.settings()))
 	if first then importRoles(store.settings()) end
 	store.write()
@@ -81,6 +84,26 @@ local function save(draft, note, draftState)
 		log.info("save done: " .. n .. " line(s) looked at")
 	end)
 	note:set({ text = tr("Saved. Renaming your lines, a few at a time."), color = ui.GREEN })
+end
+
+--- Keeps the draft in the save; lines and the settings they follow stay as they are.
+local function saveOnly(draft, note, draftState)
+	if not store.saveDraft(draft) then
+		note:set({ text = tr("Could not save your changes. See stdout.txt."), color = ui.RED })
+		return
+	end
+	session.draft = nil
+	draftState:set(settings.copy(store.draft() or store.settings()))
+	note:set(nil)
+	log.info("settings saved without renaming")
+end
+
+--- Back to the settings the lines use now.
+local function discard(note, draftState)
+	session.draft = nil
+	if store.draft() then store.saveDraft(nil) end
+	draftState:set(settings.copy(store.settings()))
+	note:set(nil)
 end
 
 local TABS = {
@@ -94,7 +117,7 @@ local TABS = {
 local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	-- hooks: always all of them, always in this order
 	local tab = react.useState("lines")
-	local draft = react.useState(settings.copy(store.settings()))
+	local draft = react.useState(settings.copy(session.draft or store.draft() or store.settings()))
 	local kind = react.useState("pax")
 	local target = react.useState(nil)
 	local sel = react.useState(1)
@@ -104,6 +127,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local note = react.useState(nil)
 	local tick = react.useState(0)
 	local confirm = react.useState(false)
+	local confirmDiscard = react.useState(false)
 	local steps = react.useRef and react.useRef(0) or nil
 
 	if react.onStep and steps then
@@ -125,9 +149,12 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			d = d, lang = lang, st = st,
 			note = function(m) note:set(m) end,
 			update = function(fn)
-				local copy = settings.copy(draft:old())
+				local copy = settings.copy(session.draft or draft:old())
 				fn(copy)
+				-- kept first: a field can hand in its text while the window is already closing
+				session.draft = copy
 				draft:set(copy)
+				confirmDiscard:set(false)
 			end,
 		}
 
@@ -137,7 +164,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			if i > 1 then tabRow[#tabRow + 1] = ui.gap(4, 1) end
 			local selected = tab:old() == t.key
 			tabRow[#tabRow + 1] = ui.button(ui.text(tr(t.label), selected and ui.WHITE or ui.MUTED), function()
-				tab:set(t.key); sel:set(1); confirm:set(false)
+				tab:set(t.key); sel:set(1); confirm:set(false); confirmDiscard:set(false)
 			end, { class = selected and "lns-tab-on" or "lns-tab", width = 150 })
 		end
 
@@ -152,6 +179,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		-- footer
 		local done, total = auto.progress()
 		local dirty = not settings.same(d, store.settings())
+		local unsaved = not settings.same(d, store.draft() or store.settings())
 		local n, more = changes(d, lang, total > 0)
 		local saveLabel
 		if total > 0 then
@@ -164,11 +192,26 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		-- Save always goes through every line at once; the count says how many get a new name
 		local saveTip = tr("Goes through all your lines at once: {n} get a new name, the others already match. Lines with Name locked keep theirs.",
 			{ n = tostring(n) .. (more and "+" or "") })
+		local status = ""
+		if unsaved then status = tr("You have unsaved changes.")
+		elseif dirty then status = tr("Saved. Your lines still use the settings from before.") end
+		local sure = confirmDiscard:old()
+		local canDiscard = dirty or unsaved
+		-- the save buttons take session.draft: a click on them first makes a field hand in its text
 		local footer = ui.hbox({
-			ui.gap(WIDTH - 110 - 8 - 260, 1),
-			ui.button(tr("Close"), close, { width = 110, tooltip = dirty and tr("Closes without saving your changes.") or nil }),
+			ui.text(status, ui.AMBER, { width = WIDTH - 180 - 8 - 110 - 8 - 200 - 8 - 260 }),
+			canDiscard and ui.button(sure and tr("Click again to discard") or tr("Discard changes"), function()
+				confirmDiscard:set(not sure)
+				if sure then discard(note, draft) end
+			end, { width = 180, tooltip = tr("Goes back to the settings your lines use now.") }) or ui.gap(180, 1),
 			ui.gap(8, 1),
-			ui.button(saveLabel, function() save(d, note, draft) end,
+			ui.button(tr("Close"), close, { width = 110,
+				tooltip = unsaved and tr("Your changes stay in this window until you leave the game. Save without renaming keeps them in your save.") or nil }),
+			ui.gap(8, 1),
+			ui.button(tr("Save without renaming"), function() saveOnly(session.draft or d, note, draft) end, { width = 200, enabled = unsaved,
+				tooltip = tr("Keeps your changes for later, the next time you save the game too. No line changes, and new lines still use the settings from before.") }),
+			ui.gap(8, 1),
+			ui.button(saveLabel, function() save(session.draft or d, note, draft) end,
 				{ primary = true, width = 260, tooltip = saveTip, enabled = total == 0 and (dirty or n > 0 or not store.started()) }),
 		})
 

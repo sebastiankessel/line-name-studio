@@ -415,6 +415,104 @@ describe("studio window", function()
 	end)
 end)
 
+describe("a draft that is not applied yet", function()
+	local function show(m) return mock.render(m.studio.Window, {}).content.children[1] end
+	-- closing drops the window's own state; the next opening starts from new hooks
+	local function reopen(m)
+		mock.render(m.studio.Window, {}).onClose()
+		mock.hooks.list = {}
+		m.studio.open()
+		return show(m)
+	end
+	local function begin()
+		local m = load()
+		m.studio.open()
+		return m
+	end
+	-- one edit: the length limit's + button (60 to 65)
+	local function edit(m)
+		local plus = {}
+		local function walk(n)
+			if type(n) ~= "table" then return end
+			if n.__kind == "Button" and mock.texts(n.content or {}) == "+" then plus[#plus + 1] = n end
+			for k, v in pairs(n) do if type(v) == "table" and k ~= "meta" then walk(v) end end
+		end
+		walk(show(m))
+		assert.equal(1, #plus)
+		plus[1].onClick()
+	end
+	local function has(node, s) return mock.texts(node):find(s, 1, true) ~= nil end
+	local LIMIT = "of 65 characters"
+
+	it("is still there when the window opens again", function()
+		local m = begin()
+		assert.falsy(has(show(m), "You have unsaved changes."))
+		edit(m)
+		local node = reopen(m)
+		assert.truthy(has(node, LIMIT), mock.texts(node))
+		assert.truthy(has(node, "You have unsaved changes."))
+		assert.equal(60, m.store.settings().limit)
+		assert.is_nil(m.store.draft())
+	end)
+	it("goes away with Discard changes, on the second click", function()
+		local m = begin()
+		edit(m)
+		mock.find(show(m), "Discard changes").onClick()
+		assert.truthy(has(show(m), LIMIT))
+		mock.find(show(m), "Click again to discard").onClick()
+		assert.falsy(has(show(m), LIMIT))
+		assert.falsy(has(reopen(m), LIMIT))
+	end)
+	it("is kept by Save without renaming, and no line changes, not even by itself", function()
+		local m = begin()
+		edit(m)
+		local sent = #mock.world.sent
+		mock.find(show(m), "Save without renaming").onClick()
+		assert.falsy(m.store.started())
+		assert.equal(60, m.store.settings().limit)
+		for _i = 1, m.auto.SCAN_EVERY * 4 do m.auto.tick() end
+		assert.equal(sent, #mock.world.sent)
+		assert.is_nil(next(mock.world.userdata))
+		assert.truthy(has(show(m), "Saved. Your lines still use the settings from before."))
+		-- the save is loaded again
+		m.store.reset()
+		assert.equal(65, m.store.draft().limit)
+		assert.truthy(has(reopen(m), LIMIT))
+	end)
+	it("is what new lines wait for: they follow the settings in use", function()
+		local m = begin()
+		mock.find(show(m), "Save and rename").onClick()
+		for _i = 1, 10 do m.auto.tick() end
+		local draft = m.store.settings()
+		draft = require(MOD_ID .. "::/line_name_studio/settings.lua").copy(draft)
+		draft.patterns.pax = { { b = "text", text = "DRAFT" }, { b = "number" } }
+		m.store.saveDraft(draft)
+		mock.world.addLine(13, "Line 13", { 205, 206 }, mock.world.MODES.BUS, { 0 })
+		for _i = 1, m.auto.SCAN_EVERY do m.auto.tick() end
+		assert.truthy(mock.world.names[13]:find("^SH%-B%-"), mock.world.names[13])
+	end)
+	it("includes the text a field hands in when a save button is clicked", function()
+		local m = begin()
+		edit(m)
+		local save = mock.find(show(m), "Save without renaming")
+		edit(m) -- 70, after the button was drawn
+		save.onClick()
+		assert.equal(70, m.store.draft().limit)
+	end)
+	it("is used up by Save and rename", function()
+		local m = begin()
+		edit(m)
+		mock.find(show(m), "Save without renaming").onClick()
+		mock.find(show(m), "Save and rename").onClick()
+		assert.equal(65, m.store.settings().limit)
+		assert.is_nil(m.store.draft())
+		for _i = 1, 10 do m.auto.tick() end
+		local node = reopen(m)
+		assert.truthy(has(node, "Nothing to save"), mock.texts(node))
+		assert.falsy(has(node, "Discard changes"))
+	end)
+end)
+
 describe("line window panel", function()
 	it("shows the roles and sets one", function()
 		local m = load()
