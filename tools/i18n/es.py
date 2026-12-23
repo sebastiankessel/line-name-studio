@@ -186,3 +186,18 @@ T.update({
 "Text before, only when the direction shows (spaces count)": "Texto antes, solo cuando se muestra el sentido (los espacios cuentan)",
 "Text after, only when the direction shows (spaces count)": "Texto después, solo cuando se muestra el sentido (los espacios cuentan)",
 })
+
+# own codes and names for vehicle types, Number that can be removed, fields that start with their default
+T.update({
+"Types": "Tipos",
+"What the Type block writes. Under its options you pick the code or the visible name.": "Lo que escribe el bloque Tipo. En sus opciones eliges el código o el nombre visible.",
+"Back to the default codes and names for this language.": "Vuelve a los códigos y nombres predeterminados de este idioma.",
+"Until you change them, short names follow the Words list and codes are the first letters. Empty a field to go back to that.": "Mientras no los cambies, los nombres cortos siguen la lista Palabras y los códigos son las primeras letras. Vacía un campo para volver a eso.",
+"Puts what runs on the line in the name: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Short names, Types.": "Pone en el nombre qué circula por la línea: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero. Puedes cambiar estos códigos y nombres en Nombres cortos, Tipos.",
+"What the vehicle is: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Short names, Types.": "Qué es el vehículo: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero. Puedes cambiar estos códigos y nombres en Nombres cortos, Tipos.",
+"A running number that keeps names apart: your first FR truck line gets 001, the next 002. Without it, two lines can get the same name.": "Un número correlativo que distingue los nombres: tu primera línea de camiones FR recibe 001, la siguiente 002. Sin él, dos líneas pueden llamarse igual.",
+"The vehicle's place on its line: 01 for the first, 02 for the next. Without it, two vehicles can get the same name.": "El lugar del vehículo en su línea: 01 para el primero, 02 para el siguiente. Sin él, dos vehículos pueden llamarse igual.",
+"A name needs at least one block besides separators.": "Un nombre necesita al menos un bloque además de los separadores.",
+"Without the Number block, two lines can get the same name.": "Sin el bloque Número, dos líneas pueden llamarse igual.",
+"Without the Vehicle number block, two vehicles can get the same name.": "Sin el bloque Número de vehículo, dos vehículos pueden llamarse igual.",
+})

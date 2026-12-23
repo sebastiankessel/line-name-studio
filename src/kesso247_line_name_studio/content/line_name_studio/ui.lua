@@ -116,6 +116,9 @@ local function safe(label, fn)
 end
 ui.safe = safe
 
+--- A button is this much wider than the width it is given (measured in the game).
+ui.BUTTON_EXTRA = 16
+
 --- A game button. opts: primary, enabled, tooltip, width, height, class.
 function ui.button(label, onClick, opts)
 	opts = opts or {}
@@ -221,10 +224,26 @@ function ui.scroll(content, w, h)
 	}
 end
 
+-- Text typed in a field that the game has not handed in yet: { value, apply }. Right-click and Esc
+-- cancel a field without a value change, sometimes together with the whole window.
+local typing = nil
+
+--- Hands in what is being typed. The window calls it before it closes, opens or saves.
+function ui.commitTyping()
+	local t = typing
+	typing = nil
+	if t then t.apply(t.value) end
+end
+
 --- A text field. opts: width, placeholder, maxLength, tooltip, live (onChange while typing).
+-- Leaving it in any way (Enter, a click elsewhere, right-click, Esc) keeps the text.
 function ui.field(value, onChange, opts)
 	opts = opts or {}
-	local handler = safe("field", function(v) if type(v) == "string" then onChange(v) end end)
+	local apply = safe("field", function(v) if type(v) == "string" then onChange(v) end end)
+	local function handler(v)
+		typing = nil
+		apply(v)
+	end
 	local size = { opts.width or 160, 32 }
 	return builtin.TextInputField{
 		meta = { tooltip = opts.tooltip, class = "no-clear-button", styleSheet = ui.style{ size = size } },
@@ -232,9 +251,23 @@ function ui.field(value, onChange, opts)
 		placeholderText = opts.placeholder or "",
 		maxLength = opts.maxLength or 40,
 		acceptOnFocusLoss = true,
+		resetValueOnCancel = false,
 		onValueChange = handler,
-		onTyping = opts.live and handler or nil,
+		onTyping = opts.live and handler or function(v) typing = { value = v, apply = apply } end,
+		onCancel = ui.commitTyping,
 	}
+end
+
+--- A field for a text of the player's own that has a default: shows the default as real text, so it
+-- can be edited. onChange gets nil for an empty text or the default itself.
+function ui.ownField(own, default, onChange, opts)
+	opts = opts or {}
+	default = default or ""
+	opts.placeholder = default
+	return ui.field(own or default, function(v)
+		v = text.trim(v)
+		onChange(v ~= "" and v ~= default and v or nil)
+	end, opts)
 end
 
 --- An image from the game (icons).

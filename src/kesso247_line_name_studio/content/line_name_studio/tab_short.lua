@@ -1,5 +1,6 @@
 --- The Short names tab: Roles (code, visible name and color per game language, next to each role's
--- fixed help text), Towns (from the save, searchable and paged), Words and Cargo.
+-- fixed help text), Types (code and visible name per game language), Towns (from the save, searchable
+-- and paged), Words and Cargo. Every text with a default is a ui.ownField, so all of them work alike.
 local MOD = "kesso247_line_name_studio"
 local ui = require(MOD .. "::/line_name_studio/ui.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
@@ -7,6 +8,7 @@ local roles = require(MOD .. "::/line_name_studio/roles.lua")
 local engine = require(MOD .. "::/line_name_studio/engine.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
+local settings = require(MOD .. "::/line_name_studio/settings.lua")
 local text = require(MOD .. "::/line_name_studio/text.lua")
 
 local tr = i18n.tr
@@ -19,7 +21,7 @@ M.TOWNS_PER_PAGE, M.WORDS_PER_PAGE, M.CARGO_PER_PAGE = 9, 8, 10
 
 local function subTabs(ctx)
 	local list = {
-		{ value = "roles", label = tr("Roles") }, { value = "towns", label = tr("Towns") },
+		{ value = "roles", label = tr("Roles") }, { value = "types", label = tr("Types") }, { value = "towns", label = tr("Towns") },
 		{ value = "words", label = tr("Words") }, { value = "cargo", label = tr("Cargo") },
 	}
 	return ui.choices(list, ctx.st.shortTab:old(), function(v) ctx.st.shortTab:set(v); ctx.st.page:set(1) end, { width = 110 })
@@ -40,10 +42,11 @@ local function rolesView(ctx)
 	}
 	local function set(key, field, value)
 		ctx.update(function(x)
-			x.roles[lang] = x.roles[lang] or {}
-			local e = x.roles[lang][key] or {}
-			if value == nil or value == "" then e[field] = nil else e[field] = value end
-			x.roles[lang][key] = next(e) and e or nil
+			local list = x.roles[lang] or {}
+			local e = list[key] or {}
+			e[field] = value
+			list[key] = next(e) and e or nil
+			x.roles[lang] = next(list) and list or nil
 		end)
 	end
 	local lastKind = nil
@@ -55,11 +58,9 @@ local function rolesView(ctx)
 		rows[#rows + 1] = ui.hbox({
 			ui.block({ size = { 96, -1 } }, ui.colorPicker(view.color, function(hex) set(r.key, "color", hex) end,
 				tr("Color of {role} lines", { role = view.name }), { r.color })),
-			ui.field(view.code, function(v) set(r.key, "code", v ~= defaults.code and text.trim(v) or nil) end,
-				{ width = 86, maxLength = 4, placeholder = defaults.code }),
+			ui.ownField(view.code, defaults.code, function(v) set(r.key, "code", v) end, { width = 86, maxLength = 4 }),
 			ui.gap(10, 1),
-			ui.field(view.name, function(v) set(r.key, "name", v ~= defaults.name and text.trim(v) or nil) end,
-				{ width = 206, maxLength = 24, placeholder = defaults.name }),
+			ui.ownField(view.name, defaults.name, function(v) set(r.key, "name", v) end, { width = 206, maxLength = 24 }),
 			ui.gap(10, 1),
 			ui.text(view.help, ui.MUTED),
 		})
@@ -72,6 +73,45 @@ local function rolesView(ctx)
 		ui.gap(12, 1),
 		ui.small(tr("Passenger roles first, then freight. Changing a code renames that role's lines.")),
 	})
+	return ui.vbox(rows)
+end
+
+-- types --------------------------------------------------------------------------------------------
+
+local function typesView(ctx)
+	local d, lang = ctx.d, ctx.lang
+	local function set(code, field, value)
+		ctx.update(function(x)
+			local list = x.types[lang] or {}
+			local e = list[code] or {}
+			e[field] = value
+			list[code] = next(e) and e or nil
+			x.types[lang] = next(list) and list or nil
+		end)
+	end
+	local rows = {
+		ui.small(tr("What the Type block writes. Under its options you pick the code or the visible name.")),
+		ui.gap(1, 8),
+		ui.hbox({
+			ui.small(tr("In the game"), ui.MUTED, { width = 200 }),
+			ui.small(tr("Code"), ui.MUTED, { width = 160 }),
+			ui.small(tr("Visible name"), ui.MUTED),
+		}),
+		ui.gap(1, 4),
+	}
+	for _i, t in ipairs(settings.TYPES) do
+		local own = d.types[lang] and d.types[lang][t.code] or {}
+		rows[#rows + 1] = ui.hbox({
+			ui.text(tr(t.name), ui.WHITE, { width = 200 }),
+			ui.ownField(own.code, t.code, function(v) set(t.code, "code", v) end, { width = 140, maxLength = 12 }),
+			ui.gap(20, 1),
+			ui.ownField(own.name, tr(t.name), function(v) set(t.code, "name", v) end, { width = 206, maxLength = 24 }),
+		})
+		rows[#rows + 1] = ui.gap(1, 4)
+	end
+	rows[#rows + 1] = ui.gap(1, 8)
+	rows[#rows + 1] = ui.button(tr("Reset to defaults"), function() ctx.update(function(x) x.types[lang] = nil end) end,
+		{ tooltip = tr("Back to the default codes and names for this language.") })
 	return ui.vbox(rows)
 end
 
@@ -108,8 +148,7 @@ local function townsView(ctx)
 	local function set(key, field, value)
 		ctx.update(function(x)
 			local e = x.towns[key] or {}
-			value = text.trim(value)
-			e[field] = value ~= "" and value or nil
+			e[field] = value
 			x.towns[key] = next(e) and e or nil
 		end)
 	end
@@ -123,7 +162,7 @@ local function townsView(ctx)
 			pager(ctx, page, pages),
 		}),
 		ui.gap(1, 4),
-		ui.small(tr("Empty fields use the gray suggestion: the Words list for short names, the first letters for codes.")),
+		ui.small(tr("Until you change them, short names follow the Words list and codes are the first letters. Empty a field to go back to that.")),
 		ui.gap(1, 8),
 		ui.hbox({
 			ui.small(tr("In the game"), ui.MUTED, { width = 300 }),
@@ -137,11 +176,9 @@ local function townsView(ctx)
 		local own = d.towns[t.key] or {}
 		rows[#rows + 1] = ui.hbox({
 			ui.text(t.name, ui.WHITE, { width = 300 }),
-			ui.field(own.short or "", function(v) set(t.key, "short", v) end,
-				{ width = 210, maxLength = 30, placeholder = engine.applyWords(t.name, d.words) }),
+			ui.ownField(own.short, engine.applyWords(t.name, d.words), function(v) set(t.key, "short", v) end, { width = 210, maxLength = 40 }),
 			ui.gap(20, 1),
-			ui.field(own.code or "", function(v) set(t.key, "code", v) end,
-				{ width = 90, maxLength = 5, placeholder = engine.autoCode(t.name) or "" }),
+			ui.ownField(own.code, engine.autoCode(t.name), function(v) set(t.key, "code", v) end, { width = 90, maxLength = 5 }),
 		})
 		rows[#rows + 1] = ui.gap(1, 4)
 	end
@@ -198,9 +235,9 @@ local function cargoView(ctx)
 		local c = all[i]
 		rows[#rows + 1] = ui.hbox({
 			ui.text(c.name, ui.WHITE, { width = 250 }),
-			ui.field(d.cargo[c.key] or "", function(v)
-				ctx.update(function(x) v = text.trim(v); x.cargo[c.key] = v ~= "" and v or nil end)
-			end, { width = 160, maxLength = 12, placeholder = c.name }),
+			ui.ownField(d.cargo[c.key], c.name, function(v)
+				ctx.update(function(x) x.cargo[c.key] = v end)
+			end, { width = 230, maxLength = 40 }),
 		})
 		rows[#rows + 1] = ui.gap(1, 4)
 	end
@@ -211,6 +248,7 @@ function M.render(ctx)
 	local which = ctx.st.shortTab:old()
 	local body
 	if which == "towns" then body = townsView(ctx)
+	elseif which == "types" then body = typesView(ctx)
 	elseif which == "words" then body = wordsView(ctx)
 	elseif which == "cargo" then body = cargoView(ctx)
 	else body = rolesView(ctx) end

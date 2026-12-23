@@ -73,21 +73,19 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 - [ ] F3. Line colors change as chosen on the Colors tab.
 - [ ] F4. Save the game, quit (Cmd+Q), start, load: the studio shows the same settings.
 
-## F2. Drafts (revision 3)
+## F2. Drafts (revision 3; first round tested by Seb 2026-12-22)
 
-- [ ] F5. Change something, close the window with right-click, open it again: the change is there and
-      the footer says "You have unsaved changes." The same with Esc.
-- [ ] F6. Type in a Short names field and right-click while the cursor is still in it: is the text
-      kept? Try Esc too. (Esc may only leave the field and drop what was typed in it.)
-- [ ] F7. **Save without renaming**: no line changes, also after a minute, and a new line still gets a
-      name in the old pattern. Save the game, quit, start, load: the change is still in the window.
-- [ ] F8. **Discard changes** asks for a second click, then the window shows the old settings.
-- [ ] F9. **Save and rename all lines** applies the draft, and the footer's message goes away.
-- [ ] F10. The footer fits on one line, in English and in Spanish.
-- [ ] F11. Direction block: type a space in Text before and use " | " as the next separator. A loop
-      reads `LC-B-001 CW | ...`, another line `LC-B-001 | ...`.
-- [ ] F12. Click a filled Short names field (its text turns blue), then press End or the right arrow:
-      the text stays and the cursor is at its end. Does a second click place the cursor too?
+- [x] F5. Change something, close the window with right-click or Esc, open it again: the change is there.
+- [ ] F6. Type in a Short names field and right-click while the cursor is still in it: the text is
+      kept. The same with Esc. Try it a few times on Roles, Types, Towns and Cargo.
+- [x] F7. **Save without renaming**: no line changes, also after a minute.
+- [x] F8. **Discard changes** asks for a second click, then the window shows the old settings.
+- [ ] F9. Save the game after Save without renaming, quit, start, load: the change is still there.
+- [ ] F10. The footer ends in line with the preview panel, with and without Discard changes.
+- [x] F11. Direction block: Text before shows only on loop lines.
+- [ ] F12. Towns and Cargo fields hold the name itself. Click, press End, edit: the name stays.
+- [ ] F13. Short names, Types: change T to Truck; the preview of a truck line shows it.
+- [ ] F14. Remove Number: the preview has no number, and an amber line warns about equal names.
 
 ## G. Line window
 
