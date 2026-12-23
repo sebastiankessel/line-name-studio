@@ -1,13 +1,14 @@
 --- Finds the Direction block's text in a line's name, so the Line Manager can draw it as an arrow.
--- The name itself never changes. A name alone can mislead (in Spanish H is both Horario and the
--- helicopter type), so the line has to be a loop, and its own direction has to be in the name.
+-- The name itself never changes. The arrow stands for exactly what the line's pattern writes: the
+-- line's own direction with the block's Text before and Text after. A direction written in any other
+-- way stays text (in Spanish H is both Horario and the helicopter type).
 local MOD = "kesso247_line_name_studio"
 local text = require(MOD .. "::/line_name_studio/text.lua")
-local engine = require(MOD .. "::/line_name_studio/engine.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
+local settings = require(MOD .. "::/line_name_studio/settings.lua")
 
 local arrows = {}
 
@@ -17,17 +18,28 @@ local function isWordChar(ch)
 	return ch ~= nil and (text.isLetter(ch) or ch:match("^%d$") ~= nil)
 end
 
---- Every place where word stands on its own in name (no letter or digit next to it): { from, to }.
-function arrows.places(name, word)
+--- Every place in name where word stands between before and after, as the Direction block writes it:
+-- { from, to } of the word alone. At the ends of the name the spaces of before and after may be gone.
+-- Without a before (or after), no letter or digit may touch the word there.
+function arrows.places(name, word, before, after)
 	local out = {}
 	if type(name) ~= "string" or type(word) ~= "string" or word == "" then return out end
+	before, after = before or "", after or ""
 	local at = 1
 	while true do
 		local from, to = name:find(word, at, true)
 		if from == nil then return out end
-		local before = text.chars(name:sub(1, from - 1))
-		local after = text.chars(name:sub(to + 1))
-		if not isWordChar(before[#before]) and not isWordChar(after[1]) then out[#out + 1] = { from = from, to = to } end
+		local left, right = name:sub(1, from - 1), name:sub(to + 1)
+		local fitsLeft, fitsRight
+		if before == "" then
+			local chars = text.chars(left)
+			fitsLeft = not isWordChar(chars[#chars])
+		else
+			fitsLeft = left:sub(-#before) == before or left == (before:gsub("^%s+", ""))
+		end
+		if after == "" then fitsRight = not isWordChar(text.chars(right)[1])
+		else fitsRight = right:sub(1, #after) == after or right == (after:gsub("%s+$", "")) end
+		if fitsLeft and fitsRight then out[#out + 1] = { from = from, to = to } end
 		at = to + 1
 	end
 end
@@ -56,22 +68,26 @@ end
 local function find(entity, name)
 	local loop = facts.loop(entity)
 	if loop == nil then return nil end
-	local places = {}
-	for _i, word in ipairs({ loop.text.code, loop.text.word }) do
-		for _j, p in ipairs(arrows.places(name, word)) do places[#places + 1] = p end
-	end
-	if #places == 0 then return nil end
 	local f = facts.line(entity)
 	if f == nil or f.directionText == nil then return nil end
-	local place = arrows.pick(name, places, textBefore(entity, f))
-	if place == nil then
-		-- a name the mod wrote has its direction where the pattern puts it, or none. In a name of the
-		-- player's own one match will do, unless it reads like the vehicle type.
-		local rec = store.line(entity)
-		if (rec and rec.name == name) or #places > 1 then return nil end
-		place = places[1]
-		if name:sub(place.from, place.to) == f.typeCode then return nil end
+	local s = store.settings()
+	local role = naming.roleOf(entity, f, store.line(entity), s)
+	if role == nil then return nil end
+	local places = {}
+	for _i, b in ipairs(settings.patternFor(s, role, f.kind)) do
+		if b.b == "direction" then
+			for _j, p in ipairs(arrows.places(name, b.as == "word" and loop.text.word or loop.text.code, b.before, b.after)) do
+				places[#places + 1] = p
+			end
+		end
 	end
+	if #places == 0 then return nil end
+	-- twice in the name, or it reads like the vehicle type (H): the one where the pattern has it, or none
+	local found = name:sub(places[1].from, places[1].to)
+	local typeCode = settings.typeView(s, f.typeCode, i18n.lang(), i18n.tr)
+	local sure = #places == 1 and found ~= f.typeCode and found ~= typeCode
+	local place = sure and places[1] or arrows.pick(name, places, textBefore(entity, f))
+	if place == nil then return nil end
 	return { direction = loop.direction, before = name:sub(1, place.from - 1), after = name:sub(place.to + 1) }
 end
 
@@ -81,7 +97,7 @@ local cache = {}
 --- Any direction text in the name at all? Most names have none, and then nothing else is read.
 local function mayHave(name)
 	for _i, key in ipairs({ i18n.tr("CW"), i18n.tr("CCW"), i18n.tr("Clockwise"), i18n.tr("Counterclockwise") }) do
-		if #arrows.places(name, key) > 0 then return true end
+		if name:find(key, 1, true) then return true end
 	end
 	return false
 end

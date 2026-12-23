@@ -211,6 +211,22 @@ describe("the Direction block's own text", function()
 		assert.equal("LC-001 - Clockwise - A – C", name(true, after))
 		assert.equal("LC-001 - A – C", name(false, after))
 	end)
+	it("never touches the letters or digits next to it", function()
+		local f = { kind = "pax", typeCode = "B", stops = { stop("A", "Tucumán", "1"), stop("B", "Salta", "2"), stop("C", "Jujuy", "3") },
+			directionText = { code = "CW", word = "Clockwise" } }
+		local function name(...) return (engine.render({ ... }, f, { roleCode = "LC", number = 1 })) end
+		local dir, town, number = { b = "direction" }, { b = "first_town" }, { b = "number", width = 3 }
+		assert.equal("Tucumán CW", name(town, dir))
+		assert.equal("CW Tucumán", name(dir, town))
+		assert.equal("001 CW Tucumán", name(number, dir, town))
+		assert.equal("Tucumán-CW", name(town, { b = "sep", text = "-" }, dir)) -- a separator is enough
+		assert.equal("Tucumán CW", name(town, { b = "sep", text = " " }, dir))
+		assert.equal("Tucumán(CW)", name(town, { b = "direction", before = "(", after = ")" })) -- as typed
+		assert.equal("Tucumán (CW", name(town, { b = "text", text = " (" }, dir))
+		assert.equal("001Tucumán", name(number, town)) -- only the direction gets a space
+		f.directionText = nil
+		assert.equal("Tucumán", name(town, dir))
+	end)
 	it("is empty on blocks saved by earlier builds", function()
 		local b = blocks.clean({ { b = "direction", as = "code" } }, "pax")[1]
 		assert.equal("", blocks.option(b, "before"))

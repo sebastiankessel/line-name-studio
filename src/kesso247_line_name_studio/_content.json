@@ -11,6 +11,7 @@
         "line_name_studio/glide.lua",
         "line_name_studio/guess.lua",
         "line_name_studio/i18n.lua",
+        "line_name_studio/list_view.lua",
         "line_name_studio/log.lua",
         "line_name_studio/loop_ccw@2x.tga",
         "line_name_studio/loop_cw@2x.tga",
@@ -37,6 +38,7 @@
         "line_name_studio/tab_short.lua",
         "line_name_studio/text.lua",
         "line_name_studio/toolbar_icon@2x.tga",
-        "line_name_studio/ui.lua"
+        "line_name_studio/ui.lua",
+        "line_name_studio/welcome.lua"
     ]
 }

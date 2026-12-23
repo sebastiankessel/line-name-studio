@@ -30,6 +30,7 @@ end
 function store.data()
 	if data then return data end
 	local ok, stored = pcall(api.gui.game.getGuiSaveData, MOD)
+	store.readFailed = not ok -- then the records below are not the save's: nothing may be written unasked
 	if not ok then log.once("could not read the save data: " .. tostring(stored)) end
 	if ok and type(stored) == "table" and stored.v then
 		data = stored
@@ -155,6 +156,10 @@ function store.saveDraft(s)
 	return false
 end
 
+-- { colors = true when the colors differ } when this save, already named by the mod, took settings another
+-- game changed: its lines do not match them yet. welcome.lua tells the player. Not saved.
+store.changed = nil
+
 --- Takes the shared settings when they are newer than this game's (once, when the data loads).
 function store.adoptShared()
 	local d = data
@@ -165,6 +170,9 @@ function store.adoptShared()
 	if at <= (d.sharedAt or 0) then return false end
 	local old = d.settings
 	d.settings = settings.adopt(old, shared.settings)
+	if d.started and not settings.same(old, d.settings) then
+		store.changed = { colors = not settings.same(old.colors, d.settings.colors) }
+	end
 	-- a draft takes the newer shared fields too, except those the player changed in it
 	if d.draft then
 		for _i, k in ipairs(settings.SHARED) do
@@ -178,6 +186,6 @@ function store.adoptShared()
 end
 
 --- For the specs: forget what was read.
-function store.reset() data = nil; dirty = false; pending = {} end
+function store.reset() data = nil; store.changed = nil; dirty = false; pending = {} end
 
 return store

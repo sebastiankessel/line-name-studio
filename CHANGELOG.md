@@ -3,12 +3,18 @@
 Newest first. The first release has no entry; entries start with the first version after it. The
 mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's changelog.
 
-## v1.2.0 (revision 4)
+## v1.2.0 (revision 4, uploaded 2026-12-23)
 
 - In the Line Manager, loop lines show a round arrow in place of CW or CCW. The name itself keeps its text.
 - Names that are too long for the Line Manager scroll while the mouse is on them, and a tooltip shows the full name.
 - You can switch off the arrows and the scrolling on the Settings tab.
 - The lists on the Short names tab now all start at the top, so the buttons stay in place when you switch lists.
+- Towns, Words and Cargo on the Short names tab now show two columns, so you turn fewer pages.
+- Every list on the Short names tab now has a search.
+- The Direction block now gets a space by itself when you leave the text around it empty: Tucumán CW, not TucumánCW.
+- When you rename a line yourself, the mod now locks its name. Unlock all lines on the Settings tab removes every lock.
+- In a save that is new to the mod, your existing lines start locked. A message explains this and offers to unlock them all.
+- When your naming settings changed in another game, a message says so when you load a save, and you can rename its lines with one click.
 
 ## v1.1.0 (revision 3, uploaded 2026-12-22)
 

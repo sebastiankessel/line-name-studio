@@ -58,6 +58,10 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 - [ ] D2. Towns: the search finds a town; a short name or code typed there shows in the preview.
 - [ ] D3. Words: Station → Sta. is listed; + Add a word adds a row.
 - [ ] D4. Cargo: a short name for Oil shows in a freight preview with short names on.
+- [ ] D6. Towns, Words and Cargo show two columns, filled from the top, without a scroll bar. The page
+      buttons only show when there is more than one page.
+- [ ] D7. The search works in all five lists, finds codes and short names too, and is empty again after a
+      switch to another list.
 - [ ] D5. Click through Roles, Types, Towns, Words and Cargo: the buttons and the top of each list stay
       in the same place, the window keeps its size, and no list needs its scroll bar.
 
@@ -96,6 +100,10 @@ Press **LNS probe** in the mod buttons at the top of the screen.
       Chips that don't fit the line are dimmed; the line's role has a ring.
 - [ ] G2. Click another role: the line is renamed (and recolored if Color auto).
 - [ ] G3. Rename the line by hand in the game: the mod leaves it, and Name locked shows.
+- [ ] G5. The same with the line window closed again: within some seconds the line has its lock (Settings,
+      Locks counts it), and Save and rename all lines leaves its name.
+- [ ] G6. Settings, Locks, Unlock all lines: the counts go to 0 and stay there. Names only change with the
+      next Save and rename.
 - [ ] G4. Name auto gives the line back to the mod; Color locked keeps a color you set.
 
 ## I. Line Manager: arrows and long names (not run in the game yet)
@@ -104,6 +112,12 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 
 - [ ] I1. A loop named `LC-B-001 CW | ...` shows a clockwise arrow in place of CW. The line window and
       the map still show CW. A line that goes out and back has no arrow.
+- [ ] I12. The text before the direction stays: `LC-B-004 | Salta | CW` shows ` | ` and then the arrow. A
+      name without the pattern's text before (`Misiones CW` while the pattern writes ` | CW`) keeps its
+      text until Save and rename all lines.
+- [ ] I14. With Text before empty the name reads `Tucumán CW` (the mod adds the space), and the arrow shows after it.
+- [ ] I13. A name with an arrow has as much room as the names around it, and its last letter and its arrow are whole. An arrow at
+      the end of a name shows also when the name is too long.
 - [ ] I2. A name without an arrow looks exactly as before: same place, same cut.
 - [ ] I3. The mouse on a cut name: the full name shows as a tooltip, and the name glides to its end,
       waits and starts over. It stops when the mouse leaves. A name that fits does not move.
@@ -137,3 +151,15 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 
 Copy every line starting with `[kesso247_line_name_studio]` from
 `~/Library/Application Support/Steam/userdata/82275375/3493540/local/crash_dump/stdout.txt`.
+
+## J. The first run in a save
+
+- [ ] J1. Load a save that has lines and never had the mod: after a moment a window says that the lines are
+      locked. No name or color changed.
+- [ ] J2. Keep them locked, save, load again: the window does not come back. Save and rename all lines leaves
+      the old lines, and a new line gets its name.
+- [ ] J3. In another such save, Unlock all and open the studio: the studio opens, with no locks.
+- [ ] J4. A save where the mod already renamed lines, and a new game with no lines, show no window.
+- [ ] J5. Change the pattern in one save and press Save and rename. Load another save that uses the mod: a
+      window says how many lines get a new name. Rename now renames them; Later changes nothing.
+- [ ] J6. The same with nothing changed, or with only a switch changed: no window.

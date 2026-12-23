@@ -101,8 +101,25 @@ T = {
 "Reset this language": "Restablecer este idioma", "Reset to defaults": "Restablecer valores", "→ no change": "→ sin cambios", "Back to the default codes, names and colors for this language.": "Vuelve a los códigos, nombres y colores por defecto de este idioma.",
 "Passenger roles first, then freight. Changing a code renames that role's lines.": "Primero los roles de pasajeros, después los de carga. Cambiar un código renombra las líneas de ese rol.",
 "Each language starts with its own codes and keeps your edits for that language.": "Cada idioma empieza con sus propios códigos y guarda tus cambios para ese idioma.",
-"Page {page} of {pages}": "Página {page} de {pages}", "Search towns": "Buscar ciudades", "{n} towns on this map": "{n} ciudades en este mapa",
-"In the game": "En el juego", "Short name": "Nombre corto", "No town matches.": "Ninguna ciudad coincide.",
+"Page {page} of {pages}": "Página {page} de {pages}", "Search": "Buscar", "{n} towns on this map": "{n} ciudades en este mapa",
+"In the game": "En el juego", "Short name": "Nombre corto", "Nothing matches.": "Nada coincide.",
+"When you rename a line yourself, its name is locked.": "Si cambias tú el nombre de una línea, ese nombre queda bloqueado.",
+"Locked names: {n}. Unlock them under Settings, Locks.": "Nombres bloqueados: {n}. Desbloquéalos en Ajustes, Bloqueos.",
+"Line Name Studio is new in this game": "Line Name Studio es nuevo en esta partida",
+"Your lines are locked ({n}). The mod won't change their names or colors.": "Tus líneas están bloqueadas ({n}). El mod no cambiará sus nombres ni sus colores.",
+"Unlock them if you want the mod to name and color them too. Even then, nothing changes until you press Save and rename all lines.": "Desbloquéalas si quieres que el mod también les ponga nombre y color. Aun así, nada cambia hasta que pulses Guardar y renombrar todas las líneas.",
+"After your first save, new lines get their names and colors from the mod.": "Después de tu primer guardado, las líneas nuevas reciben su nombre y su color del mod.",
+"You can lock or unlock one line in its window, or unlock all of them later under Settings, Locks.": "Puedes bloquear o desbloquear una línea en su ventana, o desbloquearlas todas más tarde en Ajustes, Bloqueos.",
+"Keep them locked": "Dejarlas bloqueadas",
+"Your naming settings changed in another game": "Tus ajustes de nombres cambiaron en otra partida",
+"This game now uses the new settings, but its lines still have the names from before. Lines that get a new name: {n}.": "Esta partida ya usa los ajustes nuevos, pero sus líneas todavía tienen los nombres de antes. Líneas que reciben un nombre nuevo: {n}.",
+"The colors changed too. Renaming also updates them.": "También cambiaron los colores. Al renombrar se actualizan.",
+"Locked lines stay as they are. You can also rename later with Save and rename all lines.": "Las líneas bloqueadas quedan como están. También puedes renombrar más tarde con Guardar y renombrar todas las líneas.",
+"Rename now": "Renombrar ahora",
+"Open the studio": "Abrir el estudio",
+"Later": "Más tarde",
+"Done. New names: {n}.": "Listo. Nombres nuevos: {n}.",
+"Unlock all and open the studio": "Desbloquear todas y abrir el estudio",
 "Empty fields use the gray suggestion: the Words list for short names, the first letters for codes.": "Los campos vacíos usan la sugerencia gris: la lista Palabras para los nombres cortos, las primeras letras para los códigos.",
 "Whole words that get shorter wherever short names are on: in stop, town and industry names. Station becomes Sta.": "Palabras enteras que se acortan donde los nombres cortos están activos: en nombres de paradas, ciudades e industrias. Estación pasa a Est.",
 "Word": "Palabra", "Short": "Corto", "Remove this word": "Quitar esta palabra", "Remove": "Quitar", "+ Add a word": "+ Añadir una palabra",
@@ -144,7 +161,7 @@ T.update({
     'Dropped when the block next to it is left out.': 'Se quita si el bloque de al lado se omite.',
 })
 T.update({"from {line}": "de {line}", "What it gives on your lines": "Lo que da en tus líneas"})
-T.update({'Direction': 'Sentido', 'CW': 'H', 'CCW': 'AH', 'Clockwise': 'Horario', 'Counterclockwise': 'Antihorario', 'Which way a loop line runs: CW for clockwise, CCW for counterclockwise. A loop has three or more stops and visits none twice. Handy for Local lines that circle a town.': 'En qué sentido gira una línea circular: H para horario, AH para antihorario. Una línea circular tiene tres paradas o más y no repite ninguna. Útil para líneas locales que rodean una ciudad.', 'Left out when the line is no loop, such as a line that goes out and back.': 'Se omite si la línea no es circular, por ejemplo una línea de ida y vuelta.', '+ Direction': '+ Sentido'})
+T.update({'Direction': 'Sentido', 'CW': 'H', 'CCW': 'AH', 'Clockwise': 'Horario', 'Counterclockwise': 'Antihorario', 'Which way a loop line runs: CW for clockwise, CCW for counterclockwise. A loop has three or more stops and visits none twice. Handy for Local lines that circle a town. The mod keeps a space around it by itself.': 'En qué sentido gira una línea circular: H para horario, AH para antihorario. Una línea circular tiene tres paradas o más y no repite ninguna. Útil para líneas locales que rodean una ciudad. El mod deja un espacio a su alrededor por su cuenta.', 'Left out when the line is no loop, such as a line that goes out and back.': 'Se omite si la línea no es circular, por ejemplo una línea de ida y vuelta.', '+ Direction': '+ Sentido'})
 T.update({"Each button adds just that character. For spaces around it, type your own below (up to 5 characters, spaces count).": "Cada botón añade solo ese carácter. Para tener espacios alrededor, escribe el tuyo abajo (hasta 5 caracteres, los espacios cuentan)."})
 T.update({"Each role has its own color. Pick them below.": "Cada rol tiene su propio color. Elígelos abajo.", "A line with Color locked keeps its color.": "Una línea con el color bloqueado conserva su color."})
 T.update({"Save and rename all lines": "Guardar y renombrar todas", "Goes through all your lines at once: {n} get a new name, the others already match. Lines with Name locked keep theirs.": "Recorre todas tus líneas de una vez: {n} reciben un nombre nuevo, las demás ya coinciden. Las líneas con el nombre bloqueado conservan el suyo."})

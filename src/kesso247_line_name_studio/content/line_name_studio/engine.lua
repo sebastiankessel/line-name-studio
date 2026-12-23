@@ -269,11 +269,22 @@ local function value(b, facts, ctx, over)
 	return nil
 end
 
+-- The direction never touches a letter or digit next to it: with nothing else between them, a space comes in
+-- (Tucumán CW, not TucumánCW). left and right are blocks with the values lv and rv.
+local function needsSpace(left, lv, right, rv)
+	local open = right.b == "direction" and (right.before or "") == "" or left.b == "direction" and (left.after or "") == ""
+	if not open then return false end
+	local function touches(b, ch) return b.b == "direction" or ch ~= nil and (text.isLetter(ch) or ch:match("^%d$") ~= nil) end
+	local l = text.chars(lv)
+	return touches(left, l[#l]) and touches(right, text.chars(rv)[1])
+end
+
 --- Joins the block values. A separator stays only between two blocks that have a value; when an
 -- empty block sat between two values, only the first separator before it is kept.
 local function join(pattern, values)
 	local out = {}
 	local pendingSeps, sawEmpty, haveValue = {}, false, false
+	local last, lastValue
 	for i, b in ipairs(pattern) do
 		if b.b == "sep" then
 			pendingSeps[#pendingSeps + 1] = b.text or ""
@@ -283,13 +294,12 @@ local function join(pattern, values)
 				sawEmpty = true
 			else
 				if haveValue then
-					if sawEmpty then
-						if pendingSeps[1] then out[#out + 1] = pendingSeps[1] end
-					else
-						out[#out + 1] = table.concat(pendingSeps)
-					end
+					local sep = sawEmpty and (pendingSeps[1] or "") or table.concat(pendingSeps)
+					if sep == "" and needsSpace(last, lastValue, b, v) then sep = " " end
+					out[#out + 1] = sep
 				end
 				out[#out + 1] = v
+				last, lastValue = b, v
 				haveValue = true
 				pendingSeps, sawEmpty = {}, false
 			end
