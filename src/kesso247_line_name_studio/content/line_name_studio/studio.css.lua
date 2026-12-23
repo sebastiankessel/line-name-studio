@@ -24,7 +24,10 @@ function data()
 	add("BoxLayout!lns-name > *, BoxLayout!lns-name-strip > *", { gravity = { 0, 0.5 } })
 	add("BoxLayout!lns-name-rest", { gravity = { 0, 0.5 }, innerSpacing = { 0, 0 } })
 	add("BoxLayout!lns-name-rest > *", { gravity = { 0, 0 } })
-	add("ScrollArea!lns-name-view ScrollBar", { visibility = "folded" }) -- seen in the game: it drew a line under the name
+	-- No bar under the name. ScrollBarPolicy.Simple draws a thin line that these rules don't reach (seen in the
+	-- game), so name_cell.lua uses AsNeeded.
+	add("ScrollArea!lns-name-view ScrollBar", { visibility = "transparent" })
+	add("ScrollArea!lns-name-view ScrollBar!horizontal", { size = { -1, 0 }, minSize = { 0, 0 }, maxSize = { -1, 0 }, margin = { 0, 0, 0, 0 } })
 	add("ImageView!lns-loop", { size = { 14, 14 }, margin = { 0, 3, 0, 3 }, padding = { 0, 0, 0, 0 } })
 	add("TextView!lns-ruler", { margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
 	local ok, colors = pcall(function()

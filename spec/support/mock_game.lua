@@ -148,7 +148,7 @@ function mock.reset()
 	end
 	local builtin = setmetatable({ type = {
 		Orientation = { Horizontal = 1, Vertical = 2 },
-		ScrollBarPolicy = { AlwaysOff = 1, AsNeededButAlwaysReserveSpace = 2, Simple = 3 },
+		ScrollBarPolicy = { AlwaysOff = 1, AsNeededButAlwaysReserveSpace = 2, Simple = 3, AsNeeded = 4 },
 		ImageViewScaling = { AutoFit = 1 },
 	} }, { __index = function(t, k) local f = widget(k); rawset(t, k, f); return f end })
 	local react = {

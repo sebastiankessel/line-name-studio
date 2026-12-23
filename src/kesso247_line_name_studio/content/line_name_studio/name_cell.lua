@@ -17,6 +17,7 @@ local glide = require(MOD .. "::/line_name_studio/glide.lua")
 local cell = {}
 
 local RULER = 32 -- pixels; see glide.measure
+local ARROW = 20 -- pixels an arrow takes with its margins, as !lns-loop in studio.css.lua
 local SETTLE = 3 -- steps until new pieces have their places
 
 local function widthOf(ref)
@@ -44,7 +45,15 @@ local function ruler(ref)
 		styleSheet = styleutil.makeStyle{ size = { RULER, 1 }, minSize = { RULER, 1 }, maxSize = { RULER, 1 } } } })
 end
 
--- the name's pieces, side by side, and the ruler at the end
+local function icon(direction)
+	return builtin.ImageView{ meta = { class = "lns-loop" }, path = arrows.ICONS[direction],
+		scaling = builtin.type.ImageViewScaling.AutoFit }
+end
+
+-- An arrow that ends the name stands next to the moving part, so it shows however long the name is.
+local function isLast(arrow) return arrow ~= nil and not arrow.after:find("%S") end
+
+-- the pieces that move, side by side, and the ruler at the end
 local function pieces(params, rulerRef)
 	local out = {}
 	local function add(t)
@@ -52,8 +61,7 @@ local function pieces(params, rulerRef)
 	end
 	if params.arrow then
 		add((params.arrow.before:gsub("%s+$", "")))
-		out[#out + 1] = builtin.ImageView{ meta = { class = "lns-loop" }, path = arrows.ICONS[params.arrow.direction],
-			scaling = builtin.type.ImageViewScaling.AutoFit }
+		if not isLast(params.arrow) then out[#out + 1] = icon(params.arrow.direction) end
 		add((params.arrow.after:gsub("^%s+", "")))
 	else
 		add(params.name)
@@ -69,6 +77,8 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 	local size = react.useState(nil) -- glide.measure's answer, with the name it is for
 	local offset = react.useState(0)
 	local run = react.useRef(nil) -- { name, steps, since }
+	local last = isLast(params.arrow)
+	local space = last and math.max(1, params.rest - ARROW) or params.rest -- for the part that moves
 	react.onStep(function()
 		local ok, err = pcall(function()
 			local r = run:get()
@@ -83,7 +93,7 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 				if r.steps < SETTLE then return end
 				m = glide.measure(widthOf(viewRef), widthOf(stripRef), widthOf(rulerRef), RULER)
 				if m == nil then return end
-				m.view, m.distance = params.rest, math.max(0, m.full - params.rest)
+				m.view, m.distance = space, math.max(0, m.full - space)
 				m.name = params.name
 				if m.distance > 1 then
 					log.once(string.format("long names move: %.0f px of room, the first one needs %.0f", m.view, m.full))
@@ -109,7 +119,7 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 	local ok, node = pcall(function()
 		local m = size:old()
 		if m and m.name ~= params.name then m = nil end
-		local width = params.rest
+		local width = space
 		if params.arrow and m and m.full + 1 < width then width = math.ceil(m.full) + 1 end
 		local x = m and offset:old() or 0
 		local shift = api.gui.StyleSheet.new()
@@ -123,7 +133,7 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 					styleSheet = styleutil.makeStyle{ size = { width, -1 }, maxSize = { width, -1 } },
 					tooltip = m and m.distance > 1 and params.name or nil,
 				},
-				horizontalPolicy = builtin.type.ScrollBarPolicy.Simple,
+				horizontalPolicy = builtin.type.ScrollBarPolicy.AsNeeded,
 				verticalPolicy = builtin.type.ScrollBarPolicy.AlwaysOff,
 				disableMouseScrolling = true,
 				disableGamepadNavigation = true,
@@ -132,6 +142,7 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 					layout = row(pieces(params, rulerRef), "lns-name-strip"),
 				}),
 			}),
+			last and icon(params.arrow.direction) or nil,
 		}, "lns-name")
 	end)
 	if ok then return node end
@@ -191,10 +202,10 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 			return cell.View{ name = params.name, class = params.class, arrow = arrow, rest = room(), moving = moving }
 		end
 		waiting:set(arrow ~= nil)
-		-- a direction of one letter (Spanish H) is narrower than the arrow: ask the row for a little more
-		local short = arrow and #params.name - #arrow.before - #arrow.after < 2
+		-- the arrow and its margins are wider than the text they replace (seen in the game with " | CW"):
+		-- ask the row for more; what the name does not need goes back once its pieces are measured
 		return builtin.BoxLayout{ meta = { class = "lns-name-rest" }, orientation = builtin.type.Orientation.Vertical,
-			children = { native(params, textRef, short and ("\194\160"):rep(4) or nil), ruler(rulerRef) } }
+			children = { native(params, textRef, arrow and ("\194\160"):rep(8) or nil), ruler(rulerRef) } }
 	end)
 	if not ok then
 		log.once("could not set up a name: " .. tostring(node))

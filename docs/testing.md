@@ -115,8 +115,8 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 - [ ] I12. The text before the direction stays: `LC-B-004 | Salta | CW` shows ` | ` and then the arrow. A
       name without the pattern's text before (`Misiones CW` while the pattern writes ` | CW`) keeps its
       text until Save and rename all lines.
-- [ ] I13. A name with an arrow has as much room as the names around it, and its arrow is visible when
-      the name fits.
+- [ ] I13. A name with an arrow has as much room as the names around it, and its arrow is whole. An arrow at
+      the end of a name shows also when the name is too long.
 - [ ] I2. A name without an arrow looks exactly as before: same place, same cut.
 - [ ] I3. The mouse on a cut name: the full name shows as a tooltip, and the name glides to its end,
       waits and starts over. It stops when the mouse leaves. A name that fits does not move.

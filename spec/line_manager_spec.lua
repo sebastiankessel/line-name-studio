@@ -213,6 +213,27 @@ describe("the name in a row", function()
 		mod("store").saveSettings(s)
 		assert.same({ "LC-B-001 | CW | X" }, flat(mock.render(Name, p)))
 	end)
+	it("keeps an arrow at the end of a long name out of the part that moves", function()
+		local w = mock.reset()
+		local Name = mod("name_cell").Name
+		loop(w, "LC-B-001 | CW", true)
+		mod("store").saveSettings(withDirection())
+		local p = { entity = 20, name = "LC-B-001 | CW", class = "" }
+		mock.widths = { TextView = 0.24, ruler = 0.032, view = 0.22, strip = 0.332 }
+		mock.render(Name, p)
+		for _i = 1, 3 do mock.steps[1]() end
+		local node = mock.render(Name, p)
+		assert.same({ "LC-B-001 |", "loop_cw" }, flat(node))
+		local area = first(node, "ScrollArea")
+		assert.same({ "LC-B-001 |" }, flat(area))
+		assert.truthy(math.abs(area.meta.styleSheet.size[1] - 220) < 0.001) -- 240 without the arrow's 20
+		mock.mouse({ type = 1 })
+		mock.render(Name, p)
+		for _i = 1, 3 do mock.step() end
+		mock.time = 0.7 + 80 / 45 + 0.5
+		mock.step()
+		assert.equal(-80, first(mock.render(Name, p), "ScrollArea").content.meta.styleSheet.padding[4])
+	end)
 	it("stays plain text when nothing can be measured", function()
 		local w = mock.reset()
 		loop(w, "X | CW", true)

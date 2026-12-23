@@ -25,7 +25,8 @@ row with its own and drawing pictures there; the stored name stays plain text.
 4. `name_cell.lua` draws it. Every name starts as the game's own TextView with `tooltipWhenClipped`, so
    the row gives it the room it gives any name. That width is measured against a ruler of a known size.
    Then an arrow name, or a name with the mouse on it, is drawn in a ScrollArea of that width, and
-   `glide.lua` moves it. When nothing can be measured, the plain text stays.
+   `glide.lua` moves it (seen working on 2026-12-22). An arrow at the end of the name stands next to the
+   ScrollArea, so it always shows. When nothing can be measured, the plain text stays.
 5. The arrows (`loop_cw@2x.tga`, `loop_ccw@2x.tga`) come from `tools/art/make_arrows.py`. Nothing is
    copied from Visual Auto Namer or Line Roles.
 6. Two switches in Settings, Line Manager, both on by default.
@@ -38,8 +39,6 @@ row with its own and drawing pictures there; the stored name stays plain text.
 
 ## Not known until it runs in the game
 
-- Whether the ruler can be measured. The first version used an empty Component, and in the game names
-  neither moved nor got their width; that it was the ruler is a guess. The log says what was measured
-  ("long names move: ...") or that nothing could be ("could not measure a name").
-- Whether the folded scroll bar is really gone.
+- Whether the bar under the name is gone (AsNeeded with a transparent bar instead of Simple).
+- Whether every arrow is whole: the row is asked for 8 no-break spaces more than the text.
 - Whether the row stays still when the TextView and the ScrollArea change places.
