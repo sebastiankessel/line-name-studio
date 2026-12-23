@@ -54,6 +54,22 @@ local function textBefore(entity, f)
 	return at and name:sub(1, at - 1) or nil
 end
 
+--- Does a stop, town, industry or hub of the line have this word in its name (Plaza H)?
+local function inStops(f, word)
+	for _i, s in ipairs(f.stops) do
+		for _k, v in pairs(s) do
+			if type(v) == "string" and #arrows.places(v, word) > 0 then return true end
+		end
+	end
+	return false
+end
+
+--- Is this the line's number, written in letters (line 8 is H)?
+local function isNumber(entity, word)
+	local rec = store.line(entity)
+	return rec ~= nil and rec.n ~= nil and engine.formatNumber(rec.n, "letters", text.len(word)) == word
+end
+
 local function find(entity, name)
 	local loop = facts.loop(entity)
 	if loop == nil then return nil end
@@ -74,7 +90,7 @@ local function find(entity, name)
 		place = places[1]
 		local word, s, lang = name:sub(place.from, place.to), store.settings(), i18n.lang()
 		if word == f.typeCode or word == (settings.typeView(s, f.typeCode, lang, i18n.tr)) then return nil end
-		if naming.nameFor(entity, f, s, lang) == name then return nil end
+		if inStops(f, word) or isNumber(entity, word) or naming.nameFor(entity, f, s, lang) == name then return nil end
 	end
 	return { direction = loop.direction, before = name:sub(1, place.from - 1), after = name:sub(place.to + 1) }
 end

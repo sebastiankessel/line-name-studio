@@ -20,7 +20,8 @@ row with its own and drawing pictures there; the stored name stays plain text.
    next TextView of that row. TextView is watched only between those two calls.
 3. `arrows.lua` finds the direction in the name. The line must be a loop and its own direction must
    stand in the name where the line's pattern writes it (Spanish `H` is also the helicopter type). In a
-   name of the player's own, a single match that is not the type code will do.
+   name of the player's own, or one written with earlier settings, a single match will do, unless it is
+   the type code, the line's number in letters or part of a stop's name.
 4. `name_cell.lua` draws it. Without an arrow it is the game's own TextView with `tooltipWhenClipped`,
    the game's own "tooltip only when the text is cut". While the mouse is on it, a ScrollArea of the
    same measured width takes its place and `glide.lua` moves the name. A name with an arrow always has
