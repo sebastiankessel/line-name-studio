@@ -58,6 +58,8 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 - [ ] D2. Towns: the search finds a town; a short name or code typed there shows in the preview.
 - [ ] D3. Words: Station → Sta. is listed; + Add a word adds a row.
 - [ ] D4. Cargo: a short name for Oil shows in a freight preview with short names on.
+- [ ] D5. Click through Roles, Types, Towns, Words and Cargo: the buttons and the top of each list stay
+      in the same place, the window keeps its size, and no list needs its scroll bar.
 
 ## E. Colors
 
@@ -95,6 +97,27 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 - [ ] G2. Click another role: the line is renamed (and recolored if Color auto).
 - [ ] G3. Rename the line by hand in the game: the mod leaves it, and Name locked shows.
 - [ ] G4. Name auto gives the line back to the mod; Color locked keeps a color you set.
+
+## I. Line Manager: arrows and long names (not run in the game yet)
+
+Use a line whose name holds the Direction block, and one with a name too long for its row.
+
+- [ ] I1. A loop named `LC-B-001 CW | ...` shows a clockwise arrow in place of CW. The line window and
+      the map still show CW. A line that goes out and back has no arrow.
+- [ ] I2. A name without an arrow looks exactly as before: same place, same cut.
+- [ ] I3. The mouse on a cut name: the full name shows as a tooltip, and the name glides to its end,
+      waits and starts over. It stops when the mouse leaves. A name that fits does not move.
+- [ ] I4. The row does not jump when the mouse comes to a name, also the very first time. No scroll
+      bar shows under the name.
+- [ ] I5. Click, double-click, rename (pencil) and the color button still work on such rows. The mouse
+      wheel over a name scrolls the list.
+- [ ] I6. While one line is being renamed, the other lines and the depots keep their right names.
+- [ ] I7. Settings, Line Manager: each switch turns its part off after Save and rename all lines.
+- [ ] I8. The same with small, medium and large text, and in Spanish (H, AH).
+- [ ] I9. Line Manager Stats on: its columns stay in line, and names with an arrow don't push them.
+- [ ] I10. Visual Auto Namer on, with and without Line Manager Stats: its own names stay as it draws
+      them; the other lines have ours.
+- [ ] I11. The Argentina save (196 lines): the Line Manager opens and scrolls as fast as before.
 
 ## H. Automatic
 

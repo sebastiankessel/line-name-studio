@@ -272,6 +272,29 @@ function facts.direction(points)
 	return area > 0 and "ccw" or "cw"
 end
 
+--- The game language's texts for a direction.
+local function directionText(direction)
+	return {
+		code = direction == "cw" and i18n.tr("CW") or i18n.tr("CCW"),
+		word = direction == "cw" and i18n.tr("Clockwise") or i18n.tr("Counterclockwise"),
+	}
+end
+
+--- Only a line's direction: { direction, text = { code, word } }, or nil when it is no loop. Much less
+-- to read than facts.line.
+function facts.loop(entity)
+	local line = try(api.engine.getComponent, entity, ct().LINE)
+	if line == nil or line.stops == nil then return nil end
+	local points = {}
+	for i = 1, #line.stops do
+		local stop = line.stops[i]
+		local x, y = positionOf(stationOf(stop))
+		points[i] = { group = stop.stationGroup, x = x, y = y }
+	end
+	local direction = facts.direction(points)
+	return direction and { direction = direction, text = directionText(direction) } or nil
+end
+
 --- The facts of one line (engine.lua describes them), or nil when it can't be read.
 function facts.line(entity)
 	local line = try(api.engine.getComponent, entity, ct().LINE)
@@ -326,10 +349,7 @@ function facts.line(entity)
 	local direction = facts.direction(stops)
 	return {
 		direction = direction,
-		directionText = direction and {
-			code = direction == "cw" and i18n.tr("CW") or i18n.tr("CCW"),
-			word = direction == "cw" and i18n.tr("Clockwise") or i18n.tr("Counterclockwise"),
-		} or nil,
+		directionText = direction and directionText(direction) or nil,
 		entity = entity,
 		kind = kind,
 		typeCode = typeCode,

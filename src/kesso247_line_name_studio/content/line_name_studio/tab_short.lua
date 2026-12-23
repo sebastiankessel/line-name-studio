@@ -262,7 +262,9 @@ function M.render(ctx)
 	elseif which == "words" then body = wordsView(ctx)
 	elseif which == "cargo" then body = cargoView(ctx)
 	else body = rolesView(ctx) end
-	return ui.block({ size = { M.WIDTH, M.BODY_H } }, ui.vbox({ subTabs(ctx), ui.gap(1, 12), body }))
+	-- a scroll area, like Colors and Settings: it keeps its content at the top. A block of this height
+	-- puts a shorter list in the middle, so the list buttons moved up and down from list to list.
+	return ui.scroll(ui.vbox({ subTabs(ctx), ui.gap(1, 12), body }), M.WIDTH, M.BODY_H)
 end
 
 return M

@@ -134,11 +134,21 @@ function mock.reset()
 	local hooks = { list = {}, i = 0 }
 	mock.hooks = hooks
 	local function widget(kind)
-		return function(params) params = params or {}; params.__kind = kind; return params end
+		return function(ref, params)
+			if not (type(ref) == "table" and ref.__ref) then ref, params = nil, ref end
+			params = params or {}
+			params.__kind = kind
+			-- a referenced node is as wide as mock.widths says: its kind's width, in screen units
+			if ref then
+				local w = (mock.widths or {})[params.content and "view" or params.layout and "strip" or kind]
+				ref.__ref:set(w and { getPosition = function(_s, h) return { x = 0.1 + h * w } end } or nil)
+			end
+			return params
+		end
 	end
 	local builtin = setmetatable({ type = {
 		Orientation = { Horizontal = 1, Vertical = 2 },
-		ScrollBarPolicy = { AlwaysOff = 1, AsNeededButAlwaysReserveSpace = 2 },
+		ScrollBarPolicy = { AlwaysOff = 1, AsNeededButAlwaysReserveSpace = 2, Simple = 3 },
 		ImageViewScaling = { AutoFit = 1 },
 	} }, { __index = function(t, k) local f = widget(k); rawset(t, k, f); return f end })
 	local react = {
@@ -157,9 +167,40 @@ function mock.reset()
 			hooks.list[hooks.i] = slot
 			return { get = function() return slot.value end, set = function(_s, v) slot.value = v end }
 		end,
+		useNodeRef = function()
+			hooks.i = hooks.i + 1
+			local slot = hooks.list[hooks.i] or {}
+			hooks.list[hooks.i] = slot
+			return { hasExpired = function() return slot.value == nil end, get = function() return slot.value end,
+				set = function(_s, v) slot.value = v end }
+		end,
+		ref = function(r) return { __ref = r } end,
+		onMouseEvent = function(fn) mock.mouse = fn end,
+		GetRecipeId = function(fn) return mock.recipeIds[fn] end,
+		getCurrentRecipeName = function() return mock.recipeName end,
 		onStep = function(fn) mock.step = fn end,
 		onEvent = function() end,
 	}
+	-- the Line Manager's pieces, and the game's table of replaced recipes
+	mock.recipeName, mock.time, mock.widths = nil, 0, {}
+	local line_react_util = {}
+	_react = { recipeReplace = {}, originalRecipeFn = {} } -- luacheck: ignore 121
+	mock.recipeIds = {}
+	local function recipe(id, original)
+		if id ~= 1 then _react.originalRecipeFn[id] = original end -- the game does not promise one for a builtin
+		local fn = function(...) return (_react.recipeReplace[id] or original)(...) end
+		mock.recipeIds[fn] = id
+		return fn
+	end
+	rawset(builtin, "TextView", recipe(1, widget("TextView")))
+	line_react_util.ColorWidget = recipe(2, widget("ColorWidget"))
+	line_react_util.ManagerNotificationWidget = recipe(3, widget("Notifications"))
+	mock.replacementApi = { ReplaceRecipe = function(fn, new) _react.recipeReplace[mock.recipeIds[fn]] = new end }
+	mock.builtin, mock.line_react_util = builtin, line_react_util
+	api.util = { getApplicationTime = function() return mock.time end }
+	api.gui.StyleSheet = { new = function() return {} end }
+	api.gui.mouse = { Event = { Type = { Entered = 1, Exited = 2, Pressed = 3 } } }
+
 	local windows = { opened = 0 }
 	windows.addSingletonWindow = function() windows.opened = windows.opened + 1 end
 	windows.removeAllWindows = function() end
@@ -167,6 +208,7 @@ function mock.reset()
 	local modules = {
 		["::/gui/main/react.lua"] = react,
 		["::/gui/main/builtin.lua"] = builtin,
+		["::/gui/line_vehicle_mgmt/line_react_util.tl"] = line_react_util,
 		["::/gui/main/styleutil.tl"] = { makeStyle = function(t) return t end },
 		["::/gui/main/game_react_globals.tl"] = { getDefaultWindowApi = function() return windows end },
 		["::/gui/main/main_mod_button_area.tl"] = { MainModButtonAreaExtension = "point" },

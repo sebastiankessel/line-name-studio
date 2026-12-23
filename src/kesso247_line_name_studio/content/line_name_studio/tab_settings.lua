@@ -1,4 +1,4 @@
---- The Settings tab: the three switches (saved with Save), and two actions that run at once:
+--- The Settings tab: the switches (saved with Save), and two actions that run at once:
 -- rename and recolor every line now, and unlock every line.
 local MOD = "kesso247_line_name_studio"
 local ui = require(MOD .. "::/line_name_studio/ui.lua")
@@ -53,6 +53,13 @@ function M.render(ctx)
 		ui.gap(1, 6),
 		ui.toggle(tr("Same settings in every game"), d.auto.shared, function(on) ctx.update(function(x) x.auto.shared = on end) end,
 			{ tooltip = tr("Save also keeps these settings for your other games. Town short names stay in each game.") }),
+	}))
+	add(section(tr("Line Manager"), {
+		ui.toggle(tr("Show the direction as an arrow"), d.manager.arrows, function(on) ctx.update(function(x) x.manager.arrows = on end) end,
+			{ tooltip = tr("Draws the Direction block of a loop line as a round arrow in the Line Manager. The name itself keeps its text.") }),
+		ui.gap(1, 6),
+		ui.toggle(tr("Scroll long names under the mouse"), d.manager.scroll, function(on) ctx.update(function(x) x.manager.scroll = on end) end,
+			{ tooltip = tr("A name that is too long for the Line Manager moves while the mouse is on it.") }),
 		ui.gap(1, 6),
 		ui.small(tr("These switches take effect when you press Save and rename all lines."), ui.MUTED),
 	}))

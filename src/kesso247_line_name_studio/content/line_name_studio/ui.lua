@@ -86,7 +86,9 @@ function ui.blockOf(def, children, vertical)
 	for _i, k in ipairs({ "backgroundColor", "borderColor", "borderWidth", "padding" }) do
 		if def[k] then s[k] = def[k] end
 	end
-	-- The content starts at the top left of the block, whatever the block's size. A block's own
+	-- For a block with a fixed height that is taller than its content, use ui.scroll: seen in the game,
+	-- such a block still puts the content in the middle of its height.
+	-- The content starts at the left of the block, whatever the block's size. A block's own
 	-- layout always fills the block and shares the spare room out among its items (learned in the
 	-- game: short lists floated or spread down the block). So the content sits in a FloatingLayout
 	-- child anchored at h = 0, v = 0, at its own size, the way the game anchors its own overlays.
