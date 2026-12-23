@@ -81,9 +81,10 @@ local function lineList(ctx)
 	elseif mode == "type" then
 		local cells = {}
 		for _i, t in ipairs(settings.TYPES) do
-			cells[#cells + 1] = colorRow(t.code .. "  " .. tr(t.name), settings.typeColor(d, t.code), function(hex)
+			local code, name = settings.typeView(d, t.code, lang, tr)
+			cells[#cells + 1] = colorRow(code .. "  " .. name, settings.typeColor(d, t.code), function(hex)
 				ctx.update(function(x) x.colors.types[t.code] = hex end)
-			end, tr("Color of {type} lines", { type = tr(t.name) }), { t.color })
+			end, tr("Color of {type} lines", { type = name }), { t.color })
 		end
 		add(grid(cells))
 	elseif mode == "cargo" then

@@ -10,7 +10,7 @@ placeholder with its file name.
 | `2.png` | Line names | `studio`; tiles `roles`, `blocks`, `preview` |
 | `3.png` | Short names | `short` |
 | `4.png` | Vehicles and colors | `vehicles`; below it `colors` |
-| `5.png` | Your lines, your call | `settings`; below it `panel` |
+| `5.png` | Roles and locks | `settings`; below it `panel` |
 
 `roles`, `blocks` and `preview` are crops of `studio.png`, not separate shots.
 

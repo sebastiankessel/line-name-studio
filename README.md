@@ -1,9 +1,9 @@
 # Line Name Studio
 
-A Transport Fever 3 mod by Kesso247: name and color your lines with roles and patterns you click
-together, with a live preview of your own lines.
+A Transport Fever 3 mod by Kesso247: name and color your lines by role, with patterns you
+build from blocks and a live preview of your own lines.
 
-Status: version 1.0.1 (revision 2). First uploaded to mod.io on 2026-12-21. See `docs/testing.md`.
+Status: version 1.1.0 (revision 3). First uploaded to mod.io on 2026-12-21. See `docs/testing.md`.
 
 ## Layout
 

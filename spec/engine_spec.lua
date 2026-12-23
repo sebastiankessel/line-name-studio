@@ -195,6 +195,29 @@ describe("route: hubs and repeated town names", function()
 	end)
 end)
 
+describe("the Direction block's own text", function()
+	it("shows and goes with the direction", function()
+		local f = { kind = "pax", typeCode = "B", stops = { stop("A", "A", "1"), stop("B", "B", "2"), stop("C", "C", "3") } }
+		local function name(dir, rest)
+			f.directionText = dir and { code = "CW", word = "Clockwise" } or nil
+			local p = { { b = "role" }, { b = "sep", text = "-" }, { b = "number", width = 3 }, rest[1] }
+			for i = 2, #rest do p[#p + 1] = rest[i] end
+			return (engine.render(p, f, { roleCode = "LC", number = 1 }))
+		end
+		local before = { { b = "direction", before = " " }, { b = "sep", text = " | " }, { b = "route" } }
+		assert.equal("LC-001 CW | A – C", name(true, before))
+		assert.equal("LC-001 | A – C", name(false, before))
+		local after = { { b = "sep", text = " - " }, { b = "direction", as = "word", after = " - " }, { b = "route" } }
+		assert.equal("LC-001 - Clockwise - A – C", name(true, after))
+		assert.equal("LC-001 - A – C", name(false, after))
+	end)
+	it("is empty on blocks saved by earlier builds", function()
+		local b = blocks.clean({ { b = "direction", as = "code" } }, "pax")[1]
+		assert.equal("", blocks.option(b, "before"))
+		assert.equal("", blocks.option(b, "after"))
+	end)
+end)
+
 describe("vehicle blocks", function()
 	it("writes model and year", function()
 		local p = { { b = "line_name" }, { b = "sep", text = " " }, { b = "model" }, { b = "sep", text = " " }, { b = "year", digits = "2" } }

@@ -203,8 +203,9 @@ local function value(b, facts, ctx, over)
 		if b.as == "name" then return ctx.roleName end
 		return ctx.roleCode
 	elseif id == "type" then
-		if b.as == "name" then return facts.typeName or facts.typeCode end
-		return facts.typeCode
+		local own = short and short.types and short.types[facts.typeCode] or {}
+		if b.as == "name" then return own.name or facts.typeName or facts.typeCode end
+		return own.code or facts.typeCode
 	elseif id == "number" or id == "line_number" then
 		return engine.formatNumber(ctx.number or 1, b.style, b.width or 3)
 	elseif id == "vehicle_number" then
@@ -255,8 +256,11 @@ local function value(b, facts, ctx, over)
 	elseif id == "direction" then
 		local d = facts.directionText
 		if d == nil then return nil end
-		if b.as == "word" then return d.word end
-		return d.code
+		local t = d.code
+		if b.as == "word" then t = d.word end
+		if t == nil or t == "" then return nil end
+		-- the block's own separators: they show and go with the direction
+		return (b.before or "") .. t .. (b.after or "")
 	elseif id == "text" then
 		local t = b.text
 		if t == nil or t == "" then return nil end

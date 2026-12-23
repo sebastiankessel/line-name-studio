@@ -24,7 +24,7 @@ function naming.role(key, s, lang)
 end
 
 function naming.short(s)
-	return { towns = s.towns, words = s.words, cargo = s.cargo }
+	return { towns = s.towns, words = s.words, cargo = s.cargo, types = s.types and s.types[i18n.lang()] }
 end
 
 --- Did a line change since the mod guessed its role? A guess made while the line was being built can
@@ -123,10 +123,12 @@ function naming.update(entity, opts)
 	noteGuess(rec, source, f)
 	rec.role, rec.t, rec.n = roleKey, f.typeCode, number
 	rec.sig, rec.planned = facts.signature(f), nil
+	-- a pattern whose blocks are all left out for this line: it keeps the name it has
+	if name == "" then name = current end
 	local result = "same"
 	if rec.nameLock and not opts.unlock then
 		result = "locked"
-	elseif name ~= current and name ~= "" then
+	elseif name ~= current then
 		facts.setName(entity, name)
 		rec.prev, rec.name = current, name
 		result = "renamed"
@@ -279,7 +281,7 @@ function naming.countChanges(s, lang, limit)
 			local f = naming.factsOf(e)
 			if f then
 				local name = naming.nameFor(e, f, s, lang)
-				if name and name ~= facts.name(e) then n = n + 1 end
+				if name and name ~= "" and name ~= facts.name(e) then n = n + 1 end
 			end
 		end
 	end

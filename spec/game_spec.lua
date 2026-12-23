@@ -49,6 +49,12 @@ describe("naming", function()
 		assert.equal("XF-TM-001 | Santa Cruz | Fuel, Stone, Fish", mock.world.names[10])
 		assert.equal("same", m.naming.update(10))
 	end)
+	it("leaves a line's name alone when every block of its pattern is left out", function()
+		local m = load()
+		m.store.settings().patterns.pax = { { b = "direction" } }
+		assert.equal("same", m.naming.update(12))
+		assert.equal("Bus line", mock.world.names[12])
+	end)
 	it("locks a name the player changed by hand", function()
 		local m = load()
 		m.naming.update(11)
@@ -412,6 +418,214 @@ describe("studio window", function()
 			local after = mock.texts(mock.render(m.studio.Window, {}).content.children[1])
 			assert.falsy(after:find("hit an error", 1, true), label .. ": " .. after)
 		end
+	end)
+end)
+
+describe("a draft that is not applied yet", function()
+	local function show(m) return mock.render(m.studio.Window, {}).content.children[1] end
+	-- closing drops the window's own state; the next opening starts from new hooks
+	local function reopen(m)
+		mock.render(m.studio.Window, {}).onClose()
+		mock.hooks.list = {}
+		m.studio.open()
+		return show(m)
+	end
+	local function begin()
+		local m = load()
+		m.studio.open()
+		return m
+	end
+	-- one edit: the length limit's + button (60 to 65)
+	local function edit(m)
+		local plus = {}
+		local function walk(n)
+			if type(n) ~= "table" then return end
+			if n.__kind == "Button" and mock.texts(n.content or {}) == "+" then plus[#plus + 1] = n end
+			for k, v in pairs(n) do if type(v) == "table" and k ~= "meta" then walk(v) end end
+		end
+		walk(show(m))
+		assert.equal(1, #plus)
+		plus[1].onClick()
+	end
+	local function has(node, s) return mock.texts(node):find(s, 1, true) ~= nil end
+	local LIMIT = "of 65 characters"
+
+	it("is still there when the window opens again", function()
+		local m = begin()
+		assert.falsy(has(show(m), "You have unsaved changes."))
+		edit(m)
+		local node = reopen(m)
+		assert.truthy(has(node, LIMIT), mock.texts(node))
+		assert.truthy(has(node, "You have unsaved changes."))
+		assert.equal(60, m.store.settings().limit)
+		assert.is_nil(m.store.draft())
+	end)
+	it("goes away with Discard changes, on the second click", function()
+		local m = begin()
+		edit(m)
+		mock.find(show(m), "Discard changes").onClick()
+		assert.truthy(has(show(m), LIMIT))
+		mock.find(show(m), "Click again to discard").onClick()
+		assert.falsy(has(show(m), LIMIT))
+		assert.falsy(has(reopen(m), LIMIT))
+	end)
+	it("is kept by Save without renaming, and no line changes, not even by itself", function()
+		local m = begin()
+		edit(m)
+		local sent = #mock.world.sent
+		mock.find(show(m), "Save without renaming").onClick()
+		assert.falsy(m.store.started())
+		assert.equal(60, m.store.settings().limit)
+		for _i = 1, m.auto.SCAN_EVERY * 4 do m.auto.tick() end
+		assert.equal(sent, #mock.world.sent)
+		assert.is_nil(next(mock.world.userdata))
+		assert.truthy(has(show(m), "Saved. Your lines still use the settings from before."))
+		-- the save is loaded again
+		m.store.reset()
+		assert.equal(65, m.store.draft().limit)
+		assert.truthy(has(reopen(m), LIMIT))
+	end)
+	it("is what new lines wait for: they follow the settings in use", function()
+		local m = begin()
+		mock.find(show(m), "Save and rename").onClick()
+		for _i = 1, 10 do m.auto.tick() end
+		local draft = m.store.settings()
+		draft = require(MOD_ID .. "::/line_name_studio/settings.lua").copy(draft)
+		draft.patterns.pax = { { b = "text", text = "DRAFT" }, { b = "number" } }
+		m.store.saveDraft(draft)
+		mock.world.addLine(13, "Line 13", { 205, 206 }, mock.world.MODES.BUS, { 0 })
+		for _i = 1, m.auto.SCAN_EVERY do m.auto.tick() end
+		assert.truthy(mock.world.names[13]:find("^SH%-B%-"), mock.world.names[13])
+	end)
+	it("includes the text a field hands in when a save button is clicked", function()
+		local m = begin()
+		edit(m)
+		local save = mock.find(show(m), "Save without renaming")
+		edit(m) -- 70, after the button was drawn
+		save.onClick()
+		assert.equal(70, m.store.draft().limit)
+	end)
+	it("is not one click from gone after a save", function()
+		local m = begin()
+		edit(m)
+		mock.find(show(m), "Discard changes").onClick()
+		mock.find(show(m), "Save without renaming").onClick()
+		assert.falsy(has(show(m), "Click again to discard"))
+		mock.find(show(m), "Discard changes").onClick()
+		assert.equal(65, m.store.draft().limit)
+	end)
+	it("stays unsaved when the game does not take it", function()
+		local m = begin()
+		edit(m)
+		local real = api.gui.game.setGuiSaveData
+		api.gui.game.setGuiSaveData = function() error("not now") end
+		mock.find(show(m), "Save without renaming").onClick()
+		assert.is_nil(m.store.draft())
+		assert.truthy(has(show(m), "Could not save your changes."))
+		assert.truthy(has(show(m), "You have unsaved changes."))
+		api.gui.game.setGuiSaveData = real
+		mock.find(show(m), "Save without renaming").onClick()
+		assert.equal(65, m.store.draft().limit)
+	end)
+	it("takes newer settings from another game, except what it changed itself", function()
+		local m = begin()
+		local settings = require(MOD_ID .. "::/line_name_studio/settings.lua")
+		m.store.saveSettings(m.store.settings())
+		local draft = settings.copy(m.store.settings())
+		draft.limit = 65
+		m.store.saveDraft(draft)
+		local other = settings.shared(m.store.settings())
+		other.limit, other.words = 80, { { from = "Plaza", to = "Pl." } }
+		app.saveUserdata(m.store.SHARED_DIR, m.store.SHARED_FILE, { v = 1, savedAt = os.time() + 100, settings = other })
+		m.store.reset()
+		assert.equal(80, m.store.settings().limit)
+		assert.equal(65, m.store.draft().limit)
+		assert.equal("Plaza", m.store.draft().words[1].from)
+	end)
+	local function fields(node, out)
+		out = out or {}
+		if type(node) ~= "table" then return out end
+		if node.__kind == "TextInputField" then out[#out + 1] = node end
+		for k, v in pairs(node) do if type(v) == "table" and k ~= "meta" then fields(v, out) end end
+		return out
+	end
+	local function field(node, value)
+		for _i, f in ipairs(fields(node)) do if f.value == value then return f end end
+	end
+	local function short(m, tab)
+		mock.find(show(m), "Short names").onClick()
+		mock.find(show(m), tab).onClick()
+		return show(m)
+	end
+	it("keeps text still being typed when right-click or Esc leaves the field, or the window", function()
+		local m = begin()
+		local f = field(short(m, "Towns"), "Sta. Cruz")
+		f.onTyping("Santa C.")
+		assert.falsy(has(show(m), "You have unsaved changes."))
+		f.onCancel()
+		assert.truthy(field(show(m), "Santa C."))
+		field(show(m), "Neuquén").onTyping("Neu.") -- the window goes at once
+		reopen(m)
+		local node = short(m, "Towns")
+		assert.truthy(field(node, "Santa C."))
+		assert.truthy(field(node, "Neu."))
+	end)
+	it("forgets typing that ends on the text it started with", function()
+		local m = begin()
+		local f = field(short(m, "Towns"), "Sta. Cruz")
+		f.onTyping("Sta. CruzX")
+		f.onTyping("Sta. Cruz")
+		field(show(m), "Sta. Cruz").onValueChange("SC") -- changed another way since
+		mock.find(show(m), "Save and rename").onClick()
+		assert.equal("SC", m.store.settings().towns["100"].short)
+	end)
+	it("warns when two vehicle types read the same", function()
+		local m = begin()
+		local WARN = "Two types have the same code or name"
+		local node = short(m, "Types")
+		assert.falsy(has(node, WARN))
+		field(node, "TM").onValueChange("B")
+		assert.truthy(has(show(m), WARN))
+	end)
+	it("saves text still being typed", function()
+		local m = begin()
+		field(short(m, "Towns"), "Sta. Cruz").onTyping("SC")
+		mock.find(show(m), "Save and rename").onClick()
+		assert.equal("SC", m.store.settings().towns["100"].short)
+	end)
+	it("shows every default as text to edit, and stores only what differs from it", function()
+		local m = begin()
+		for tab, value in pairs({ Roles = "Local", Types = "Truck", Towns = "Sta. Cruz", Cargo = "Fuel" }) do
+			local f = field(short(m, tab), value)
+			assert.truthy(f, tab)
+			f.onValueChange(value)
+			f.onValueChange("")
+			assert.falsy(has(show(m), "You have unsaved changes."), tab)
+			f.onValueChange("Mine")
+			assert.truthy(field(show(m), "Mine"), tab)
+			field(show(m), "Mine").onValueChange("")
+			assert.truthy(field(show(m), value), tab)
+		end
+	end)
+	it("renames a vehicle type in the names, and not in the numbering", function()
+		local m = begin()
+		field(short(m, "Types"), "TM").onValueChange("Tram")
+		mock.find(show(m), "Save and rename").onClick()
+		for _i = 1, 10 do m.auto.tick() end
+		assert.equal("XF-Tram-001 | Santa Cruz | Fuel, Stone, Fish", mock.world.names[10])
+		assert.equal("TM", m.store.line(10).t)
+	end)
+	it("is used up by Save and rename", function()
+		local m = begin()
+		edit(m)
+		mock.find(show(m), "Save without renaming").onClick()
+		mock.find(show(m), "Save and rename").onClick()
+		assert.equal(65, m.store.settings().limit)
+		assert.is_nil(m.store.draft())
+		for _i = 1, 10 do m.auto.tick() end
+		local node = reopen(m)
+		assert.truthy(has(node, "Nothing to save"), mock.texts(node))
+		assert.falsy(has(node, "Discard changes"))
 	end)
 end)
 

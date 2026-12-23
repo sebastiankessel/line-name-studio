@@ -167,3 +167,38 @@ T.update({"Settings": "Ajustes", "Automatic": "Automático", "Refresh": "Actuali
 "Every line is unlocked. Press Rename and recolor all lines now to apply your settings to them.": "Todas las líneas están desbloqueadas. Pulsa Renombrar y recolorear todas ahora para aplicarles tus ajustes.",
 "Takes Name locked and Color locked off every line. This takes effect at once and does not wait for Save.": "Quita el bloqueo de nombre y de color de todas las líneas. Se aplica al instante, sin esperar a Guardar.",
 "Cancel": "Cancelar"})
+
+# saving without renaming, the draft that stays, and Direction's own text before and after
+T.update({
+"You have unsaved changes.": "Tienes cambios sin guardar.",
+"Saved. Your lines still use the settings from before.": "Guardado. Tus líneas aún usan los ajustes anteriores.",
+"Save without renaming": "Guardar sin renombrar",
+"Keeps your changes for later, the next time you save the game too. No line changes, and new lines still use the settings from before.": "Conserva tus cambios para después, también en tu partida la próxima vez que la guardes. Ninguna línea cambia, y las líneas nuevas siguen usando los ajustes anteriores.",
+"Discard changes": "Descartar cambios",
+"Click again to discard": "Pulsa otra vez",
+"Goes back to the settings your lines use now.": "Vuelve a los ajustes que tus líneas usan ahora.",
+"Your changes stay in this window until you leave the game. Save without renaming keeps them in your save.": "Tus cambios siguen en esta ventana hasta que salgas del juego. Guardar sin renombrar los conserva en tu partida.",
+"Could not save your changes. See stdout.txt.": "No se pudieron guardar tus cambios. Mira stdout.txt.",
+"These switches take effect when you press Save and rename all lines.": "Estos interruptores se aplican al pulsar Guardar y renombrar todas.",
+"Goes through every line again with the settings your lines use now, also lines that already match. Changes you have not applied with Save and rename all lines are not used.": "Vuelve a pasar por todas las líneas con los ajustes que usan ahora, también las que ya coinciden. No usa los cambios que no hayas aplicado con Guardar y renombrar todas.",
+"Uses the settings from your last Save and rename all lines.": "Usa los ajustes de tu último Guardar y renombrar todas.",
+"Left out when the line is no loop, such as a line that goes out and back, together with its text before and after.": "Se omite si la línea no es circular, por ejemplo una línea de ida y vuelta, junto con su texto de antes y después.",
+"Text before, only when the direction shows (spaces count)": "Texto antes, solo cuando se muestra el sentido (los espacios cuentan)",
+"Text after, only when the direction shows (spaces count)": "Texto después, solo cuando se muestra el sentido (los espacios cuentan)",
+})
+
+# own codes and names for vehicle types, Number that can be removed, fields that start with their default
+T.update({
+"Types": "Tipos",
+"Two types have the same code or name, so two lines can get the same name.": "Dos tipos tienen el mismo código o nombre, así que dos líneas pueden llamarse igual.",
+"What the Type block writes. Under its options you pick the code or the visible name.": "Lo que escribe el bloque Tipo. En sus opciones eliges el código o el nombre visible.",
+"Back to the default codes and names for this language.": "Vuelve a los códigos y nombres predeterminados de este idioma.",
+"Until you change them, short names follow the Words list and codes are the first letters. Empty a field to go back to that.": "Mientras no los cambies, los nombres cortos siguen la lista Palabras y los códigos son las primeras letras. Vacía un campo para volver a eso.",
+"Puts what runs on the line in the name: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Short names, Types.": "Pone en el nombre qué circula por la línea: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero. Puedes cambiar estos códigos y nombres en Nombres cortos, Tipos.",
+"What the vehicle is: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Short names, Types.": "Qué es el vehículo: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero. Puedes cambiar estos códigos y nombres en Nombres cortos, Tipos.",
+"A running number that keeps names apart: your first FR truck line gets 001, the next 002. Without it, two lines can get the same name.": "Un número correlativo que distingue los nombres: tu primera línea de camiones FR recibe 001, la siguiente 002. Sin él, dos líneas pueden llamarse igual.",
+"The vehicle's place on its line: 01 for the first, 02 for the next. Without it, two vehicles can get the same name.": "El lugar del vehículo en su línea: 01 para el primero, 02 para el siguiente. Sin él, dos vehículos pueden llamarse igual.",
+"A name needs at least one block besides separators.": "Un nombre necesita al menos un bloque además de los separadores.",
+"Without the Number block, two lines can get the same name.": "Sin el bloque Número, dos líneas pueden llamarse igual.",
+"Without the Vehicle number block, two vehicles can get the same name.": "Sin el bloque Número de vehículo, dos vehículos pueden llamarse igual.",
+})

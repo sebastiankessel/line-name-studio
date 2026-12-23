@@ -54,7 +54,7 @@ function M.render(ctx)
 		ui.toggle(tr("Same settings in every game"), d.auto.shared, function(on) ctx.update(function(x) x.auto.shared = on end) end,
 			{ tooltip = tr("Save also keeps these settings for your other games. Town short names stay in each game.") }),
 		ui.gap(1, 6),
-		ui.small(tr("These switches take effect when you press Save."), ui.MUTED),
+		ui.small(tr("These switches take effect when you press Save and rename all lines."), ui.MUTED),
 	}))
 
 	local done, total = auto.progress()
@@ -65,9 +65,9 @@ function M.render(ctx)
 				auto.renameAll(facts.lines() or {})
 				ctx.note({ text = tr("Renaming your lines, a few at a time."), color = ui.GREEN })
 			end, { width = 320, enabled = total == 0 and store.started(),
-				tooltip = tr("Goes through every line again with your saved settings, also lines that already match. Unsaved changes are not used.") }),
+				tooltip = tr("Goes through every line again with the settings your lines use now, also lines that already match. Changes you have not applied with Save and rename all lines are not used.") }),
 			ui.gap(12, 1),
-			ui.small(store.started() and tr("Uses your saved settings.") or tr("Press Save once first."), ui.MUTED),
+			ui.small(store.started() and tr("Uses the settings from your last Save and rename all lines.") or tr("Press Save once first."), ui.MUTED),
 		}),
 	}))
 
