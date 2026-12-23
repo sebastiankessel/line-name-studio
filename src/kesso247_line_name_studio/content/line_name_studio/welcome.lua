@@ -138,6 +138,7 @@ end
 
 local function look()
 	local d = store.data()
+	if store.readFailed then decided = true; return end
 	if d.started and store.changed then return lookChanged() end
 	-- a record without a Save: the player already set a role or a lock in the line window
 	if d.started or d.welcomed or next(d.lines) ~= nil then decided = true; return end

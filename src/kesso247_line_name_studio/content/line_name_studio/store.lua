@@ -30,6 +30,7 @@ end
 function store.data()
 	if data then return data end
 	local ok, stored = pcall(api.gui.game.getGuiSaveData, MOD)
+	store.readFailed = not ok -- then the records below are not the save's: nothing may be written unasked
 	if not ok then log.once("could not read the save data: " .. tostring(stored)) end
 	if ok and type(stored) == "table" and stored.v then
 		data = stored

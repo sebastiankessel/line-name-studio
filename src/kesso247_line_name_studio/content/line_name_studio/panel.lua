@@ -33,7 +33,6 @@ local function body(entity, version, bump)
 	local s = store.settings()
 	local lang = i18n.lang()
 	local f = lineFacts(entity, version)
-	if store.started() then naming.noticeRename(entity) end
 	local rec = store.line(entity) or {}
 	local roleKey = rec.role
 	local guessed = false
