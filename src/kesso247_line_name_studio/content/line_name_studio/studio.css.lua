@@ -19,6 +19,16 @@ function data()
 	-- pieces of one name in the preview: edge to edge, no gap and no padding between them
 	add("BoxLayout!lns-tight, !lns-tight > BoxLayout, !lns-tight BoxLayout", { innerSpacing = { 0, 0 } })
 	add("TextView!lns-piece", { padding = { 0, 0, 0, 0 }, margin = { 0, 0, 0, 0 } })
+	-- line names in the Line Manager (name_cell.lua). The room for a name with an arrow: less when
+	-- Line Manager Stats' columns share the row (its own name widths, minus the button's padding)
+	add("BoxLayout!lns-name, BoxLayout!lns-name-strip", { gravity = { 0, 0.5 }, innerSpacing = { 0, 0 } })
+	add("BoxLayout!lns-name > *, BoxLayout!lns-name-strip > *", { gravity = { 0, 0.5 } })
+	add("ScrollArea!lns-name-view", { size = { 270, -1 } })
+	for font, width in pairs({ small = 126, medium = 112, large = 92 }) do
+		add("!font-" .. font .. " ScrollArea!lns-name-view!lns-narrow", { size = { width, -1 } })
+	end
+	add("ImageView!lns-loop", { size = { 14, 14 }, margin = { 0, 3, 0, 3 }, padding = { 0, 0, 0, 0 } })
+	add("Component!lns-ruler", { size = { 40, 1 }, margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
 	end)

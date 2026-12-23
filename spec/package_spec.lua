@@ -107,6 +107,9 @@ describe("files", function()
 			local M = require(MOD_ID .. "::/line_name_studio/" .. script .. ".lua")
 			assert.truthy(M[field], f .. " -> " .. tostring(script) .. "@" .. tostring(field))
 		end
+		local code = read_file(DIR .. "/content/line_name_studio/name_hook.res.lua")
+		local script, fn = code:match('([%w_]+%.script)"'), code:match('doReplaceFn = "(%w+)"')
+		assert.truthy(require(MOD_ID .. "::/line_name_studio/" .. script .. ".lua")[fn])
 	end)
 end)
 

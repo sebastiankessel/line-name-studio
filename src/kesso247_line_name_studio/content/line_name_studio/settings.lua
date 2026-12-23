@@ -38,7 +38,7 @@ settings.VEHICLE_COLOR = { "line", "cargo", "game" }
 
 --- The fields every game shares when "Same settings in every game" is on. Towns stay in each game:
 -- they belong to one map.
-settings.SHARED = { "patterns", "vehicle", "roles", "words", "cargo", "colors", "auto", "limit" }
+settings.SHARED = { "patterns", "vehicle", "roles", "words", "cargo", "colors", "auto", "manager", "limit" }
 
 local function copy(v)
 	if type(v) ~= "table" then return v end
@@ -59,6 +59,7 @@ function settings.defaults()
 		cargo = {},
 		colors = { line = "role", vehicle = "line", types = {}, cargos = {} },
 		auto = { nameNew = true, follow = true, shared = true },
+		manager = { arrows = true, scroll = true }, -- line names in the Line Manager
 		limit = 60,
 	}
 end
@@ -154,6 +155,8 @@ function settings.normalize(stored)
 	s.auto.nameNew = bool(auto.nameNew, d.auto.nameNew)
 	s.auto.follow = bool(auto.follow, d.auto.follow)
 	s.auto.shared = bool(auto.shared, d.auto.shared)
+	local manager = type(stored.manager) == "table" and stored.manager or {}
+	s.manager = { arrows = bool(manager.arrows, d.manager.arrows), scroll = bool(manager.scroll, d.manager.scroll) }
 	return s
 end
 
