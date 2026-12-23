@@ -157,6 +157,12 @@ local function hubEnd(facts, stops, ctx, b)
 	local a, z = stops[1], stops[#stops]
 	if a.hub and not z.hub then return 1 end
 	if z.hub and not a.hub then return #stops end
+	-- a hub on the way, where an out-and-back line makes its last stop (A, hub, C, hub)
+	local all = facts.stops
+	local last = all[#all]
+	if not a.hub and last.hub then
+		for i, s in ipairs(stops) do if s.group == last.group then return i end end
+	end
 	return nil
 end
 
@@ -180,6 +186,8 @@ local function routeItems(b, facts, short, over, ctx)
 	if hub then
 		local hubStop = stops[hub]
 		local rest = {}
+		-- between the ends, the hub takes the place of the turning stop
+		if span ~= "all" and hub ~= 1 then picked = { stops[1] } end
 		for _i, s in ipairs(picked) do if s ~= hubStop then rest[#rest + 1] = s end end
 		if hub == 1 and span == "all" then
 			local rev = {}

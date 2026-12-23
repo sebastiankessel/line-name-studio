@@ -137,8 +137,8 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 
 - [ ] K1. A line with the stops A, B, C, D, C, B is named A – D: in the Argentina save, unlock IC-R-002 and
       it stays "Buenos Aires – Catamarca" (it was "Buenos Aires – Mendoza").
-- [ ] K2. After Save and rename all lines, SH-TM-008, SH-TM-013 and RG-TM-002 (Argentina save) end at the
-      stop where they turn back.
+- [ ] K2. After Save and rename all lines, RG-TM-002 (Argentina save) ends at the stop where it turns back.
+      A shuttle still ends at its hub, also when the hub is on the way: SH-TM-013 stays "Santa Cruz – Station".
 - [ ] K3. A loop keeps its last stop and its CW or CCW. A line that goes out and back has no direction.
 
 ## H. Automatic

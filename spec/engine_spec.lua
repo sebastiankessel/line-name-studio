@@ -278,6 +278,7 @@ describe("a line that goes out and back", function()
 		assert.equal("D", far("ABCDB")) -- the way back skips a station
 		assert.equal("D", far("ABCDC"))
 		assert.equal("B", far("ABA"))
+		assert.equal(5, guess.farEnd(line("ABCBDBCB").stops)) -- a side trip on the way
 	end)
 
 	it("keeps the last stop for every other line", function()
@@ -314,5 +315,15 @@ describe("a line that goes out and back", function()
 		f.stops[1].hub, f.stops[1].hubName = true, "Airport"
 		assert.equal("San Luis – Airport", name(f, { b = "route" }, c))
 		assert.equal("San Luis – Mendoza – Airport", name(f, { b = "route", span = "all" }, c))
+	end)
+
+	it("keeps the hub of a shuttle that passes it on the way", function()
+		local c = ctx(2, { roleKey = "SH" })
+		local f = line("ABCB")
+		f.stops[2].hub, f.stops[2].hubName = true, "Station"
+		f.stops[4].hub, f.stops[4].hubName = true, "Station"
+		assert.equal("Buenos Aires – Station", name(f, { b = "route" }, c))
+		assert.equal("Buenos Aires – San Luis – Station", name(f, { b = "route", span = "all" }, c))
+		assert.equal("Buenos Aires – San Luis", name(f, { b = "route", hub = "off" }, c))
 	end)
 end)

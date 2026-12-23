@@ -15,11 +15,23 @@ local function townCount(stops)
 	return n
 end
 
+-- Do the stops mirror exactly around the middle one (A, B, C, D, C, B)? Also with a side trip on the way.
+local function mirrors(stops)
+	local n = #stops
+	if n < 4 or n % 2 == 1 then return false end
+	for i = 2, n / 2 do
+		local a, b = stops[i].group, stops[n + 2 - i].group
+		if a == nil or a ~= b then return false end
+	end
+	return true
+end
+
 --- The index of a line's far end: where it turns back when it comes back through stops it already
 -- made, in reverse order (A, B, C, D, C, B ends at D; the way back may skip stops), else the last stop.
 -- A line that only closes the circle (A, B, C, D, A) has no way back.
 function guess.farEnd(stops)
 	local n = #stops
+	if mirrors(stops) then return math.floor(n / 2) + 1 end
 	local at, far = {}, n -- at: each station's place in the order they first come
 	local places, back = 0, nil -- back: the place of the last stop made on the way back
 	for i = 1, n do
