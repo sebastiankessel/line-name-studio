@@ -111,6 +111,7 @@ T = {
 "After your first save, new lines get their names and colors from the mod.": "Después de tu primer guardado, las líneas nuevas reciben su nombre y su color del mod.",
 "You can lock or unlock one line in its window, or unlock all of them later under Settings, Locks.": "Puedes bloquear o desbloquear una línea en su ventana, o desbloquearlas todas más tarde en Ajustes, Bloqueos.",
 "Keep them locked": "Dejarlas bloqueadas",
+"Done. New names: {n}.": "Listo. Nombres nuevos: {n}.",
 "Unlock all and open the studio": "Desbloquear todas y abrir el estudio",
 "Empty fields use the gray suggestion: the Words list for short names, the first letters for codes.": "Los campos vacíos usan la sugerencia gris: la lista Palabras para los nombres cortos, las primeras letras para los códigos.",
 "Whole words that get shorter wherever short names are on: in stop, town and industry names. Station becomes Sta.": "Palabras enteras que se acortan donde los nombres cortos están activos: en nombres de paradas, ciudades e industrias. Estación pasa a Est.",

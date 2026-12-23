@@ -25,7 +25,7 @@ local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedA
 function auto.renameAll(entities, onDone)
 	state.queue = {}
 	for _i, e in ipairs(entities) do state.queue[#state.queue + 1] = e end
-	state.queued, state.done, state.onDone = #state.queue, 0, onDone
+	state.queued, state.done, state.renamed, state.onDone = #state.queue, 0, 0, onDone
 	log.info("renaming " .. #state.queue .. " line(s)")
 end
 
@@ -34,6 +34,9 @@ function auto.progress()
 	if #state.queue == 0 then return 0, 0 end
 	return state.done, state.queued
 end
+
+--- How many lines got a new name in the last queue.
+function auto.renamed() return state.renamed or 0 end
 
 local function try(what, e, fn, ...)
 	local ok, err = pcall(fn, ...)
@@ -45,14 +48,16 @@ local function runQueue()
 	local n = 0
 	while n < auto.QUEUE_PER_STEP and #state.queue > 0 do
 		local e = table.remove(state.queue, 1)
-		try("rename", e, naming.update, e, { force = true })
+		try("rename", e, function()
+			if naming.update(e, { force = true }) == "renamed" then state.renamed = state.renamed + 1 end
+		end)
 		state.done = state.done + 1
 		n = n + 1
 	end
 	facts.finish()
 	store.flush()
 	if #state.queue == 0 then
-		log.info("renamed " .. state.done .. " line(s)")
+		log.info("renamed " .. state.renamed .. " of " .. state.done .. " line(s)")
 		local cb = state.onDone
 		state.onDone = nil
 		if cb then pcall(cb, state.done) end

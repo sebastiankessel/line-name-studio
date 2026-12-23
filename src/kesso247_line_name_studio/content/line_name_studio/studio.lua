@@ -137,14 +137,20 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local confirm = react.useState(false)
 	local confirmDiscard = react.useState(false)
 	local steps = react.useRef and react.useRef(0) or nil
+	local busy = react.useRef and react.useRef(false) or nil -- the window shows "Renaming ..."
 
 	if react.onStep and steps then
 		react.onStep(function()
 			local n = (steps:get() or 0) + 1
 			steps:set(n)
 			local done, total = auto.progress()
-			if n % 20 == 0 and (total > 0 or tick:old() > 0) then
-				tick:set(total > 0 and (tick:old() + 1) or 0)
+			if total > 0 then
+				if n % 20 == 0 then tick:set(tick:old() + 1) end
+			elseif busy:get() then
+				-- a few lines are done within one step: without this the button stays at "Renaming 0 of 3"
+				busy:set(false)
+				note:set({ text = tr("Done. New names: {n}.", { n = auto.renamed() }), color = ui.GREEN })
+				tick:set(tick:old() + 1)
 			end
 		end)
 	end
@@ -186,6 +192,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 
 		-- footer
 		local done, total = auto.progress()
+		if busy and total > 0 then busy:set(true) end
 		local dirty = not settings.same(d, store.settings())
 		local unsaved = not settings.same(d, store.draft() or store.settings())
 		local n, more = changes(d, lang, total > 0)
