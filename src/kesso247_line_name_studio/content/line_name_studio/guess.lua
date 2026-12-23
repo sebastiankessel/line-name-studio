@@ -15,16 +15,30 @@ local function townCount(stops)
 	return n
 end
 
---- The index of a line's far end: the last stop, or the middle one when the line comes back through the
--- same stops (A, B, C, B ends at C).
+--- The index of a line's far end: where it turns back when it comes back through stops it already
+-- made, in reverse order (A, B, C, D, C, B ends at D; the way back may skip stops), else the last stop.
+-- A line that only closes the circle (A, B, C, D, A) has no way back.
 function guess.farEnd(stops)
 	local n = #stops
-	if n < 4 or n % 2 == 1 then return n end
-	for i = 2, n / 2 do
-		local a, b = stops[i].group, stops[n + 2 - i].group
-		if a == nil or a ~= b then return n end
+	local at, far = {}, n -- at: each station's place in the order they first come
+	local places, back = 0, nil -- back: the place of the last stop made on the way back
+	for i = 1, n do
+		local group = stops[i].group
+		if group == nil then return n end
+		if i == 1 or group ~= stops[i - 1].group then -- the same station twice in a row counts once
+			local place = at[group]
+			if place == nil then
+				if back then return n end -- a new station after the turn
+				places = places + 1
+				at[group], far = places, i
+			else
+				if place >= (back or places) then return n end
+				if back == nil and place == 1 and places > 2 then return n end
+				back = place
+			end
+		end
 	end
-	return math.floor(n / 2) + 1
+	return back and far or n
 end
 
 -- The stop is there for workers. At a station, airport or port only the industry's name says so.

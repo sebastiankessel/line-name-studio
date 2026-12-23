@@ -133,6 +133,14 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       them; the other lines have ours.
 - [ ] I11. The Argentina save (196 lines): the Line Manager opens and scrolls as fast as before.
 
+## K. Lines that go out and back (not run in the game yet)
+
+- [ ] K1. A line with the stops A, B, C, D, C, B is named A – D: in the Argentina save, unlock IC-R-002 and
+      it stays "Buenos Aires – Catamarca" (it was "Buenos Aires – Mendoza").
+- [ ] K2. After Save and rename all lines, SH-TM-008, SH-TM-013 and RG-TM-002 (Argentina save) end at the
+      stop where they turn back.
+- [ ] K3. A loop keeps its last stop and its CW or CCW. A line that goes out and back has no direction.
+
 ## H. Automatic
 
 - [ ] H1. Build a new line: with its second stop it gets a role and a name a few seconds later.

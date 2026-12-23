@@ -254,3 +254,65 @@ describe("town blocks", function()
 		assert.equal("first_town", old[2].b)
 	end)
 end)
+
+describe("a line that goes out and back", function()
+	local guess = require(MOD_ID .. "::/line_name_studio/guess.lua")
+	local TOWN = { A = "Buenos Aires", B = "Mendoza", C = "San Luis", D = "Catamarca", E = "Salta" }
+
+	-- "ABCDCB" -> a line with those stops; the group is what tells that two stops are the same station
+	local function line(path, kind)
+		local stops = {}
+		for ch in path:gmatch(".") do
+			stops[#stops + 1] = stop(TOWN[ch] .. " Stop", TOWN[ch], ch, TOWN[ch] .. " Works", { group = ch })
+		end
+		return { kind = kind or "pax", typeCode = "R", stops = stops, cargos = {} }
+	end
+	local function name(f, block, c) return (engine.render({ block }, f, c or ctx(2))) end
+	local function far(path) return path:sub(guess.farEnd(line(path).stops), guess.farEnd(line(path).stops)) end
+
+	it("finds where the line turns back", function()
+		assert.equal("D", far("ABCDCB"))
+		assert.equal("C", far("ABCB"))
+		assert.equal("D", far("ABCDCBA")) -- the first station again at the end
+		assert.equal("D", far("ABCDDCB")) -- the turning station twice in a row
+		assert.equal("D", far("ABCDB")) -- the way back skips a station
+		assert.equal("D", far("ABCDC"))
+		assert.equal("B", far("ABA"))
+	end)
+
+	it("keeps the last stop for every other line", function()
+		assert.equal("B", far("AB"))
+		assert.equal("D", far("ABCD")) -- a loop, or a line with one stop a station
+		assert.equal("A", far("ABCDA")) -- round, back at the first station
+		assert.equal("C", far("ABCDBC")) -- not the way back
+		assert.equal(2, guess.farEnd({ {}, {} }))
+		assert.equal(0, guess.farEnd({}))
+	end)
+
+	it("names IC-R-002 as Seb did", function()
+		local c = ctx(2, { roleCode = "IC", roleKey = "IC" })
+		assert.equal("IC-R-002 | Buenos Aires – Catamarca", (engine.render(blocks.defaultPattern("pax"), line("ABCDCB"), c)))
+	end)
+
+	it("writes the turning point in the Last blocks", function()
+		assert.equal("Catamarca Stop", name(line("ABCDCB"), { b = "last_stop" }))
+		assert.equal("Catamarca", name(line("ABCDCB"), { b = "last_town" }))
+		assert.equal("Catamarca Works", name(line("ABCDCB", "freight"), { b = "last_industry" }))
+		assert.equal("Buenos Aires Stop", name(line("ABCDCB"), { b = "first_stop" }))
+	end)
+
+	it("writes every stop only on the way out", function()
+		assert.equal("Buenos Aires – Mendoza – San Luis", name(line("ABCB"), { b = "route", span = "all", once = false }))
+	end)
+
+	it("puts the hub of a shuttle last, at either end", function()
+		local c = ctx(2, { roleKey = "SH" })
+		local f = line("ABCB")
+		f.stops[3].hub, f.stops[3].hubName = true, "Airport"
+		assert.equal("Buenos Aires – Airport", name(f, { b = "route" }, c))
+		f = line("ABCB")
+		f.stops[1].hub, f.stops[1].hubName = true, "Airport"
+		assert.equal("San Luis – Airport", name(f, { b = "route" }, c))
+		assert.equal("San Luis – Mendoza – Airport", name(f, { b = "route", span = "all" }, c))
+	end)
+end)

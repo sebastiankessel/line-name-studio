@@ -14,6 +14,7 @@
 local MOD = "kesso247_line_name_studio"
 local text = require(MOD .. "::/line_name_studio/text.lua")
 local blocks = require(MOD .. "::/line_name_studio/blocks.lua")
+local guess = require(MOD .. "::/line_name_studio/guess.lua")
 
 local engine = {}
 
@@ -140,6 +141,15 @@ local function dedupe(items)
 	return out
 end
 
+-- The stops a name is about: up to the far end. A line that goes out and back (A, B, C, D, C, B) ends
+-- where it turns back (D), not at the last stop of its list.
+local function wayOut(facts)
+	local stops = facts.stops or {}
+	local out = {}
+	for i = 1, guess.farEnd(stops) do out[i] = stops[i] end
+	return out
+end
+
 -- A Shuttle with one end at or next to a station, airport or port: that end is written by the
 -- hub's name and goes last, so the name shows which hub the line serves.
 local function hubEnd(facts, stops, ctx, b)
@@ -152,7 +162,7 @@ end
 
 --- The route items, before they are joined.
 local function routeItems(b, facts, short, over, ctx)
-	local stops = facts.stops or {}
+	local stops = wayOut(facts)
 	if #stops < 2 then return nil end
 	local source = over.source or b.source or "towns"
 	if source == "industries" and facts.kind ~= "freight" then source = "towns" end
@@ -198,7 +208,7 @@ end
 local function value(b, facts, ctx, over)
 	local id = b.b
 	local short = ctx.short
-	local stops = facts.stops or {}
+	local stops = wayOut(facts)
 	if id == "role" then
 		if b.as == "name" then return ctx.roleName end
 		return ctx.roleCode
