@@ -38,7 +38,7 @@ settings.VEHICLE_COLOR = { "line", "cargo", "game" }
 
 --- The fields every game shares when "Same settings in every game" is on. Towns stay in each game:
 -- they belong to one map.
-settings.SHARED = { "patterns", "vehicle", "roles", "words", "cargo", "colors", "auto", "manager", "limit" }
+settings.SHARED = { "patterns", "vehicle", "roles", "types", "words", "cargo", "colors", "auto", "manager", "limit" }
 
 local function copy(v)
 	if type(v) ~= "table" then return v end
@@ -54,6 +54,7 @@ function settings.defaults()
 		patterns = { pax = blocks.defaultPattern("pax"), freight = blocks.defaultPattern("freight"), roles = {} },
 		vehicle = { on = false, pax = blocks.defaultPattern("pax", "vehicle"), freight = blocks.defaultPattern("freight", "vehicle"), roles = {} },
 		roles = {},
+		types = {},
 		towns = {},
 		words = copy(settings.DEFAULT_WORDS),
 		cargo = {},
@@ -105,6 +106,7 @@ function settings.normalize(stored)
 		patterns = cleanPatterns(stored.patterns, nil),
 		vehicle = cleanPatterns(stored.vehicle, "vehicle"),
 		roles = {},
+		types = {},
 		towns = {},
 		words = {},
 		cargo = {},
@@ -124,6 +126,21 @@ function settings.normalize(stored)
 					if next(c) then s.roles[lang][key] = c end
 				end
 			end
+			if next(s.roles[lang]) == nil then s.roles[lang] = nil end
+		end
+	end
+	for lang, edits in pairs(type(stored.types) == "table" and stored.types or {}) do
+		if type(lang) == "string" and type(edits) == "table" then
+			local list = {}
+			for code, e in pairs(edits) do
+				if settings.TYPE_BY_CODE[code] and type(e) == "table" then
+					local c = {}
+					if type(e.code) == "string" and e.code ~= "" then c.code = e.code end
+					if type(e.name) == "string" and e.name ~= "" then c.name = e.name end
+					if next(c) then list[code] = c end
+				end
+			end
+			if next(list) then s.types[lang] = list end
 		end
 	end
 	for key, t in pairs(type(stored.towns) == "table" and stored.towns or {}) do
@@ -167,6 +184,14 @@ function settings.patternFor(s, roleKey, kind, mode)
 	if own then return own, true end
 	local r = roleKey and roles.BY_KEY[roleKey]
 	return p[(r and r.kind) or kind or "pax"], false
+end
+
+--- What a type shows in a language: code, name (the player's own, else the default). Everything else
+-- (numbers, colors, role guesses) goes by the type's fixed code.
+function settings.typeView(s, code, lang, tr)
+	local t = settings.TYPE_BY_CODE[code]
+	local own = s.types and s.types[lang] and s.types[lang][code] or {}
+	return own.code or code, own.name or (t and tr(t.name)) or code
 end
 
 --- The color (hex) of a type.

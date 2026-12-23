@@ -141,7 +141,7 @@ def cover():
     d.text((118, 250), "Line Name", font=big, fill=WHITE)
     d.text((118, 390), "Studio", font=big, fill=WHITE)
     d.rectangle((122, 572, 252, 580), fill=YELLOW)
-    text_block(d, 120, 630, "Name and color your lines with roles and patterns you click together.",
+    text_block(d, 120, 630, "Name and color your lines by role, with patterns you build from blocks.",
                font("Light", 44), SUB, 720)
     paste_card(bg, shot("studio", 16 / 9), 900, 110, w=960)
     paste_card(bg, shot("manager", 11 / 6), 1240, 620, w=620)
@@ -196,21 +196,21 @@ def feature(title, body, panel, tiles):
 
 CARDS = [
     ("Line names",
-     "Every line gets a role. Click blocks together into a pattern for each role, and see your own "
-     "lines change in the preview before anything is renamed.",
+     "Every line has a role, and each role has a pattern made of blocks. The preview shows your own "
+     "lines with their new names before anything is renamed.",
      ("studio", 16 / 9),
      [("roles", 0.6, "Roles"), ("blocks", 2.4, "Blocks"), ("preview", 2.4, "Before and after")]),
     ("Short names",
-     "Role codes you can change, town short names and codes, shorter words like Station → Sta., "
-     "and short names for goods, so long names stay readable.",
+     "Change the codes and names of roles and vehicle types. Give towns and goods short names, and "
+     "shorten words such as Station to Sta.",
      ("short", 16 / 9), []),
     ("Vehicles and colors",
-     "Name vehicles after their line, with model and year. Color lines by role, vehicle type or cargo, "
-     "and let vehicles follow their line.",
+     "Name vehicles after their line, and add the model or year. Color lines by role, vehicle type "
+     "or cargo. Vehicles can use their line's color.",
      ("vehicles", 16 / 9), [("colors", 16 / 9, "Colors")]),
-    ("Your lines, your call",
-     "Set a line's role in its own window, and lock a name or color you want to keep. Settings renames "
-     "and recolors every line at once, or unlocks them all.",
+    ("Roles and locks",
+     "Set a line's role in its own window, and lock a name or color you want to keep. On the Settings "
+     "tab you can rename and recolor all lines, or unlock them.",
      ("settings", 16 / 9), [("panel", 2.2, "Line window")]),
 ]
 

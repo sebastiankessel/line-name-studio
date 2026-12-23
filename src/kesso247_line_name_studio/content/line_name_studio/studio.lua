@@ -30,6 +30,7 @@ local studio = {}
 
 studio.WINDOW_ID = "kesso247-lns-window"
 local WIDTH = 1260
+local BODY_W = 1248 -- where the Line names tab's columns end; the footer ends there too
 local COUNT_LIMIT = 600 -- lines counted for "Save and rename N lines"; more shows "N+"
 
 -- draft: the player's edits that no save button has taken yet, nil when there are none
@@ -50,6 +51,7 @@ end
 
 local function close()
 	if not session.open then return end -- removing the window calls onClose again
+	ui.commitTyping()
 	session.open = false
 	local windows = gameGlobals.getDefaultWindowApi()
 	if windows then pcall(windows.removeAllWindows, Window) end
@@ -202,19 +204,20 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		local canDiscard = dirty or unsaved
 		-- the save buttons take session.draft: a click on them first makes a field hand in its text
 		local footer = ui.hbox({
-			ui.text(status, ui.AMBER, { width = WIDTH - 180 - 8 - 110 - 8 - 200 - 8 - 260 }),
+			ui.text(status, ui.AMBER, { width = BODY_W - (180 + 110 + 200 + 260) - 4 * ui.BUTTON_EXTRA - 3 * 8 }),
 			canDiscard and ui.button(sure and tr("Click again to discard") or tr("Discard changes"), function()
+				ui.commitTyping()
 				confirmDiscard:set(not sure)
 				if sure then discard(note, draft) end
-			end, { width = 180, tooltip = tr("Goes back to the settings your lines use now.") }) or ui.gap(180, 1),
+			end, { width = 180, tooltip = tr("Goes back to the settings your lines use now.") }) or ui.gap(180 + ui.BUTTON_EXTRA, 1),
 			ui.gap(8, 1),
 			ui.button(tr("Close"), close, { width = 110,
 				tooltip = unsaved and tr("Your changes stay in this window until you leave the game. Save without renaming keeps them in your save.") or nil }),
 			ui.gap(8, 1),
-			ui.button(tr("Save without renaming"), function() confirmDiscard:set(false); saveOnly(session.draft or d, note, draft) end, { width = 200, enabled = unsaved,
+			ui.button(tr("Save without renaming"), function() ui.commitTyping(); confirmDiscard:set(false); saveOnly(session.draft or d, note, draft) end, { width = 200, enabled = unsaved,
 				tooltip = tr("Keeps your changes for later, the next time you save the game too. No line changes, and new lines still use the settings from before.") }),
 			ui.gap(8, 1),
-			ui.button(saveLabel, function() confirmDiscard:set(false); save(session.draft or d, note, draft) end,
+			ui.button(saveLabel, function() ui.commitTyping(); confirmDiscard:set(false); save(session.draft or d, note, draft) end,
 				{ primary = true, width = 260, tooltip = saveTip, enabled = total == 0 and (dirty or n > 0 or not store.started()) }),
 		})
 
@@ -260,6 +263,7 @@ function studio.open()
 		log.info("no window api: can't open the window")
 		return
 	end
+	ui.commitTyping()
 	if session.open then
 		session.open = false
 		pcall(windows.removeAllWindows, Window)

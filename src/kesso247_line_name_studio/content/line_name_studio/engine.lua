@@ -203,8 +203,9 @@ local function value(b, facts, ctx, over)
 		if b.as == "name" then return ctx.roleName end
 		return ctx.roleCode
 	elseif id == "type" then
-		if b.as == "name" then return facts.typeName or facts.typeCode end
-		return facts.typeCode
+		local own = short and short.types and short.types[facts.typeCode] or {}
+		if b.as == "name" then return own.name or facts.typeName or facts.typeCode end
+		return own.code or facts.typeCode
 	elseif id == "number" or id == "line_number" then
 		return engine.formatNumber(ctx.number or 1, b.style, b.width or 3)
 	elseif id == "vehicle_number" then

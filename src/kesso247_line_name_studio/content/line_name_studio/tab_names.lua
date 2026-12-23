@@ -122,7 +122,10 @@ local function controls(ctx, pattern, sel)
 	local _list, by = blocks.catalog(ctx.mode)
 	local b = pattern[sel]
 	local def = b and by[b.b]
-	local required = def and def.required
+	-- the last block that is not a separator stays: a name needs something in it
+	local filled = 0
+	for _i, p in ipairs(pattern) do if by[p.b] and not by[p.b].separator then filled = filled + 1 end end
+	local last = def and not def.separator and filled == 1
 	local function move(delta)
 		edit(ctx, function(p)
 			local j = sel + delta
@@ -140,8 +143,8 @@ local function controls(ctx, pattern, sel)
 		ui.button(tr("Remove"), function()
 			edit(ctx, function(p) table.remove(p, sel) end)
 			ctx.st.sel:set(math.max(1, sel - 1))
-		end, { enabled = b ~= nil and not required, width = 90,
-			tooltip = required and tr("Every name needs this block, so two names never match.") or tr("Remove the selected block") }),
+		end, { enabled = b ~= nil and not last, width = 90,
+			tooltip = last and tr("A name needs at least one block besides separators.") or tr("Remove the selected block") }),
 	})
 end
 
@@ -253,6 +256,7 @@ local function preview(ctx, pattern, samples)
 	local function beforeAfter(now, name, info, tooltip)
 		longest = math.max(longest, info.length)
 		if info.shortened > 0 then tooltip = tooltip .. "\n" .. tr("Shortened to fit the length limit.") end
+		if name == "" then name = now end -- nothing to write: the name stays
 		if now == "" then now = "—" end
 		local oldParts, newParts = text.diff(now, name)
 		rows[#rows + 1] = ui.text(ui.wrap(ui.struck(oldParts), PREVIEW_CHARS), ui.MUTED)
@@ -267,7 +271,8 @@ local function preview(ctx, pattern, samples)
 	for _i, s in ipairs(samples) do
 		local c = ctxFor(s.entity, s.facts, d, lang, s.role)
 		if ctx.mode == "vehicle" then
-			c.lineName = naming.nameFor(s.entity, s.facts, d, lang, { role = s.role })
+			local lineName = naming.nameFor(s.entity, s.facts, d, lang, { role = s.role })
+			if lineName and lineName ~= "" then c.lineName = lineName end
 			local vehicles = facts.vehicles(s.entity) or {}
 			for v = 1, math.min(2, #vehicles) do
 				c.vehicleNumber = v
@@ -335,6 +340,10 @@ function M.render(ctx)
 	middle[#middle + 1] = strip(ctx, pattern, sel)
 	middle[#middle + 1] = ui.gap(1, 6)
 	middle[#middle + 1] = controls(ctx, pattern, sel)
+	if not blocks.keepsApart(pattern, mode) then
+		middle[#middle + 1] = ui.small(mode == "vehicle" and tr("Without the Vehicle number block, two vehicles can get the same name.")
+			or tr("Without the Number block, two lines can get the same name."), ui.AMBER)
+	end
 	middle[#middle + 1] = ui.small(tr("Separators are blocks with lighter edges. Select one to change it."))
 	middle[#middle + 1] = ui.gap(1, 10)
 	middle[#middle + 1] = ui.small(tr("Add after the selected block (hover for help)"))

@@ -16,11 +16,11 @@ blocks.LIST = {
 	{ id = "role", name = "Role", help = "Puts the line's role in the name: its code, such as FR for Freight, or its visible name (pick under Options). You set codes and names on Short names, Roles.",
 		empty = "Left out while the line has no role.",
 		options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Visible name" } } } } },
-	{ id = "type", name = "Type", help = "Puts what runs on the line in the name: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter.",
+	{ id = "type", name = "Type", help = "Puts what runs on the line in the name: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Short names, Types.",
 		empty = "Always filled in.",
 		options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Name" } } } } },
-	{ id = "number", name = "Number", help = "A running number that keeps names apart: your first FR truck line gets 001, the next 002. Every pattern has it, so two lines never get the same name.",
-		empty = "Always filled in.", required = true,
+	{ id = "number", name = "Number", help = "A running number that keeps names apart: your first FR truck line gets 001, the next 002. Without it, two lines can get the same name.",
+		empty = "Always filled in.", unique = true,
 		options = {
 			{ key = "style", label = "Write as", choices = { { "digits", "Digits" }, { "letters", "Letters" } } },
 			{ key = "width", label = "Width", kind = "number", min = 1, max = 4, default = 3 },
@@ -71,13 +71,13 @@ blocks.VEHICLE_LIST = {
 	{ id = "line_name", name = "Line name", help = "The whole name of the vehicle's line, such as FR-TM-001.", empty = "Always filled in.", options = {} },
 	{ id = "role", name = "Role", help = "The role of the vehicle's line: its code, such as FR, or its visible name (pick under Options).", empty = "Left out while the line has no role.",
 		options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Visible name" } } } } },
-	{ id = "type", name = "Type", help = "What the vehicle is: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter.",
+	{ id = "type", name = "Type", help = "What the vehicle is: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Short names, Types.",
 		empty = "Always filled in.", options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Name" } } } } },
 	{ id = "line_number", name = "Line number", help = "The number of the vehicle's line, such as 001 in FR-TM-001.", empty = "Always filled in.",
 		options = { { key = "style", label = "Write as", choices = { { "digits", "Digits" }, { "letters", "Letters" } } },
 			{ key = "width", label = "Width", kind = "number", min = 1, max = 4, default = 3 } } },
-	{ id = "vehicle_number", name = "Vehicle number", help = "The vehicle's place on its line: 01 for the first, 02 for the next. Every pattern has it, so two vehicles never get the same name.",
-		empty = "Always filled in.", required = true,
+	{ id = "vehicle_number", name = "Vehicle number", help = "The vehicle's place on its line: 01 for the first, 02 for the next. Without it, two vehicles can get the same name.",
+		empty = "Always filled in.", unique = true,
 		options = { { key = "width", label = "Width", kind = "number", min = 1, max = 4, default = 2 } } },
 	{ id = "model", name = "Model", help = "The vehicle's model, as the game's vehicle list names it. For a train, the first car or engine.",
 		empty = "Left out when the game gives the model no name." },
@@ -178,8 +178,6 @@ function blocks.copy(pattern)
 	return out
 end
 
---- The pattern with blocks that don't fit the kind or mode left out, and a Number block added at
--- the end when it has none (two lines must never share a name).
 --- Blocks saved by an earlier build, as they are now: a town code block is a town block written
 -- as a code, and a stop block written as its town is a town block.
 function blocks.migrate(b)
@@ -193,11 +191,17 @@ function blocks.migrate(b)
 	return b
 end
 
+--- Does a pattern have the block that keeps two names apart (Number, or Vehicle number)?
+function blocks.keepsApart(pattern, mode)
+	local _list, by = blocks.catalog(mode)
+	for _i, b in ipairs(pattern) do if by[b.b] and by[b.b].unique then return true end end
+	return false
+end
+
+--- The pattern with blocks that don't fit the kind or mode left out.
 function blocks.clean(pattern, kind, mode)
 	local _list, by = blocks.catalog(mode)
 	local out = {}
-	local required = mode == "vehicle" and "vehicle_number" or "number"
-	local hasRequired = false
 	for _i, b in ipairs(pattern or {}) do
 		b = blocks.migrate(b)
 		local def = type(b) == "table" and by[b.b] or nil
@@ -211,14 +215,13 @@ function blocks.clean(pattern, kind, mode)
 				if #chars > blocks.MAX_SEPARATOR then c.text = table.concat(chars, "", 1, blocks.MAX_SEPARATOR) end
 			end
 			if c.b == "route" and c.source == "industries" and kind == "pax" then c.source = "towns" end
-			if c.b == required then hasRequired = true end
 			out[#out + 1] = c
 		end
 	end
-	if not hasRequired then
-		if #out > 0 then out[#out + 1] = { b = "sep", text = mode == "vehicle" and "/" or "-" } end
-		out[#out + 1] = blocks.new(required, mode)
-	end
+	-- a name needs something in it: a pattern of separators only gets its number back
+	local content = false
+	for _i, b in ipairs(out) do if not by[b.b].separator then content = true end end
+	if not content then out[#out + 1] = blocks.new(mode == "vehicle" and "vehicle_number" or "number", mode) end
 	return out
 end
 
