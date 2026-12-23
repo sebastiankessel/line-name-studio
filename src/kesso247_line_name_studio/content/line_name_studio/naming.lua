@@ -27,13 +27,18 @@ function naming.short(s)
 	return { towns = s.towns, words = s.words, cargo = s.cargo, types = s.types and s.types[i18n.lang()] }
 end
 
---- The facts of a line. Its record remembers what its vehicles were for, so a line that has none for
--- a while (sold, to be replaced) does not change between passengers and freight.
+-- Notes on a record what the line's vehicles are and what they are for.
+local function noteVehicles(rec, f)
+	rec.load, rec.ran = f.load or rec.load, f.ran or rec.ran
+end
+
+--- The facts of a line. Its record remembers what its vehicles were and what they were for, so a line
+-- that has none for a while (sold, to be replaced) keeps its type and stays passengers or freight.
 function naming.read(entity)
 	local rec = store.line(entity)
-	local f = facts.line(entity, rec and rec.load)
-	if f and f.load and rec and rec.load ~= f.load then
-		rec.load = f.load
+	local f = facts.line(entity, rec and rec.load, rec and rec.ran)
+	if f and rec and ((f.load and rec.load ~= f.load) or (f.ran and rec.ran ~= f.ran)) then
+		noteVehicles(rec, f)
 		store.touch()
 	end
 	return f
@@ -193,7 +198,7 @@ function naming.update(entity, opts)
 	if name == nil then return nil end
 	noteGuess(rec, source, f)
 	rec.role, rec.t, rec.n = roleKey, f.typeCode, number
-	rec.load = f.load or rec.load
+	noteVehicles(rec, f)
 	rec.sig, rec.planned = facts.signature(f), nil
 	-- a pattern whose blocks are all left out for this line: it keeps the name it has
 	if name == "" then name = current end
@@ -237,7 +242,7 @@ function naming.planned(entity)
 	if name == nil or name == "" then return nil end
 	noteGuess(rec, source, f)
 	rec.role, rec.t, rec.n, rec.sig = roleKey, f.typeCode, number, facts.signature(f)
-	rec.load = f.load or rec.load
+	noteVehicles(rec, f)
 	if name ~= current then rec.prev = current end
 	rec.name, rec.planned = name, true
 	store.setLine(entity, rec)

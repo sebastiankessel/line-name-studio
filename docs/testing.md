@@ -145,13 +145,19 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       auto. With By role, a click on SH turns the line teal.
 - [ ] K3. A loop keeps its last stop and its CW or CCW. A line that goes out and back has no direction.
 
-## L. Passengers or freight (v1.2.0, not run in the game yet)
+## L. Passengers or freight (v1.2.0)
 
-- [ ] L1. A truck line that ends in a second town gets DL. In its cargo window switch every cargo off and
+- [x] L1. A truck line that ends in a second town gets DL. In its cargo window switch every cargo off and
       passengers on: it stays DL.
-- [ ] L2. Send all its trucks to the depot and sell them: it stays DL.
-- [ ] L3. Build a bus line between two towns without vehicles, then buy a bus: it is RG (or SH at a station).
-- [ ] L4. Load the save: no line that was right before changes its role.
+- [x] L2. Send all its trucks to the depot and sell them: it stays DL.
+- [x] L3. Build a bus line between two towns without vehicles, then buy a bus: it is RG (or SH at a station).
+- [x] L4. Load the save: no line that was right before changes its role.
+
+## N. The type of a line (v1.2.0, not run in the game yet)
+
+- [ ] N1. The Argentina save: a moment after loading, DL-TM-030 (Corrientes – Chaco, a truck) turns into DL-T.
+      RG-TM-002 (buses) turns into RG-B. A line with real trams, such as DL-TM-025, stays TM.
+- [ ] N2. Build a truck line on streets with tram tracks and buy a truck: T. Sell it: still T.
 
 ## H. Automatic
 

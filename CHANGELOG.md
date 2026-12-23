@@ -19,6 +19,7 @@ mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's 
 - A bus or tram line that ends at a station, airport or port now gets the Shuttle role also when that hub belongs to another town.
 - When line colors are set to Game colors, the line window now says so.
 - Whether a line carries passengers or freight now depends on its vehicles, so a truck line no longer turns from Distribution into Regional.
+- The vehicle type in a name now comes from the line's vehicles. Trucks and buses on streets with tram tracks no longer get the tram code, and trucks no longer get the bus code.
 
 ## v1.1.0 (revision 3, uploaded 2026-12-22)
 
