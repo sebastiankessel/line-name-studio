@@ -11,7 +11,7 @@ local MODES = { TRAM = 10, TRAIN = 11, BUS = 12, TRUCK = 13, SHIP = 14 }
 local CARGO = { [0] = "passengers", [1] = "fuel", [2] = "stone", [3] = "fish", [4] = "oil" }
 
 function mock.reset()
-	local w = { components = {}, names = {}, s2t = {}, catch = {}, people = {}, cargoStations = {}, modes = {}, vehicles = {}, sent = {}, save = {}, userdata = {} }
+	local w = { components = {}, names = {}, s2t = {}, catch = {}, people = {}, cargoStations = {}, modes = {}, offers = {}, vehicles = {}, sent = {}, save = {}, userdata = {} }
 	mock.world = w
 	local function add(e, ct, c) w.components[e] = w.components[e] or {}; w.components[e][ct] = c end
 	local function name(e, n) w.names[e] = n end
@@ -72,6 +72,12 @@ function mock.reset()
 		for _i, v in ipairs(w.vehicles[e]) do add(v, CT.TRANSPORT_VEHICLE, { config = { allCaps = caps } }) end
 	end
 
+	-- setType(line, mode): what its two vehicles are
+	w.setType = function(e, mode)
+		w.vehicles[e] = { e + 1000, e + 1001 }
+		for _i, v in ipairs(w.vehicles[e]) do add(v, CT.TRANSPORT_VEHICLE, { config = { allCaps = {}, transportModes = { [mode] = true } } }) end
+	end
+
 	local function comp(e, ct) return w.components[e] and w.components[e][ct] or nil end
 
 	api = { -- luacheck: ignore 121
@@ -96,6 +102,8 @@ function mock.reset()
 					table.sort(out)
 					return out
 				end },
+				-- w.offers[stationGroup] = { mode, ... }: what can stop there
+				stationGroupSystem = { getCarriers = function(g) return { {}, w.offers[g] } end },
 				stationSystem = { getStation2TownMap = function() return w.s2t end },
 				catchmentAreaSystem = { getStationCatchables = function(st, cargo) return (cargo and w.catch or w.people)[st] or {} end },
 				transportVehicleSystem = { getLineVehicles = function(e) return w.vehicles[e] or {} end },
