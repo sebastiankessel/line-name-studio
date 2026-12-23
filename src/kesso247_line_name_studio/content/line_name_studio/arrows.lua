@@ -20,8 +20,8 @@ end
 
 --- Every place in name where word stands between before and after, as the Direction block writes it:
 -- { from, to } of the word alone. At the ends of the name the spaces of before and after may be gone.
--- Without a before (or after), no letter or digit may touch the word there, unless touching is true.
-function arrows.places(name, word, before, after, touching)
+-- Without a before (or after), no letter or digit may touch the word there.
+function arrows.places(name, word, before, after)
 	local out = {}
 	if type(name) ~= "string" or type(word) ~= "string" or word == "" then return out end
 	before, after = before or "", after or ""
@@ -33,11 +33,11 @@ function arrows.places(name, word, before, after, touching)
 		local fitsLeft, fitsRight
 		if before == "" then
 			local chars = text.chars(left)
-			fitsLeft = touching or not isWordChar(chars[#chars])
+			fitsLeft = not isWordChar(chars[#chars])
 		else
 			fitsLeft = left:sub(-#before) == before or left == (before:gsub("^%s+", ""))
 		end
-		if after == "" then fitsRight = touching or not isWordChar(text.chars(right)[1])
+		if after == "" then fitsRight = not isWordChar(text.chars(right)[1])
 		else fitsRight = right:sub(1, #after) == after or right == (after:gsub("%s+$", "")) end
 		if fitsLeft and fitsRight then out[#out + 1] = { from = from, to = to } end
 		at = to + 1
@@ -73,25 +73,19 @@ local function find(entity, name)
 	local s = store.settings()
 	local role = naming.roleOf(entity, f, store.line(entity), s)
 	if role == nil then return nil end
-	local function collect(touching)
-		local out = {}
-		for _i, b in ipairs(settings.patternFor(s, role, f.kind)) do
-			if b.b == "direction" then
-				local word = b.as == "word" and loop.text.word or loop.text.code
-				for _j, p in ipairs(arrows.places(name, word, b.before, b.after, touching)) do out[#out + 1] = p end
+	local places = {}
+	for _i, b in ipairs(settings.patternFor(s, role, f.kind)) do
+		if b.b == "direction" then
+			for _j, p in ipairs(arrows.places(name, b.as == "word" and loop.text.word or loop.text.code, b.before, b.after)) do
+				places[#places + 1] = p
 			end
 		end
-		return out
 	end
-	local places = collect(false)
-	local touches = #places == 0
-	-- no text around the direction: it touches the word next to it (TucumánCW), so only the pattern can tell
-	if touches then places = collect(true) end
 	if #places == 0 then return nil end
 	-- twice in the name, or it reads like the vehicle type (H): the one where the pattern has it, or none
 	local found = name:sub(places[1].from, places[1].to)
 	local typeCode = settings.typeView(s, f.typeCode, i18n.lang(), i18n.tr)
-	local sure = not touches and #places == 1 and found ~= f.typeCode and found ~= typeCode
+	local sure = #places == 1 and found ~= f.typeCode and found ~= typeCode
 	local place = sure and places[1] or arrows.pick(name, places, textBefore(entity, f))
 	if place == nil then return nil end
 	return { direction = loop.direction, before = name:sub(1, place.from - 1), after = name:sub(place.to + 1) }

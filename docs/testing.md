@@ -115,7 +115,7 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 - [ ] I12. The text before the direction stays: `LC-B-004 | Salta | CW` shows ` | ` and then the arrow. A
       name without the pattern's text before (`Misiones CW` while the pattern writes ` | CW`) keeps its
       text until Save and rename all lines.
-- [ ] I14. With Text before empty (`TucumánCW`), the arrow shows right after the name.
+- [ ] I14. With Text before empty the name reads `Tucumán CW` (the mod adds the space), and the arrow shows after it.
 - [ ] I13. A name with an arrow has as much room as the names around it, and its arrow is whole. An arrow at
       the end of a name shows also when the name is too long.
 - [ ] I2. A name without an arrow looks exactly as before: same place, same cut.
