@@ -13,25 +13,6 @@ local M = {}
 
 M.WIDTH, M.BODY_H = 1260, 560
 
---- How many lines have a lock: names, colors.
-local function lockCounts()
-	local names, colors = 0, 0
-	for _k, rec in pairs(store.data().lines or {}) do
-		if rec.nameLock then names = names + 1 end
-		if rec.colorLock then colors = colors + 1 end
-	end
-	return names, colors
-end
-
-local function unlockAll()
-	for _k, rec in pairs(store.data().lines or {}) do
-		rec.nameLock, rec.colorLock = nil, nil
-	end
-	store.touch()
-	store.write()
-	naming.clearCache()
-end
-
 local function section(title, rows)
 	local out = { ui.text(title, ui.AMBER), ui.gap(1, 6) }
 	for _i, r in ipairs(rows) do out[#out + 1] = r end
@@ -78,17 +59,19 @@ function M.render(ctx)
 		}),
 	}))
 
-	local names, colors = lockCounts()
+	local names, colors = naming.lockCounts()
 	local confirm = ctx.st.confirm:old()
 	add(section(tr("Locks"), {
 		ui.small(tr("{names} lines have Name locked and {colors} have Color locked. A locked line keeps its name or color when the mod renames or recolors lines.",
 			{ names = names, colors = colors }), ui.MUTED),
+		ui.gap(1, 4),
+		ui.small(tr("When you rename a line yourself, its name is locked."), ui.MUTED),
 		ui.gap(1, 8),
 		ui.hbox({
 			ui.button(confirm and tr("Click again to unlock every line") or tr("Unlock all lines"), function()
 				if not confirm then ctx.st.confirm:set(true); return end
 				ctx.st.confirm:set(false)
-				unlockAll()
+				naming.unlockAll()
 				ctx.note({ text = tr("Every line is unlocked. Press Rename and recolor all lines now to apply your settings to them."), color = ui.GREEN })
 			end, { width = 320, primary = confirm, enabled = names + colors > 0,
 				tooltip = tr("Takes Name locked and Color locked off every line. This takes effect at once and does not wait for Save.") }),

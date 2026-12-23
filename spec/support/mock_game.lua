@@ -140,7 +140,7 @@ function mock.reset()
 			params.__kind = kind
 			-- a referenced node is as wide as mock.widths says: its kind's width, in screen units
 			if ref then
-				local w = (mock.widths or {})[params.content and "view" or params.layout and "strip" or kind]
+				local w = (mock.widths or {})[params.content and "view" or params.layout and "strip" or params.text == "" and "ruler" or kind]
 				ref.__ref:set(w and { getPosition = function(_s, h) return { x = 0.1 + h * w } end } or nil)
 			end
 			return params
@@ -178,11 +178,14 @@ function mock.reset()
 		onMouseEvent = function(fn) mock.mouse = fn end,
 		GetRecipeId = function(fn) return mock.recipeIds[fn] end,
 		getCurrentRecipeName = function() return mock.recipeName end,
-		onStep = function(fn) mock.step = fn end,
+		onStep = function(fn)
+			mock.step = fn -- the innermost recipe's
+			mock.steps[#mock.steps + 1] = fn -- all of them, the outermost recipe's first
+		end,
 		onEvent = function() end,
 	}
 	-- the Line Manager's pieces, and the game's table of replaced recipes
-	mock.recipeName, mock.time, mock.widths = nil, 0, {}
+	mock.recipeName, mock.time, mock.widths, mock.steps = nil, 0, {}, {}
 	local line_react_util = {}
 	_react = { recipeReplace = {}, originalRecipeFn = {} } -- luacheck: ignore 121
 	mock.recipeIds = {}
@@ -202,7 +205,7 @@ function mock.reset()
 	api.gui.mouse = { Event = { Type = { Entered = 1, Exited = 2, Pressed = 3 } } }
 
 	local windows = { opened = 0 }
-	windows.addSingletonWindow = function() windows.opened = windows.opened + 1 end
+	windows.addSingletonWindow = function(window) windows.opened, windows.last = windows.opened + 1, window end
 	windows.removeAllWindows = function() end
 	mock.windows = windows
 	local modules = {
@@ -230,7 +233,7 @@ end
 
 --- Renders a recipe like the game: hooks start from the first slot on each call.
 function mock.render(fn, params)
-	mock.hooks.i = 0
+	mock.hooks.i, mock.steps = 0, {}
 	return fn(params)
 end
 

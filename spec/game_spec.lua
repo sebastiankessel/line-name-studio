@@ -63,6 +63,36 @@ describe("naming", function()
 		assert.equal("My own name", mock.world.names[11])
 		assert.truthy(m.store.line(11).nameLock)
 	end)
+	it("stays unlocked after an unlock, until the next rename by hand", function()
+		local m = load()
+		m.naming.update(11)
+		mock.world.names[11] = "Mine"
+		assert.truthy(m.naming.noticeRename(11))
+		assert.falsy(m.naming.noticeRename(11)) -- it has its lock
+		m.naming.unlockAll()
+		assert.same({ 0, 0 }, { m.naming.lockCounts() })
+		assert.equal("Mine", mock.world.names[11])
+		assert.falsy(m.naming.noticeRename(11))
+		assert.equal("renamed", m.naming.update(11))
+		mock.world.names[11] = "Mine"
+		assert.falsy(m.naming.noticeRename(11)) -- can be the game, still showing the old name
+		mock.world.names[11] = m.store.line(11).name
+		m.naming.noticeRename(11)
+		mock.world.names[11] = "Mine" -- the game took the mod's name, so this is the player again
+		assert.truthy(m.naming.noticeRename(11))
+	end)
+	it("leaves the vehicle colors of a line with Color locked", function()
+		local m = load()
+		m.store.settings().colors.vehicle = "cargo"
+		m.naming.lockAll()
+		m.naming.update(11)
+		for _i, cmd in ipairs(mock.world.sent) do assert.truthy(cmd.kind ~= "color") end
+		m.naming.unlockAll()
+		m.naming.update(11)
+		local n = 0
+		for _i, cmd in ipairs(mock.world.sent) do if cmd.kind == "color" then n = n + 1 end end
+		assert.equal(3, n) -- the line and its two vehicles
+	end)
 	it("numbers lines per role and type", function()
 		local m = load()
 		m.naming.setRole(10, "FR")
@@ -98,6 +128,21 @@ describe("background work", function()
 		lines.getLinesForPlayer = real
 		assert.truthy(m.store.line(10))
 		assert.truthy(m.store.line(11))
+	end)
+
+	it("locks a name the player changed, also with every automatic switch off", function()
+		local m = load()
+		local s = m.store.settings()
+		s.auto.nameNew, s.auto.follow = false, false
+		started(m)
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		steps(m, m.auto.SCAN_EVERY)
+		mock.world.names[12] = "My own name"
+		steps(m, m.auto.SCAN_EVERY)
+		assert.falsy(m.store.line(12).nameLock) -- seen once
+		steps(m, m.auto.SCAN_EVERY)
+		assert.truthy(m.store.line(12).nameLock)
+		assert.falsy(m.store.line(10).nameLock)
 	end)
 
 	it("names a new line on the next scan", function()
@@ -711,5 +756,57 @@ describe("line window panel", function()
 		assert.truthy(mock.world.names[12]:find("^RG%-B%-001"), mock.world.names[12])
 		mock.find(mock.render(m.panel.render, { entityId = 12, ownershipState = "Player" }), "Name auto").onClick()
 		assert.truthy(m.store.line(12).nameLock)
+	end)
+end)
+
+describe("the first run in a save", function()
+	local function first(m)
+		m.welcome = require(MOD_ID .. "::/line_name_studio/welcome.lua")
+		for _i = 1, m.welcome.EVERY do m.welcome.tick() end
+		return m
+	end
+	it("locks every line, says so once, and changes no name", function()
+		local m = first(load())
+		assert.equal(1, mock.windows.opened)
+		assert.equal(m.welcome.Window, mock.windows.last)
+		assert.same({ 3, 3 }, { m.naming.lockCounts() })
+		local node = mock.render(m.welcome.Content)
+		assert.truthy(mock.texts(node):find("Your lines are locked (3).", 1, true), mock.texts(node))
+		mock.find(node, "Keep them locked").onClick()
+		assert.same({ 3, 3 }, { m.naming.lockCounts() })
+		assert.equal(0, #mock.world.sent)
+		for _i = 1, 3 * m.welcome.EVERY do m.welcome.tick() end
+		assert.equal(1, mock.windows.opened)
+		assert.truthy(mock.world.save[MOD_ID].welcomed) -- so the next load says nothing
+	end)
+	it("keeps the locks through the first Save, which names only new lines", function()
+		local m = first(load())
+		local node = mock.render(m.studio.Window)
+		mock.find(node, "Save and rename").onClick()
+		for _i = 1, 10 do m.auto.tick() end
+		assert.equal("Line 11", mock.world.names[11])
+		assert.equal("XF", m.store.line(10).role)
+		mock.world.addLine(13, "Line 13", { 205, 206 }, mock.world.MODES.BUS, { 0 })
+		for _i = 1, 2 * m.auto.SCAN_EVERY do m.auto.tick() end
+		assert.truthy(mock.world.names[13] ~= "Line 13")
+		assert.equal("Bus line", mock.world.names[12])
+	end)
+	it("takes the locks off and opens the studio", function()
+		local m = first(load())
+		mock.find(mock.render(m.welcome.Content), "Unlock all").onClick()
+		assert.same({ 0, 0 }, { m.naming.lockCounts() })
+		assert.equal(m.studio.Window, mock.windows.last)
+		assert.equal("Line 11", mock.world.names[11])
+	end)
+	it("does nothing in a save that already uses the mod, or that has no lines", function()
+		local m = load()
+		m.store.saveSettings(m.store.settings())
+		first(m)
+		assert.equal(0, mock.windows.opened)
+		assert.same({ 0, 0 }, { m.naming.lockCounts() })
+		m = load()
+		api.engine.system.lineSystem.getLinesForPlayer = function() return {} end
+		first(m)
+		assert.equal(0, mock.windows.opened)
 	end)
 end)

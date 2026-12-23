@@ -103,6 +103,65 @@ local function renamedByHand(rec, current)
 	return current ~= rec.name and current ~= rec.prev
 end
 
+--- Looks whether the player renamed a line since the mod named it, and then locks its name. unsure:
+-- only say so. Returns true for a name of the player's own that has no lock (yet).
+function naming.noticeRename(entity, unsure)
+	local rec = store.line(entity)
+	if rec == nil or rec.name == nil or rec.nameLock then return false end
+	local current = facts.name(entity)
+	if current == rec.name and rec.prev ~= nil and not rec.planned then
+		-- the game has taken the mod's name: from now on the name before it is the player's choice too
+		rec.prev = nil
+		store.touch()
+	end
+	if not renamedByHand(rec, current) then return false end
+	if not unsure then
+		rec.nameLock = true
+		store.touch()
+		log.info("line " .. tostring(entity) .. " was renamed by hand: name locked")
+	end
+	return true
+end
+
+--- How many lines have a lock: names, colors.
+function naming.lockCounts()
+	local names, colors = 0, 0
+	for _k, rec in pairs(store.data().lines) do
+		if rec.nameLock then names = names + 1 end
+		if rec.colorLock then colors = colors + 1 end
+	end
+	return names, colors
+end
+
+--- Locks the name and the color of every line. Returns how many lines there are.
+function naming.lockAll()
+	local lines = facts.lines() or {}
+	for _i, e in ipairs(lines) do
+		local rec = store.line(e) or {}
+		rec.nameLock, rec.colorLock = true, true
+		store.setLine(e, rec)
+	end
+	store.write()
+	return #lines
+end
+
+-- The name a line has when it is unlocked is the one to compare with: only a later edit locks it again.
+local function unlockName(entity, rec)
+	rec.nameLock, rec.prev, rec.planned = nil, nil, nil
+	rec.name = facts.name(entity)
+end
+
+--- Takes every lock off. Lines keep their names and colors until they are named again.
+function naming.unlockAll()
+	for key, rec in pairs(store.data().lines) do
+		if rec.nameLock then unlockName(tonumber(key) or key, rec) end
+		rec.colorLock = nil
+	end
+	store.touch()
+	store.write()
+	cache = {}
+end
+
 --- Names and colors one line now. opts.role sets its role first; opts.force renames even when its
 -- stops and cargo didn't change. Returns "renamed", "same", "locked" or nil (unreadable, or no role yet).
 function naming.update(entity, opts)
@@ -189,7 +248,8 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName)
 			})
 			if name ~= "" and name ~= facts.name(v) then facts.setName(v, name) end
 		end
-		if s.colors.vehicle == "line" then
+		if rec.colorLock then -- the line's vehicles keep their colors too
+		elseif s.colors.vehicle == "line" then
 			local x = facts.color(v)
 			if x and x >= 0 then facts.setColor(v, nil) end
 		elseif s.colors.vehicle == "cargo" and f.cargos[1] then
@@ -246,8 +306,9 @@ end
 --- Locks or unlocks a line's name or color. Unlocking the name renames the line right away.
 function naming.setLock(entity, which, locked)
 	local rec = store.line(entity) or {}
-	if which == "name" then rec.nameLock = locked or nil else rec.colorLock = locked or nil end
-	if which == "name" and not locked then rec.name, rec.prev = nil, nil end
+	if which == "color" then rec.colorLock = locked or nil
+	elseif locked then rec.nameLock = true
+	else unlockName(entity, rec) end
 	store.setLine(entity, rec)
 	naming.update(entity, { force = true })
 	store.flush()

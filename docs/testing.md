@@ -100,6 +100,10 @@ Press **LNS probe** in the mod buttons at the top of the screen.
       Chips that don't fit the line are dimmed; the line's role has a ring.
 - [ ] G2. Click another role: the line is renamed (and recolored if Color auto).
 - [ ] G3. Rename the line by hand in the game: the mod leaves it, and Name locked shows.
+- [ ] G5. The same with the line window closed again: within some seconds the line has its lock (Settings,
+      Locks counts it), and Save and rename all lines leaves its name.
+- [ ] G6. Settings, Locks, Unlock all lines: the counts go to 0 and stay there. Names only change with the
+      next Save and rename.
 - [ ] G4. Name auto gives the line back to the mod; Color locked keeps a color you set.
 
 ## I. Line Manager: arrows and long names (not run in the game yet)
@@ -108,8 +112,11 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 
 - [ ] I1. A loop named `LC-B-001 CW | ...` shows a clockwise arrow in place of CW. The line window and
       the map still show CW. A line that goes out and back has no arrow.
-- [ ] I12. A save whose names come from an older pattern (`LC-TM-017 | Misiones CW` while the pattern now
-      writes ` | CW`) shows the arrows before Save and rename all lines, too.
+- [ ] I12. The text before the direction stays: `LC-B-004 | Salta | CW` shows ` | ` and then the arrow. A
+      name without the pattern's text before (`Misiones CW` while the pattern writes ` | CW`) keeps its
+      text until Save and rename all lines.
+- [ ] I13. A name with an arrow has as much room as the names around it, and its arrow is visible when
+      the name fits.
 - [ ] I2. A name without an arrow looks exactly as before: same place, same cut.
 - [ ] I3. The mouse on a cut name: the full name shows as a tooltip, and the name glides to its end,
       waits and starts over. It stops when the mouse leaves. A name that fits does not move.
@@ -143,3 +150,12 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 
 Copy every line starting with `[kesso247_line_name_studio]` from
 `~/Library/Application Support/Steam/userdata/82275375/3493540/local/crash_dump/stdout.txt`.
+
+## J. The first run in a save
+
+- [ ] J1. Load a save that has lines and never had the mod: after a moment a window says that the lines are
+      locked. No name or color changed.
+- [ ] J2. Keep them locked, save, load again: the window does not come back. Save and rename all lines leaves
+      the old lines, and a new line gets its name.
+- [ ] J3. In another such save, Unlock all and open the studio: the studio opens, with no locks.
+- [ ] J4. A save where the mod already renamed lines, and a new game with no lines, show no window.

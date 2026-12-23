@@ -13,8 +13,20 @@ local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local okArea, modButtonArea = pcall(req, "::/gui/main/main_mod_button_area.tl")
 if not okArea or type(modButtonArea) ~= "table" then modButtonArea = nil end
 
+-- Before the first Save the mod only looks whether it is new in this save (welcome.lua).
+local welcome = nil
+local function greet()
+	if welcome == nil then
+		local ok, m = pcall(require, MOD .. "::/line_name_studio/welcome.lua")
+		if not ok then log.once("the first-run message could not load: " .. tostring(m)) end
+		welcome = ok and m or false
+	end
+	if welcome then welcome.tick() end
+end
+
 local auto = nil
 local function tick()
+	greet()
 	if auto == nil then
 		local ok, m = pcall(require, MOD .. "::/line_name_studio/auto.lua")
 		if not ok then

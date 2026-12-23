@@ -8,7 +8,7 @@ local function mod(name) return require(DIR .. name .. ".lua") end
 local function flat(node, out)
 	out = out or {}
 	if type(node) ~= "table" then return out end
-	if node.__kind == "TextView" then out[#out + 1] = node.text
+	if node.__kind == "TextView" then if node.text ~= "" then out[#out + 1] = node.text end
 	elseif node.__kind == "ImageView" then out[#out + 1] = node.path:match("loop_%w+") end
 	for _i, c in ipairs(node.children or {}) do flat(c, out) end
 	flat(node.content, out)
@@ -58,113 +58,90 @@ describe("glide", function()
 end)
 
 describe("arrows", function()
-	it("finds a direction only where it stands on its own", function()
+	-- passenger lines get a number, their town, and the direction with this text around it
+	local function pattern(before, after, as)
+		local s = mod("settings").defaults()
+		s.patterns.pax = { { b = "role", as = "code" }, { b = "sep", text = "-" }, { b = "type", as = "code" }, { b = "sep", text = "-" },
+			{ b = "number", width = 3 } }
+		if before then table.insert(s.patterns.pax, { b = "direction", as = as or "code", before = before, after = after or "" }) end
+		mod("store").saveSettings(s)
+	end
+	it("finds a direction only with the text the block writes around it", function()
 		mock.reset()
 		local a = mod("arrows")
 		assert.equal(1, #a.places("LC-B-001 CW | Neuquén", "CW"))
 		assert.equal(0, #a.places("LC-B-001 CCW | Neuquén", "CW"))
 		assert.equal(0, #a.places("CWmbran", "CW"))
 		assert.equal(0, #a.places("ÑCW", "CW"))
-		assert.equal(1, #a.places("CW", "CW"))
 		assert.equal(2, #a.places("LC-H-001 H | X", "H"))
+		assert.equal(1, #a.places("LC-H-001 H | X", "H", " "))
+		assert.equal(1, #a.places("Misiones | CW", "CW", " | "))
+		assert.equal(0, #a.places("Misiones CW", "CW", " | "))
+		assert.equal(1, #a.places("Misiones (CW) x", "CW", " (", ")"))
+		assert.equal(0, #a.places("Misiones (CW x", "CW", " (", ")"))
+		assert.equal(1, #a.places("CW | Misiones", "CW", " ", " | ")) -- the name's ends lose their spaces
+		assert.equal(1, #a.places("Misiones CW", "CW", " ", " "))
 	end)
-	it("splits the name of a loop at its direction", function()
+	it("keeps the text before and after in the name", function()
 		local w = mock.reset()
-		loop(w, "LC-B-001 CCW | Santa Cruz")
-		local found = mod("arrows").locate(20, "LC-B-001 CCW | Santa Cruz")
-		assert.same({ direction = "ccw", before = "LC-B-001 ", after = " | Santa Cruz" }, found)
+		loop(w, "LC-B-001 | CCW | Santa Cruz")
+		pattern(" | ")
+		assert.same({ direction = "ccw", before = "LC-B-001 | ", after = " | Santa Cruz" }, mod("arrows").locate(20, "LC-B-001 | CCW | Santa Cruz"))
+	end)
+	it("shows no arrow for a direction written in another way, or with no Direction block", function()
+		local w = mock.reset()
+		loop(w, "Misiones CW", true)
+		pattern(" | ")
+		assert.is_nil(mod("arrows").locate(20, "Misiones CW"))
+		pattern(" ")
+		assert.equal("cw", mod("arrows").locate(20, "Misiones CW").direction)
+		pattern(" ", "", "word")
+		assert.is_nil(mod("arrows").locate(20, "Misiones CW"))
+		assert.equal("Misiones ", mod("arrows").locate(20, "Misiones Clockwise").before)
+		pattern(nil)
+		assert.is_nil(mod("arrows").locate(20, "Misiones CW"))
 	end)
 	it("shows no arrow for the other direction, or for a line that is no loop", function()
 		local w = mock.reset()
 		loop(w, "LC-B-001 CW | X")
-		assert.is_nil(mod("arrows").locate(20, "LC-B-001 CW | X"))
-		assert.is_nil(mod("arrows").locate(11, "Line CW"))
-		assert.is_nil(mod("arrows").locate(999, "Line CW"))
-	end)
-	it("does not take the helicopter type for Horario", function()
-		local w = mock.reset()
-		_ = function(s) return ({ CW = "B", CCW = "AB" })[s] or s end -- luacheck: ignore 121
-		loop(w, "LC-B-001 | X", true)
-		assert.is_nil(mod("arrows").locate(20, "LC-B-001 | X")) -- a name from before the mod
-		mod("naming").update(20, { role = "LC" })
-		assert.truthy(w.names[20]:match("%-B%-"))
-		assert.is_nil(mod("arrows").locate(20, w.names[20]))
-	end)
-	it("finds the direction in a name the mod wrote with earlier settings", function()
-		local w = mock.reset()
-		loop(w, "Ring", true)
-		local store = mod("store")
-		local function pattern(before)
-			local s = mod("settings").defaults()
-			s.patterns.pax = { { b = "role", as = "code" }, { b = "sep", text = "-" }, { b = "number", width = 3 }, { b = "sep", text = " | " },
-				{ b = "route", source = "towns", span = "ends", once = true } }
-			if before then table.insert(s.patterns.pax, { b = "direction", as = "code", before = before }) end
-			store.saveSettings(s)
-		end
 		pattern(" ")
-		mod("naming").update(20, { role = "LC" })
-		local name = w.names[20]
-		assert.truthy(name:match("%a CW$"), name)
-		assert.equal(name, store.line(20).name)
-		for _i, before in ipairs({ " | ", false }) do -- another text before it, then no Direction block at all
-			pattern(before)
-			assert.same({ direction = "cw", before = name:sub(1, -3), after = "" }, mod("arrows").locate(20, name))
-		end
-	end)
-	it("does not take a town's code for a direction", function()
-		local w = mock.reset()
-		loop(w, "001 | CW", true)
-		w.names[100] = "Cedar Woods"
-		assert.is_nil(mod("arrows").locate(20, "001 | CW"))
-	end)
-	it("does not take a number in letters for a direction", function()
-		local w = mock.reset()
-		_ = function(s) return ({ CW = "H", CCW = "AH" })[s] or s end -- luacheck: ignore 121
-		loop(w, "H Ring", true)
-		mod("store").setLine(20, { role = "LC", n = 8 })
-		assert.is_nil(mod("arrows").locate(20, "H Ring"))
-	end)
-	it("shows no arrow for a stop whose name reads like a direction", function()
-		local w = mock.reset()
-		loop(w, "Ring", true)
-		w.names[200] = "CW"
-		local s = mod("settings").defaults()
-		s.patterns.pax = { { b = "number", width = 3 }, { b = "sep", text = " " }, { b = "first_stop" } }
-		mod("store").saveSettings(s)
-		mod("naming").update(20, { role = "LC" })
-		assert.equal("001 CW", w.names[20])
-		assert.is_nil(mod("arrows").locate(20, w.names[20]))
-		mod("store").saveSettings(mod("settings").defaults()) -- the pattern changed since
-		assert.is_nil(mod("arrows").locate(20, w.names[20]))
+		assert.is_nil(mod("arrows").locate(20, "LC-B-001 CW | X"))
+		assert.is_nil(mod("arrows").locate(12, "Line CW"))
+		assert.is_nil(mod("arrows").locate(999, "Line CW"))
 	end)
 	it("looks again when the stops change and the name does not", function()
 		local w = mock.reset()
 		loop(w, "Ring CW", true)
+		pattern(" ")
 		assert.equal("cw", mod("arrows").locate(20, "Ring CW").direction)
 		w.addLine(20, "Ring CW", { 202, 201, 200 }, w.MODES.BUS, { 0 })
 		assert.is_nil(mod("arrows").locate(20, "Ring CW"))
 	end)
-	it("asks the pattern when the same text stands twice (H: a helicopter and Horario)", function()
+	it("does not take the vehicle type for the direction (H: a helicopter and Horario)", function()
 		local w = mock.reset()
 		_ = function(s) return ({ CW = "B", CCW = "AB" })[s] or s end -- luacheck: ignore 121
 		loop(w, "LC-B-001", true)
-		local store = mod("store")
-		local s = mod("settings").defaults()
-		s.patterns.pax = { { b = "role", as = "code" }, { b = "sep", text = "-" }, { b = "type", as = "code" }, { b = "sep", text = "-" },
-			{ b = "number", width = 3 }, { b = "direction", before = " " } }
-		store.saveSettings(s)
+		pattern(" ")
+		assert.is_nil(mod("arrows").locate(20, "LC-B-001 | X"))
 		mod("naming").update(20, { role = "LC" })
 		local name = w.names[20]
 		assert.truthy(name:match("%-B%-%d+ B$"), name)
-		local found = mod("arrows").locate(20, name)
-		assert.equal("cw", found.direction)
-		assert.equal(name:sub(1, -2), found.before)
-		-- a name of the player's own with the text twice: no guess
-		assert.is_nil(mod("arrows").locate(20, "B | B"))
+		assert.equal(name:sub(1, -2), mod("arrows").locate(20, name).before)
+		pattern("-") -- now the type matches too: the pattern tells which one it is
+		mod("naming").update(20, { role = "LC" })
+		name = w.names[20]
+		assert.truthy(name:match("%-B%-%d+%-B$"), name)
+		assert.equal(name:sub(1, -2), mod("arrows").locate(20, name).before)
+		assert.is_nil(mod("arrows").locate(20, "X-B-B")) -- a name of the player's own with it twice: no guess
 	end)
 end)
 
 describe("the name in a row", function()
+	local function withDirection()
+		local s = mod("settings").defaults()
+		s.patterns.pax = { { b = "role", as = "code" }, { b = "direction", as = "code", before = " | " } }
+		return s
+	end
 	local PARAMS = { entity = 11, name = "Line 11", class = "font-scale-body, " }
 	it("is the game's own text, with the full name as a tooltip when it is cut", function()
 		mock.reset()
@@ -177,7 +154,7 @@ describe("the name in a row", function()
 	it("glides while the mouse is on it, and stops when it leaves", function()
 		mock.reset()
 		local Name = mod("name_cell").Name
-		mock.widths = { TextView = 0.13, view = 0.13, strip = 0.232, Component = 0.032 }
+		mock.widths = { TextView = 0.13, view = 0.13, strip = 0.232, ruler = 0.032 }
 		mock.render(Name, PARAMS)
 		mock.mouse({ type = 1 })
 		mock.render(Name, PARAMS)
@@ -196,7 +173,7 @@ describe("the name in a row", function()
 	it("has the right width from the first moment, and glides to the end of the name", function()
 		mock.reset()
 		local Name = mod("name_cell").Name
-		mock.widths = { TextView = 0.2, view = 0.27, strip = 0.332, Component = 0.032 } -- a view not laid out yet
+		mock.widths = { TextView = 0.2, view = 0.27, strip = 0.332, ruler = 0.032 } -- a view not laid out yet
 		mock.render(Name, PARAMS)
 		mock.mouse({ type = 1 })
 		assert.truthy(math.abs(first(mock.render(Name, PARAMS), "ScrollArea").meta.styleSheet.size[1] - 200) < 0.001)
@@ -216,16 +193,34 @@ describe("the name in a row", function()
 		mock.mouse({ type = 1 })
 		assert.is_nil(first(mock.render(Name, PARAMS), "ScrollArea"))
 	end)
-	it("draws the direction as an arrow, unless the switch is off", function()
+	it("draws the direction as an arrow, with the text before it and the room the text had", function()
 		local w = mock.reset()
-		loop(w, "LC-B-001 CW | X", true)
-		local p = { entity = 20, name = "LC-B-001 CW | X", class = "font-scale-body, " }
-		assert.same({ "LC-B-001", "loop_cw", "| X" }, flat(mock.render(mod("name_cell").Name, p)))
-		local s = mod("settings").defaults()
+		local Name = mod("name_cell").Name
+		loop(w, "LC-B-001 | CW | X", true)
+		mod("store").saveSettings(withDirection())
+		local p = { entity = 20, name = "LC-B-001 | CW | X", class = "font-scale-body, " }
+		mock.widths = { TextView = 0.3, ruler = 0.032, view = 0.3, strip = 0.232 }
+		assert.same({ "LC-B-001 | CW | X" }, flat(mock.render(Name, p))) -- plain until its room is known
+		local measure = mock.steps[1]
+		for _i = 1, 3 do measure() end
+		local node = mock.render(Name, p)
+		assert.same({ "LC-B-001 |", "loop_cw", "| X" }, flat(node))
+		assert.truthy(math.abs(first(node, "ScrollArea").meta.styleSheet.size[1] - 300) < 0.001)
+		for _i = 1, 3 do mock.step() end
+		assert.equal(201, first(mock.render(Name, p), "ScrollArea").meta.styleSheet.size[1]) -- no wider than its pieces
+		local s = withDirection()
 		s.manager.arrows = false
 		mod("store").saveSettings(s)
-		mock.hooks.list = {}
-		assert.same({ "LC-B-001 CW | X" }, flat(mock.render(mod("name_cell").Name, p)))
+		assert.same({ "LC-B-001 | CW | X" }, flat(mock.render(Name, p)))
+	end)
+	it("stays plain text when nothing can be measured", function()
+		local w = mock.reset()
+		loop(w, "X | CW", true)
+		mod("store").saveSettings(withDirection())
+		local p = { entity = 20, name = "X | CW", class = "" }
+		mock.render(mod("name_cell").Name, p)
+		for _i = 1, 200 do mock.step() end
+		assert.same({ "X | CW" }, flat(mock.render(mod("name_cell").Name, p)))
 	end)
 	it("falls back to the plain text when something fails", function()
 		mock.reset()
@@ -277,13 +272,6 @@ describe("the hook", function()
 		assert.equal(theirs, _react.recipeReplace[1])
 		mock.recipeName = "SomethingElse"
 		assert.equal("Theirs", mock.builtin.TextView{ text = "x" }.__kind)
-	end)
-	it("gives the name less room when other columns share the row", function()
-		mock.reset()
-		install()
-		assert.falsy(mod("name_cell").isNarrow())
-		_react.recipeReplace[3] = function() end
-		assert.truthy(mod("name_cell").isNarrow())
 	end)
 	it("changes nothing in a game it does not know", function()
 		mock.reset()

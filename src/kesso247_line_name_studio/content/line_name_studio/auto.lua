@@ -1,6 +1,6 @@
 --- The work the mod does by itself, a few lines per game step so big saves never stall:
 -- the rename queue after Save, new lines ("Name new lines by themselves") and lines whose stops or
--- cargo changed ("Follow stop and cargo changes"), and vehicles that joined or left a line (while the
+-- cargo changed ("Follow stop and cargo changes"), names the player changed (they get a lock), and vehicles that joined or left a line (while the
 -- mod names vehicles or colors them by cargo). Nothing runs before the first Save.
 local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
@@ -15,10 +15,11 @@ auto.SCAN_EVERY = 45 -- steps between two scans
 auto.SCAN_LINES = 6 -- lines looked at per scan
 auto.SCAN_VEHICLES = 60 -- lines whose vehicle list is checked per scan (only a list read each)
 auto.SCAN_STOPS = 60 -- lines whose stop list is compared per scan (only a component read each)
+auto.SCAN_NAMES = 60 -- lines whose name is compared per scan (only the name read each)
 auto.WATCHED = 3 -- lines being built or edited: looked at on every scan
 auto.LIST_EVERY = 900 -- steps between two clean-ups of records of removed lines
 
-local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedAt = -1e9, cursor = 1, vehicleCursor = 1, stopCursor = 1, stops = {}, watched = {}, onDone = nil, skip = {} }
+local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedAt = -1e9, cursor = 1, vehicleCursor = 1, stopCursor = 1, nameCursor = 1, odd = {}, stops = {}, watched = {}, onDone = nil, skip = {} }
 
 --- Renames every line in the queue, a few per step. onDone(count) runs when it is empty.
 function auto.renameAll(entities, onDone)
@@ -96,12 +97,29 @@ local function findEdited(list)
 	end
 end
 
+-- Locks the names the player changed by hand. A name counts when two looks in a row find it: right after
+-- the mod renames a line, the game can still show an older name.
+local function findRenamed(list)
+	for _k = 1, math.min(auto.SCAN_NAMES, #list) do
+		if state.nameCursor > #list then state.nameCursor = 1 end
+		local e = list[state.nameCursor]
+		state.nameCursor = state.nameCursor + 1
+		try("check the name of", e, function()
+			local current = facts.name(e)
+			if naming.noticeRename(e, state.odd[e] ~= current) then
+				state.odd[e] = state.odd[e] ~= current and current or nil
+			else
+				state.odd[e] = nil
+			end
+		end)
+	end
+end
+
 -- New lines first (no record yet), then the watched lines, then a few known lines in turn for stop and
 -- cargo changes, then vehicles.
 local function scan()
 	local s = store.settings()
 	local vehicles = naming.followsVehicles(s)
-	if not (s.auto.nameNew or s.auto.follow or vehicles) then return end
 	local list = facts.lines()
 	if list == nil then return end -- the game could not list the lines this time
 	state.lines = list
@@ -112,6 +130,7 @@ local function scan()
 	if #list == 0 then return end
 	facts.begin()
 	local ok, err = pcall(function()
+		findRenamed(list)
 		local budget = auto.SCAN_LINES
 		if s.auto.nameNew then
 			for _i, e in ipairs(list) do

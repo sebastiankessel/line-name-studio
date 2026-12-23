@@ -61,11 +61,14 @@ end
 local function importRoles(s)
 	local imported = 0
 	for _i, e in ipairs(facts.lines() or {}) do
-		if store.line(e) == nil then
+		local rec = store.line(e)
+		if rec == nil or rec.role == nil then
 			local f = naming.factsOf(e)
 			local key = roles.fromName(facts.name(e), s.roles, f and f.kind)
 			if key then
-				store.setLine(e, { role = key })
+				rec = rec or {}
+				rec.role = key
+				store.setLine(e, rec)
 				imported = imported + 1
 			end
 		end
@@ -197,14 +200,18 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		-- Save always goes through every line at once; the count says how many get a new name
 		local saveTip = tr("Goes through all your lines at once: {n} get a new name, the others already match. Lines with Name locked keep theirs.",
 			{ n = tostring(n) .. (more and "+" or "") })
-		local status = ""
+		local status, statusColor = "", ui.AMBER
 		if unsaved then status = tr("You have unsaved changes.")
-		elseif dirty then status = tr("Saved. Your lines still use the settings from before.") end
+		elseif dirty then status = tr("Saved. Your lines still use the settings from before.")
+		else
+			local locked = naming.lockCounts()
+			if locked > 0 then status, statusColor = tr("Locked names: {n}. Unlock them under Settings, Locks.", { n = locked }), ui.MUTED end
+		end
 		local sure = confirmDiscard:old()
 		local canDiscard = dirty or unsaved
 		-- the save buttons take session.draft: a click on them first makes a field hand in its text
 		local footer = ui.hbox({
-			ui.text(status, ui.AMBER, { width = BODY_W - (180 + 110 + 200 + 260) - 4 * ui.BUTTON_EXTRA - 3 * 8 }),
+			ui.text(status, statusColor, { width = BODY_W - (180 + 110 + 200 + 260) - 4 * ui.BUTTON_EXTRA - 3 * 8 }),
 			canDiscard and ui.button(sure and tr("Click again to discard") or tr("Discard changes"), function()
 				ui.commitTyping()
 				confirmDiscard:set(not sure)

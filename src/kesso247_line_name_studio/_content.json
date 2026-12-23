@@ -38,6 +38,7 @@
         "line_name_studio/tab_short.lua",
         "line_name_studio/text.lua",
         "line_name_studio/toolbar_icon@2x.tga",
-        "line_name_studio/ui.lua"
+        "line_name_studio/ui.lua",
+        "line_name_studio/welcome.lua"
     ]
 }

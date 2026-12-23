@@ -21,7 +21,6 @@ local ROW = "LineAndDepotListEntry"
 
 -- the game's own functions, read while the scripts load: before any mod changes them
 local ColorWidget, TextView = line_react_util.ColorWidget, builtin.TextView
-local Columns = line_react_util.ManagerNotificationWidget
 
 local function inRow()
 	local ok, name = pcall(react.getCurrentRecipeName)
@@ -38,8 +37,6 @@ function hook.install(replacementApi)
 		return false
 	end
 	local cell = require(MOD .. "::/line_name_studio/name_cell.lua")
-	local columnsId = Columns and react.GetRecipeId(Columns)
-	cell.isNarrow = function() return columnsId ~= nil and slots[columnsId] ~= nil end
 
 	local line = nil -- the line whose row is being built, until its name is reached
 	local before = nil -- what stood in TextView's slot

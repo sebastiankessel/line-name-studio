@@ -6,7 +6,7 @@ function data()
 	local result = {}
 	local add = ssu.makeAdder(result)
 	-- the window opens in the middle of the screen
-	add("Window#kesso247-lns-window", { anchorPoint = { 0.5, 0.5 }, gravity = { 0.5, 0.5 } })
+	add("Window#kesso247-lns-window, Window#kesso247-lns-welcome", { anchorPoint = { 0.5, 0.5 }, gravity = { 0.5, 0.5 } })
 	-- alignment: an inline styleSheet has no gravity, so our layouts carry classes. Without them the
 	-- game centers children: columns floated to the middle of the window, table rows drifted apart.
 	add("!lns-col > *", { gravity = { 0, 0 } }) -- stacked: from the top, at the left
@@ -19,18 +19,14 @@ function data()
 	-- pieces of one name in the preview: edge to edge, no gap and no padding between them
 	add("BoxLayout!lns-tight, !lns-tight > BoxLayout, !lns-tight BoxLayout", { innerSpacing = { 0, 0 } })
 	add("TextView!lns-piece", { padding = { 0, 0, 0, 0 }, margin = { 0, 0, 0, 0 } })
-	-- line names in the Line Manager (name_cell.lua). The room for a name with an arrow: less when
-	-- Line Manager Stats' columns share the row (its own name widths, minus the button's padding)
+	-- line names in the Line Manager (name_cell.lua), which gives each one its width
 	add("BoxLayout!lns-name, BoxLayout!lns-name-strip", { gravity = { 0, 0.5 }, innerSpacing = { 0, 0 } })
 	add("BoxLayout!lns-name > *, BoxLayout!lns-name-strip > *", { gravity = { 0, 0.5 } })
 	add("BoxLayout!lns-name-rest", { gravity = { 0, 0.5 }, innerSpacing = { 0, 0 } })
 	add("BoxLayout!lns-name-rest > *", { gravity = { 0, 0 } })
-	add("ScrollArea!lns-name-view", { size = { 270, -1 } })
-	for font, width in pairs({ small = 126, medium = 112, large = 92 }) do
-		add("!font-" .. font .. " ScrollArea!lns-name-view!lns-narrow", { size = { width, -1 } })
-	end
+	add("ScrollArea!lns-name-view ScrollBar", { visibility = "folded" }) -- seen in the game: it drew a line under the name
 	add("ImageView!lns-loop", { size = { 14, 14 }, margin = { 0, 3, 0, 3 }, padding = { 0, 0, 0, 0 } })
-	add("Component!lns-ruler", { size = { 32, 0 }, margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
+	add("TextView!lns-ruler", { margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
 	end)
