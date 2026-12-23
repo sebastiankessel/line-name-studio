@@ -139,6 +139,10 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       it stays "Buenos Aires – Catamarca" (it was "Buenos Aires – Mendoza").
 - [ ] K2. After Save and rename all lines, RG-TM-002 (Argentina save) ends at the stop where it turns back.
       A shuttle still ends at its hub, also when the hub is on the way: SH-TM-013 stays "Santa Cruz – Station".
+- [ ] K4. A new tram line from La Rioja to Catamarca's train station gets SH, not RG. A line between two towns
+      with no hub at its ends still gets RG.
+- [ ] K5. With Line colors on Game colors, the line window shows "Line colors: Game colors" in place of Color
+      auto. With By role, a click on SH turns the line teal.
 - [ ] K3. A loop keeps its last stop and its CW or CCW. A line that goes out and back has no direction.
 
 ## H. Automatic

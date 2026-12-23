@@ -85,7 +85,9 @@ local function body(entity, version, bump)
 			and tr("Name locked: a role click keeps your own name. Click to let the mod name this line again.")
 			or tr("Name auto: the mod names this line. Click to keep its name as it is.") }),
 		ui.gap(8, 1),
-		ui.button(colorLocked and tr("Color locked") or tr("Color auto"), function()
+		-- with Game colors on the Colors tab a role click changes no color, so no Color auto here
+		s.colors.line == "game" and ui.text(tr("Line colors") .. ": " .. tr("Game colors"), ui.MUTED)
+		or ui.button(colorLocked and tr("Color locked") or tr("Color auto"), function()
 			naming.setLock(entity, "color", not colorLocked)
 			bump()
 		end, { primary = colorLocked, tooltip = colorLocked

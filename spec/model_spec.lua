@@ -68,6 +68,20 @@ describe("guess", function()
 		assert.equal("WK", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("A", nil, { workplace = true, workplaceNamed = true, hub = true }) } }))
 		assert.equal("RG", guess.role({ kind = "pax", typeCode = "R", stops = { s("A"), s("B", nil, { workplace = true }) } }))
 	end)
+	it("guesses a shuttle when one end is a hub, also in another town", function()
+		local function role(typeCode, ...) return guess.role({ kind = "pax", typeCode = typeCode, stops = { ... } }) end
+		local function hub(town, group) return s(town, nil, { hub = true, group = group }) end
+		-- RG-TM-014 in Seb's Argentina save: La Rioja to Catamarca's train station
+		assert.equal("SH", role("TM", s("La Rioja"), s("La Rioja"), hub("Catamarca")))
+		assert.equal("SH", role("B", hub("B"), s("A"), s("A")))
+		-- the hub is where an out-and-back line turns, or its last stop on the way
+		assert.equal("SH", role("TM", s("A", nil, { group = 1 }), s("A", nil, { group = 2 }), hub("B", 3), s("A", nil, { group = 2 })))
+		assert.equal("SH", role("TM", s("A", nil, { group = 1 }), hub("B", 2), s("B", nil, { group = 3 }), hub("B", 2)))
+		-- a hub on the way, or at both ends, of a line between towns; a train line
+		assert.equal("RG", role("TM", s("A"), hub("A"), s("B")))
+		assert.equal("RG", role("TM", hub("A"), hub("B")))
+		assert.equal("RG", role("R", s("A"), hub("B")))
+	end)
 	it("guesses freight roles", function()
 		assert.equal("FR", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mine"), s(nil, "Mill") } }))
 		assert.equal("DL", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mill"), s("A") } }))

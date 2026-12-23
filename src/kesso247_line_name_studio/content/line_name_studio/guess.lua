@@ -58,6 +58,15 @@ local function forWorkers(stop)
 	return stop.workplace and (stop.workplaceNamed or not stop.hub)
 end
 
+-- One end is at a station, airport or port and the other is not: the line feeds that hub, also when the
+-- hub belongs to another town. The last stop counts too when an out-and-back line passes the hub (A, hub, C, hub).
+local function feedsHub(stops)
+	local first, far, last = stops[1], stops[guess.farEnd(stops)], stops[#stops]
+	if first == nil then return false end
+	if first.hub then return not far.hub end
+	return far.hub or last.hub or false
+end
+
 --- The role key for a line's facts.
 function guess.role(facts)
 	local stops = facts.stops or {}
@@ -78,8 +87,10 @@ function guess.role(facts)
 	last = stops[guess.farEnd(stops)] or last
 	if (last.industry and not last.town) or (first.industry and not first.town) then return "WK" end
 	if (forWorkers(last) or forWorkers(first)) and (towns <= 1 or not FAST[facts.typeCode]) then return "WK" end
+	local street = facts.typeCode == "B" or facts.typeCode == "TM"
+	if street and feedsHub(stops) then return "SH" end
 	if towns <= 1 then
-		if hub and (facts.typeCode == "B" or facts.typeCode == "TM") then return "SH" end
+		if hub and street then return "SH" end
 		return "LC"
 	end
 	if facts.typeCode == "A" or facts.typeCode == "H" then return "IC" end

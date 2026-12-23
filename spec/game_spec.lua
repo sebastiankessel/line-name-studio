@@ -745,6 +745,16 @@ describe("a draft that is not applied yet", function()
 end)
 
 describe("line window panel", function()
+	it("says so when the mod leaves line colors to the game", function()
+		local m = load()
+		m.naming.update(12)
+		local params = { entityId = 12, ownershipState = "Player" }
+		assert.truthy(mock.find(mock.render(m.panel.render, params), "Color auto"))
+		m.store.settings().colors.line = "game"
+		local node = mock.render(m.panel.render, params)
+		assert.falsy(mock.find(node, "Color auto"))
+		assert.truthy(mock.texts(node):find("Line colors: Game colors", 1, true))
+	end)
 	it("shows the roles and sets one", function()
 		local m = load()
 		local node = mock.render(m.panel.render, { entityId = 12, ownershipState = "Player" })
