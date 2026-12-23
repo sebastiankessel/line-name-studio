@@ -82,8 +82,11 @@ local function find(entity, name)
 		end
 	end
 	if #places == 0 then return nil end
-	-- twice in the name: the one where the pattern has it, or none
-	local place = #places == 1 and places[1] or arrows.pick(name, places, textBefore(entity, f))
+	-- twice in the name, or it reads like the vehicle type (H): the one where the pattern has it, or none
+	local found = name:sub(places[1].from, places[1].to)
+	local typeCode = settings.typeView(s, f.typeCode, i18n.lang(), i18n.tr)
+	local sure = #places == 1 and found ~= f.typeCode and found ~= typeCode
+	local place = sure and places[1] or arrows.pick(name, places, textBefore(entity, f))
 	if place == nil then return nil end
 	return { direction = loop.direction, before = name:sub(1, place.from - 1), after = name:sub(place.to + 1) }
 end

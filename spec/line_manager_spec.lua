@@ -8,7 +8,7 @@ local function mod(name) return require(DIR .. name .. ".lua") end
 local function flat(node, out)
 	out = out or {}
 	if type(node) ~= "table" then return out end
-	if node.__kind == "TextView" then if node.text ~= "" then out[#out + 1] = node.text end
+	if node.__kind == "TextView" then if node.text ~= "" then out[#out + 1] = (node.text:gsub("\194\160", "")) end
 	elseif node.__kind == "ImageView" then out[#out + 1] = node.path:match("loop_%w+") end
 	for _i, c in ipairs(node.children or {}) do flat(c, out) end
 	flat(node.content, out)
@@ -132,6 +132,8 @@ describe("arrows", function()
 		name = w.names[20]
 		assert.truthy(name:match("%-B%-%d+%-B$"), name)
 		assert.equal(name:sub(1, -2), mod("arrows").locate(20, name).before)
+		pattern("") -- no text around it: a lone type code in a name of the player's own is no direction
+		assert.is_nil(mod("arrows").locate(20, "LC-B-001 | Centro"))
 		assert.is_nil(mod("arrows").locate(20, "X-B-B")) -- a name of the player's own with it twice: no guess
 	end)
 end)
