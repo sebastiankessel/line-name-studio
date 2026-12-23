@@ -3,6 +3,13 @@
 Newest first. The first release has no entry; entries start with the first version after it. The
 mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's changelog.
 
+## v1.2.0 (revision 4)
+
+- In the Line Manager, loop lines show a round arrow in place of CW or CCW. The name itself keeps its text.
+- Names that are too long for the Line Manager scroll while the mouse is on them, and a tooltip shows the full name.
+- You can switch off the arrows and the scrolling on the Settings tab.
+- The lists on the Short names tab now all start at the top, so the buttons stay in place when you switch lists.
+
 ## v1.1.0 (revision 3, uploaded 2026-12-22)
 
 - Closing the window with right-click or Esc no longer loses your changes. To drop them, press Discard changes.
