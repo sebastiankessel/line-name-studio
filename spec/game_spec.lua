@@ -291,6 +291,94 @@ describe("the role of a line that is still being built", function()
 	end)
 end)
 
+describe("passengers or freight", function()
+	-- two stops in two towns, on road stops that take buses and trucks; a train stops at the first one, so
+	-- a bus line there is a Shuttle
+	local function build(vehicles, ids)
+		local m = load()
+		m.store.saveSettings(m.store.settings())
+		m.store.write()
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		mock.world.cargoStations[304], mock.world.cargoStations[306] = true, true
+		mock.world.addLine(13, "Line 13", { 204, 206 }, mock.world.MODES.TRUCK, ids)
+		mock.world.setLoad(13, vehicles)
+		return m
+	end
+	local function scans(m, n) for _i = 1, n * m.auto.SCAN_EVERY do m.auto.tick() end end
+	-- what the stops load changes, the vehicles stay
+	local function stopsLoad(ids)
+		local vehicles = mock.world.vehicles[13]
+		mock.world.addLine(13, mock.world.names[13], { 204, 206 }, mock.world.MODES.TRUCK, ids)
+		mock.world.vehicles[13] = vehicles
+	end
+	local function role(m) return m.store.line(13).role end
+
+	it("a truck line stays Distribution when its stops are left with passengers only", function()
+		local m = build({ 1, 2 }, { 1 })
+		scans(m, 2)
+		assert.equal("DL", role(m))
+		stopsLoad({ 0 })
+		scans(m, 5)
+		assert.equal("DL", role(m))
+		assert.truthy(mock.world.names[13]:find("^DL%-"), mock.world.names[13])
+	end)
+	it("also while its trucks are sold and replaced", function()
+		local m = build({ 1, 2 }, { 1 })
+		scans(m, 2)
+		mock.world.setLoad(13, nil)
+		stopsLoad({ 0 })
+		scans(m, 5)
+		assert.equal("DL", role(m))
+		mock.world.setLoad(13, { 0 }) -- buses in place of the trucks
+		scans(m, 5)
+		assert.equal("SH", role(m))
+	end)
+	it("a line without vehicles goes by its stops until the first one comes", function()
+		local m = build(nil, { 0 })
+		scans(m, 2)
+		assert.equal("SH", role(m))
+		mock.world.setLoad(13, { 1 })
+		scans(m, 1)
+		assert.equal("DL", role(m))
+	end)
+	it("a bus line stays a passenger line when its stops load goods too", function()
+		local m = build({ 0 }, { 0, 1 })
+		scans(m, 2)
+		assert.equal("SH", role(m))
+		assert.equal(0, #m.facts.line(13).cargos)
+	end)
+	it("vehicles that carry both, only pull, or can't be read leave it to the stops", function()
+		local m = build({ 0, 1 }, { 1 })
+		assert.equal("both", m.facts.lineLoad(13))
+		assert.equal("freight", m.facts.line(13).kind)
+		stopsLoad({ 0 })
+		assert.equal("pax", m.facts.line(13).kind)
+		mock.world.setLoad(13, {})
+		assert.is_nil(m.facts.lineLoad(13))
+		assert.equal("pax", m.facts.line(13).kind)
+		mock.world.components[1013], mock.world.components[1014] = nil, nil
+		assert.is_nil(m.facts.lineLoad(13))
+	end)
+	it("one freight vehicle after many for passengers still counts", function()
+		local m = build({ 1 }, { 0, 1 })
+		local freight = mock.world.vehicles[13][2] -- line 12 shares the first one in this mock
+		mock.world.setLoad(12, { 0 })
+		local bus = mock.world.vehicles[12][1]
+		mock.world.vehicles[13] = { bus, bus, bus, bus, bus, bus, bus, bus, bus, bus, freight }
+		assert.equal("both", m.facts.lineLoad(13))
+		assert.equal("freight", m.facts.line(13).kind)
+	end)
+	it("a role the player clicked stays", function()
+		local m = build({ 1 }, { 1 })
+		scans(m, 2)
+		m.naming.setRole(13, "FR")
+		mock.world.setLoad(13, { 0 })
+		stopsLoad({ 0 })
+		scans(m, 5)
+		assert.equal("FR", role(m))
+	end)
+end)
+
 describe("stops at an industry", function()
 	it("are workplaces when no homes are near, or when they carry the industry's name", function()
 		local m = load()
@@ -897,5 +985,81 @@ describe("settings another game changed", function()
 		assert.equal(0, mock.windows.opened)
 		reload(function(s) if s.manager then s.manager.scroll = false end end)
 		assert.equal(0, mock.windows.opened)
+	end)
+end)
+
+describe("the type of a line", function()
+	-- three street stops; the game says what they offer together, tram tracks included
+	local function build(ids, tracks)
+		local m = load()
+		m.store.saveSettings(m.store.settings())
+		m.store.write()
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		local M = mock.world.MODES
+		mock.world.addLine(20, "Line 20", { 204, 206 }, M.TRAM, ids)
+		mock.world.modes[20] = { [M.TRAM] = true, [M.BUS] = true, [M.TRUCK] = true }
+		mock.world.vehicles[20] = {}
+		for g, tram in pairs(tracks or { [204] = true, [206] = true }) do
+			mock.world.offers[g] = tram and { M.BUS, M.TRUCK, M.TRAM } or { M.BUS, M.TRUCK }
+		end
+		return m, M
+	end
+	local function scans(m, n) for _i = 1, n * m.auto.SCAN_EVERY do m.auto.tick() end end
+
+	it("is its vehicles' own on streets with tram tracks", function()
+		for mode, code in pairs({ TRUCK = "T", BUS = "B", TRAM = "TM" }) do
+			local m, M = build({ 1 })
+			mock.world.setType(20, M[mode])
+			assert.equal(code, m.facts.line(20).typeCode)
+		end
+	end)
+	it("renames a truck line that has the tram code, and its vehicles' type stays when they are sold", function()
+		local m, M = build({ 1 })
+		scans(m, 2)
+		assert.equal("TM", m.store.line(20).t)
+		mock.world.setType(20, M.TRUCK)
+		scans(m, 2)
+		assert.equal("T", m.store.line(20).t)
+		assert.truthy(mock.world.names[20]:find("^%u+%-T%-"), mock.world.names[20])
+		mock.world.vehicles[20] = {}
+		scans(m, 5)
+		assert.equal("T", m.store.line(20).t)
+	end)
+	it("corrects a line named by an older version, without an edit", function()
+		local m, M = build({ 1 })
+		m.naming.update(20)
+		m.store.line(20).ran = nil
+		mock.world.setType(20, M.TRUCK)
+		scans(m, 5)
+		assert.equal("T", m.store.line(20).t)
+	end)
+	it("a line with its name locked keeps its name", function()
+		local m, M = build({ 1 })
+		m.naming.update(20)
+		m.naming.setLock(20, "name", true)
+		local name = mock.world.names[20]
+		mock.world.setType(20, M.TRUCK)
+		scans(m, 5)
+		assert.equal(name, mock.world.names[20])
+	end)
+	it("without vehicles it is a tram only when every stop has tracks", function()
+		local m = build({ 1 }, { [204] = true, [206] = false })
+		assert.equal("T", m.facts.line(20).typeCode)
+		m = build({ 0 }, { [204] = true, [206] = false })
+		assert.equal("B", m.facts.line(20).typeCode)
+		m = build({ 1 })
+		assert.equal("TM", m.facts.line(20).typeCode)
+	end)
+	it("a freight line on a road stop for buses and trucks is a truck line", function()
+		local m, M = build({ 1 })
+		mock.world.modes[20] = { [M.BUS] = true, [M.TRUCK] = true }
+		assert.equal("T", m.facts.line(20).typeCode)
+	end)
+	it("goes by most of its vehicles", function()
+		local m, M = build({ 1 })
+		mock.world.setType(20, M.TRUCK)
+		mock.world.vehicles[20][3] = 1012
+		mock.world.components[1012] = { [7] = { config = { allCaps = {}, transportModes = { [M.TRAM] = true } } } }
+		assert.equal("T", m.facts.line(20).typeCode)
 	end)
 end)

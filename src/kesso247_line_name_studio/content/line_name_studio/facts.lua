@@ -110,16 +110,65 @@ local TYPE_MODES = {
 	{ "HELICOPTER", "H" }, { "AIRCRAFT", "A" }, { "SMALL_AIRCRAFT", "A" },
 }
 
-local function typeCodeOf(entity, kind)
-	local modes = try(api.engine.util.line.getLineTransportModesUnion, entity)
+-- The type code of a set of transport modes ({ [mode] = true }), or nil. A street stop on tram tracks
+-- offers tram, bus and truck; skip leaves out the types that can't be meant.
+local function codeOfModes(modes, skip)
 	local enum = api.type.enum and api.type.enum.TransportMode
-	if modes and enum then
-		for _i, m in ipairs(TYPE_MODES) do
-			local value = enum[m[1]]
-			if value ~= nil and modes[value] then return m[2] end
-		end
+	if modes == nil or enum == nil then return nil end
+	for _i, m in ipairs(TYPE_MODES) do
+		local value = enum[m[1]]
+		if value ~= nil and modes[value] and not (skip and skip[m[2]]) then return m[2] end
 	end
-	return kind == "freight" and "T" or "B"
+	return nil
+end
+
+--- What runs on a line: the type code most of its vehicles have, nil when it has none that say so.
+function facts.lineType(entity)
+	local count, best = {}, nil
+	for _i, v in ipairs(facts.vehicles(entity) or {}) do
+		local code = try(function()
+			return codeOfModes(api.engine.getComponent(v, ct().TRANSPORT_VEHICLE).config.transportModes)
+		end)
+		if code then count[code] = (count[code] or 0) + 1 end
+	end
+	for _i, m in ipairs(TYPE_MODES) do -- in a fixed order, so a tie never flips
+		local n = count[m[2]]
+		if n and (best == nil or n > count[best]) then best = m[2] end
+	end
+	return best
+end
+
+-- Does every stop of a line have tram tracks? The line's own modes are those of all its stops together,
+-- so one stop on tracks is enough there. True when the game can't say.
+local function tramAtEveryStop(entity)
+	local enum = api.type.enum and api.type.enum.TransportMode
+	local line = try(api.engine.getComponent, entity, ct().LINE)
+	if enum == nil or line == nil or line.stops == nil then return true end
+	for i = 1, #line.stops do
+		local offered = try(function()
+			return api.engine.system.stationGroupSystem.getCarriers(line.stops[i].stationGroup, -1, -1)[2]
+		end)
+		if offered == nil then return true end
+		local tram = false
+		for k = 1, #offered do
+			if offered[k] == enum.TRAM or offered[k] == enum.ELECTRIC_TRAM then tram = true end
+		end
+		if not tram then return false end
+	end
+	return true
+end
+
+-- The type code of a line that has no vehicles: what they were (lastType), else a guess from its stops.
+local function typeCodeOf(entity, kind, lastType)
+	if lastType then return lastType end
+	local modes = try(api.engine.util.line.getLineTransportModesUnion, entity)
+	local skip = { [kind == "freight" and "B" or "T"] = true } -- a road stop takes buses and trucks
+	local code = codeOfModes(modes, skip)
+	if code == "TM" and not tramAtEveryStop(entity) then
+		skip.TM = true
+		code = codeOfModes(modes, skip)
+	end
+	return code or (kind == "freight" and "T" or "B")
 end
 
 -- a run caches what many lines share (station to town map, hub groups) -----------------------------
@@ -217,8 +266,9 @@ local function hubs()
 	if hubCache then return hubCache end
 	local out, seen = {}, {}
 	for _i, e in ipairs(facts.lines() or {}) do
-		local code = typeCodeOf(e, "pax")
-		local reach = HUB_REACH[code]
+		-- its stops say enough here, and quicker than its vehicles
+		local code = codeOfModes(try(api.engine.util.line.getLineTransportModesUnion, e))
+		local reach = code and HUB_REACH[code]
 		local line = reach and try(api.engine.getComponent, e, ct().LINE)
 		if line and line.stops then
 			for i = 1, #line.stops do
@@ -295,8 +345,35 @@ function facts.loop(entity)
 	return direction and { direction = direction, text = directionText(direction) } or nil
 end
 
---- The facts of one line (engine.lua describes them), or nil when it can't be read.
-function facts.line(entity)
+--- What a vehicle can carry in any of its load settings: passengers, freight (an engine: neither).
+-- nil when it can't be read.
+local function carries(vehicle)
+	return try(function()
+		local caps = api.engine.getComponent(vehicle, ct().TRANSPORT_VEHICLE).config.allCaps
+		local pax, freight = false, false
+		for id, c in pairs(facts.cargoTypes()) do
+			if (tonumber(caps[id + 1]) or 0) > 0 then
+				if c.passenger then pax = true else freight = true end
+			end
+		end
+		return { pax = pax, freight = freight }
+	end)
+end
+
+--- What a line's vehicles are for: "pax", "freight", "both", or nil when it has none that say so.
+function facts.lineLoad(entity)
+	local pax, freight = false, false
+	for _i, v in ipairs(facts.vehicles(entity) or {}) do
+		local c = carries(v)
+		if c then pax, freight = pax or c.pax, freight or c.freight end
+		if pax and freight then return "both" end
+	end
+	return pax and "pax" or freight and "freight" or nil
+end
+
+--- The facts of one line (engine.lua describes them), or nil when it can't be read. lastLoad: what the
+-- line's vehicles were for when it last had some, lastType: what they were (naming.read keeps both).
+function facts.line(entity, lastLoad, lastType)
 	local line = try(api.engine.getComponent, entity, ct().LINE)
 	if line == nil or line.stops == nil then return nil end
 	local types = facts.cargoTypes()
@@ -327,7 +404,13 @@ function facts.line(entity)
 	local path = {}
 	for i, r in ipairs(raw) do path[i] = { group = r.stop.stationGroup } end
 	local far = guess.farEnd(path)
-	if freightLoads or (not paxLoads and cargoStation == true) then kind = "freight" end
+	-- the vehicles say what the line is for. The stops are only a guess: a road stop takes buses and trucks,
+	-- and the game can leave only passengers on at a truck line's stops after an edit.
+	local load = facts.lineLoad(entity)
+	local by = load or lastLoad
+	if by == "freight" then kind = "freight"
+	elseif by == "pax" then cargos = {}
+	elseif freightLoads or (not paxLoads and cargoStation == true) then kind = "freight" end
 	for i, r in ipairs(raw) do
 		local t = town(r.station)
 		local s = {
@@ -344,7 +427,8 @@ function facts.line(entity)
 		s.hub = s.hubName ~= nil
 		stops[i] = s
 	end
-	local typeCode = typeCodeOf(entity, kind)
+	local ran = facts.lineType(entity)
+	local typeCode = ran or typeCodeOf(entity, kind, lastType)
 	local typeDef = settings.TYPE_BY_CODE[typeCode]
 	local direction = facts.direction(stops)
 	return {
@@ -352,6 +436,8 @@ function facts.line(entity)
 		directionText = direction and directionText(direction) or nil,
 		entity = entity,
 		kind = kind,
+		load = load,
+		ran = ran,
 		typeCode = typeCode,
 		typeName = typeDef and i18n.tr(typeDef.name) or typeCode,
 		stops = stops,
