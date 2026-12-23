@@ -56,8 +56,13 @@ end
 
 -- the list -----------------------------------------------------------------------------------------
 
+-- What the search found: { needle, n (items in the list), hit (by index) }. It stays until the search,
+-- the list or the number of items changes, so a row stays in place while its texts are edited.
+local memory = nil
+
 --- Back to the first page without a search, for another list.
 function list.reset(st)
+	memory = nil
 	st.page:set(1)
 	st.search:set("")
 end
@@ -70,14 +75,20 @@ end
 
 -- the items the search finds, each with its index in the whole list
 local function found(items, columns, needle)
+	local function matches(item)
+		for _i, c in ipairs(columns) do
+			if c.value and text.key(c.value(item)):find(needle, 1, true) then return true end
+		end
+		return false
+	end
+	if needle == "" then memory = nil
+	elseif memory == nil or memory.needle ~= needle or memory.n ~= #items then
+		memory = { needle = needle, n = #items, hit = {} }
+		for i, item in ipairs(items) do memory.hit[i] = matches(item) end
+	end
 	local out = {}
 	for i, item in ipairs(items) do
-		local hit = needle == ""
-		for _i, c in ipairs(columns) do
-			if hit then break end
-			hit = c.value ~= nil and text.key(c.value(item)):find(needle, 1, true) ~= nil
-		end
-		if hit then out[#out + 1] = { item = item, index = i } end
+		if memory == nil or memory.hit[i] then out[#out + 1] = { item = item, index = i } end
 	end
 	return out
 end
