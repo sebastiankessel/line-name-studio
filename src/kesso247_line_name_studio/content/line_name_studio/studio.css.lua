@@ -31,6 +31,24 @@ function data()
 	add("ImageView!lns-loop", { size = { 14, 14 }, margin = { 0, 3, 0, 3 }, padding = { 0, 0, 0, 0 } })
 	add("ImageView!lns-last", { size = { 14, 14 }, margin = { 0, 0, 0, 3 }, padding = { 0, 0, 0, 0 } })
 	add("TextView!lns-ruler", { margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
+	-- Buttons (ui.button). A fill lighter than the window and an edge around it, so a button looks like
+	-- one before the mouse is on it. Fixed colors, from the game's palette, so they never go missing.
+	local button = { fill = { 0.263, 0.306, 0.349, 1 }, edge = { 0.451, 0.537, 0.627, 1 } }
+	local on = { fill = { 0.227, 0.388, 0.565, 1 }, edge = { 0.498, 0.698, 0.902, 1 } }
+	local bright, white = { 0.616, 0.765, 0.918, 1 }, { 1, 1, 1, 1 }
+	add("Button!lns-button", { backgroundColor1 = button.fill, borderColor = button.edge })
+	add("Button!lns-button:hover", { backgroundColor1 = { 0.322, 0.376, 0.431, 1 }, borderColor = bright })
+	add("Button!lns-button:active", { backgroundColor1 = { 0.169, 0.200, 0.231, 1 }, borderColor = bright })
+	add("Button!lns-button-on", { backgroundColor1 = on.fill, borderColor = on.edge })
+	add("Button!lns-button-on:hover", { backgroundColor1 = { 0.267, 0.455, 0.659, 1 }, borderColor = white })
+	add("Button!lns-button-on:active", { backgroundColor1 = { 0.180, 0.310, 0.451, 1 }, borderColor = white })
+	add("Button!lns-button:disabled, Button!lns-button-on:disabled", { backgroundColor1 = { 0.169, 0.192, 0.216, 1 }, borderColor = { 0.239, 0.271, 0.302, 1 } })
+	-- colored buttons (ui.chip): the fill is inline, so the mouse shows on the edge
+	add("Button!lns-chip, Button!lns-chip-on, Button!lns-chip-dim, Button!lns-chip-sep", { padding = { 6, 12, 6, 12 }, borderColor = button.edge })
+	add("Button!lns-chip-dim", { borderColor = { 0.337, 0.404, 0.471, 1 } })
+	add("Button!lns-chip-sep", { borderColor = bright })
+	add("Button!lns-chip-on, Button!lns-chip:hover, Button!lns-chip-on:hover, Button!lns-chip-dim:hover, Button!lns-chip-sep:hover", { borderColor = white })
+	add("Button!lns-chip:active, Button!lns-chip-on:active, Button!lns-chip-dim:active, Button!lns-chip-sep:active", { borderColor = bright })
 	local ok, colors = pcall(function()
 		return api.gui.genericRep.get(api.gui.genericRep.find("::/gui/main/default_colors.gres")).data
 	end)
@@ -38,7 +56,7 @@ function data()
 		-- the toolbar button: filled like the other buttons up there (a plain Button has no fill)
 		add("Button!lns-toolbar", { backgroundColor1 = colors.BaseDark })
 		add("Button!lns-toolbar:hover", { backgroundColor1 = colors.BaseDarkMedium })
-		-- chips, switches and tabs: no button frame of their own (their content draws the look)
+		-- switches and tabs: no button frame of their own (their content draws the look)
 		add("Button!lns-flat, Button!lns-tab", { backgroundColor1 = colors.Invisible, borderColor = colors.Invisible })
 		add("Button!lns-flat:hover, Button!lns-tab:hover", { backgroundColor1 = colors.Invisible, borderColor = colors.BaseVeryLight })
 		add("Button!lns-tab-on", { backgroundColor1 = { 0.157, 0.188, 0.216, 1 }, borderColor = colors.Invisible })

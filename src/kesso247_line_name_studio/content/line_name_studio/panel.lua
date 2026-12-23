@@ -48,7 +48,7 @@ local function body(entity, version, bump)
 			log.info("line " .. tostring(entity) .. " set to " .. r.key .. " (" .. tostring(result) .. ")")
 			bump()
 		end, {
-			fill = view.color, ink = roles.inkFor(view.color), ring = chosen, dim = kind ~= nil and r.kind ~= kind,
+			fill = view.color, ink = roles.inkFor(view.color), ring = chosen, check = chosen, dim = kind ~= nil and r.kind ~= kind,
 			tooltip = view.name .. ": " .. view.help,
 		})
 	end
@@ -58,7 +58,7 @@ local function body(entity, version, bump)
 		local row = { ui.icon(icon, 18, tr(label)), ui.gap(8, 1) }
 		for _i, r in ipairs(roles.ofKind(kindKey)) do
 			row[#row + 1] = roleButton(r)
-			row[#row + 1] = ui.gap(4, 1)
+			row[#row + 1] = ui.gap(6, 1)
 		end
 		return ui.hbox(row)
 	end
@@ -77,13 +77,17 @@ local function body(entity, version, bump)
 	end
 
 	local nameLocked, colorLocked = rec.nameLock == true, rec.colorLock == true
+	-- a closed amber lock on blue, or an open white one on gray: the state shows without the words
+	local function lockLook(locked, tooltip)
+		return { primary = locked, icon = locked and ui.ICON_LOCK or ui.ICON_UNLOCK, iconColor = locked and ui.AMBER or ui.WHITE, tooltip = tooltip }
+	end
 	local locks = ui.hbox({
 		ui.button(nameLocked and tr("Name locked") or tr("Name auto"), function()
 			naming.setLock(entity, "name", not nameLocked)
 			bump()
-		end, { primary = nameLocked, tooltip = nameLocked
+		end, lockLook(nameLocked, nameLocked
 			and tr("Name locked: a role click keeps your own name. Click to let the mod name this line again.")
-			or tr("Name auto: the mod names this line. Click to keep its name as it is.") }),
+			or tr("Name auto: the mod names this line. Click to keep its name as it is."))),
 		ui.gap(8, 1),
 		-- with Game colors on the Colors tab a role click changes no color, so no Color auto here.
 		-- A locked line keeps its button, and so do lines whose vehicles the mod colors.
@@ -91,9 +95,9 @@ local function body(entity, version, bump)
 		or ui.button(colorLocked and tr("Color locked") or tr("Color auto"), function()
 			naming.setLock(entity, "color", not colorLocked)
 			bump()
-		end, { primary = colorLocked, tooltip = colorLocked
+		end, lockLook(colorLocked, colorLocked
 			and tr("Color locked: the line keeps its color. Click to let the role set it.")
-			or tr("Color auto: the role sets the color. Click to keep the color as it is.") }),
+			or tr("Color auto: the role sets the color. Click to keep the color as it is."))),
 	})
 
 	return ui.blockOf({ padding = { 6, 8, 8, 8 } }, {

@@ -153,6 +153,16 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 - [ ] L3. Build a bus line between two towns without vehicles, then buy a bus: it is RG (or SH at a station).
 - [ ] L4. Load the save: no line that was right before changes its role.
 
+## M. Buttons that look like buttons (not run in the game yet)
+
+- [ ] M1. Line window: Name auto and Color auto are filled gray buttons with an edge and an open lock. A click
+      turns them blue with a closed amber lock. The mouse on one makes it lighter.
+- [ ] M2. The role buttons are rounded and colored, and the chosen one has a white edge and a check mark. The
+      roles that don't fit the line are dimmed, can be read, and still work.
+- [ ] M3. Nothing is cut off in the line window, with small, medium and large text, and in Spanish.
+- [ ] M4. The studio, every tab: the buttons have the same look, the chosen one is blue, a disabled one is dark
+      with gray text. The blocks wrap inside their box and the footer fits.
+
 ## H. Automatic
 
 - [ ] H1. Build a new line: with its second stop it gets a role and a name a few seconds later.
