@@ -54,11 +54,17 @@ local function textBefore(entity, f)
 	return at and name:sub(1, at - 1) or nil
 end
 
---- Does a stop, town, industry or hub of the line have this word in its name (Plaza H)?
+--- Does a stop, town, industry or hub of the line have this word in its name (Plaza H), or a town in
+-- its code or short name?
 local function inStops(f, word)
+	local short = naming.short(store.settings())
 	for _i, s in ipairs(f.stops) do
 		for _k, v in pairs(s) do
 			if type(v) == "string" and #arrows.places(v, word) > 0 then return true end
+		end
+		if s.town then
+			if #arrows.places(engine.townCode(s.town, s.townKey, short), word) > 0
+				or #arrows.places(engine.townShort(s.town, s.townKey, short), word) > 0 then return true end
 		end
 	end
 	return false

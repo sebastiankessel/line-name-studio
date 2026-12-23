@@ -111,6 +111,12 @@ describe("arrows", function()
 			assert.same({ direction = "cw", before = name:sub(1, -3), after = "" }, mod("arrows").locate(20, name))
 		end
 	end)
+	it("does not take a town's code for a direction", function()
+		local w = mock.reset()
+		loop(w, "001 | CW", true)
+		w.names[100] = "Cedar Woods"
+		assert.is_nil(mod("arrows").locate(20, "001 | CW"))
+	end)
 	it("does not take a number in letters for a direction", function()
 		local w = mock.reset()
 		_ = function(s) return ({ CW = "H", CCW = "AH" })[s] or s end -- luacheck: ignore 121
