@@ -596,7 +596,7 @@ describe("a draft that is not applied yet", function()
 	it("shows two columns of words, adds one on the last page and removes the right one", function()
 		local m = begin()
 		local node = short(m, "Words")
-		assert.equal(40, #fields(node)) -- 20 words, two fields each
+		assert.equal(41, #fields(node)) -- the search, and 20 words with two fields each
 		assert.truthy(field(node, "Station"))
 		assert.truthy(field(node, "Buenos Aires")) -- word 20, the last of the second column
 		assert.truthy(has(node, "Page 1 of 2"))
@@ -609,6 +609,39 @@ describe("a draft that is not applied yet", function()
 		mock.find(show(m), "Save and rename").onClick()
 		assert.equal(23, #m.store.settings().words)
 		assert.equal("Bahnhof", m.store.settings().words[21].from)
+	end)
+	it("searches every list by all its texts, and starts each list without a search", function()
+		local m = begin()
+		local function search(value)
+			local s = fields(show(m))[1]
+			assert.equal("Search", s.placeholderText)
+			s.onTyping(value)
+			return show(m)
+		end
+		for tab, c in pairs({ Roles = { "intercity", "IC", "LC" }, Types = { "helic", "H", "TM" }, Towns = { "santa", "Sta. Cruz" },
+			Words = { "aeropuerto", "Aeropuerto", "Station" }, Cargo = { "fuel", "Fuel", "Stone" } }) do
+			assert.equal("", fields(short(m, tab))[1].value, tab)
+			local node = search(c[1])
+			assert.truthy(field(node, c[2]), tab)
+			assert.is_nil(c[3] and field(node, c[3]), tab)
+			assert.truthy(has(search("zzz"), "Nothing matches."), tab)
+		end
+	end)
+	it("changes and removes the right word while a search is on, and shows a new word", function()
+		local m = begin()
+		fields(short(m, "Words"))[1].onTyping("bahnhof")
+		field(show(m), "Bahnhof").onValueChange("Bahnhofx")
+		mock.find(show(m), "Remove").onClick()
+		assert.is_nil(field(show(m), "Bahnhofx"))
+		assert.truthy(field(show(m), "Hauptbahnhof"))
+		mock.find(show(m), "+ Add a word").onClick()
+		assert.equal("", fields(show(m))[1].value)
+		assert.truthy(field(show(m), "Word"))
+		mock.find(show(m), "Save and rename").onClick()
+		local words = m.store.settings().words
+		assert.equal("Station", words[1].from)
+		assert.equal("Hauptbahnhof", words[22].from)
+		assert.equal("Word", words[23].from)
 	end)
 	it("shows no page buttons for a list of one page", function()
 		local m = begin()

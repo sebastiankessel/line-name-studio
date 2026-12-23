@@ -1,9 +1,10 @@
 --- The Short names tab: Roles (code, visible name and color per game language, next to each role's
--- fixed help text), Types (code and visible name per game language), Towns (from the save, searchable
--- and paged), Words and Cargo. Every text with a default is a ui.ownField, so all of them work alike.
+-- fixed help text), Types (code and visible name per game language), Towns (from the save), Words and
+-- Cargo. All five are a list_view: each one here only says what its items and columns are.
 local MOD = "kesso247_line_name_studio"
 local ui = require(MOD .. "::/line_name_studio/ui.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
+local list = require(MOD .. "::/line_name_studio/list_view.lua")
 local roles = require(MOD .. "::/line_name_studio/roles.lua")
 local engine = require(MOD .. "::/line_name_studio/engine.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
@@ -15,274 +16,143 @@ local tr = i18n.tr
 local M = {}
 
 M.WIDTH, M.BODY_H = 1260, 560
--- Towns, Words and Cargo stand in two columns. Rows per column, so every list fits the window without
--- scrolling: measured in the game, a row with a text field is 40.4 high, and what sits above the rows
--- takes about 136 (Towns), 110 (Words) and 89 (Cargo) of the 560.
-M.COLUMNS = 2
-M.TOWN_ROWS, M.WORD_ROWS, M.CARGO_ROWS = 10, 10, 11
 
-local function subTabs(ctx)
-	local list = {
-		{ value = "roles", label = tr("Roles") }, { value = "types", label = tr("Types") }, { value = "towns", label = tr("Towns") },
-		{ value = "words", label = tr("Words") }, { value = "cargo", label = tr("Cargo") },
-	}
-	return ui.choices(list, ctx.st.shortTab:old(), function(v) ctx.st.shortTab:set(v); ctx.st.page:set(1) end, { width = 110 })
+--- Sets one field of the player's own entry in a table of the settings (nil removes it), and leaves no
+-- empty tables behind. lang: for a table that has one list per game language, else nil.
+local function setOwn(ctx, name, lang, key, field, value)
+	ctx.update(function(x)
+		local entries = x[name]
+		if lang then entries = entries[lang] or {} end
+		local e = entries[key] or {}
+		e[field] = value
+		entries[key] = next(e) and e or nil
+		if lang then x[name][lang] = next(entries) and entries or nil end
+	end)
 end
 
--- roles --------------------------------------------------------------------------------------------
+local function resetButton(ctx, name, tooltip)
+	return ui.button(tr("Reset to defaults"), function() ctx.update(function(x) x[name][ctx.lang] = nil end) end, { tooltip = tooltip })
+end
 
 local function rolesView(ctx)
 	local d, lang = ctx.d, ctx.lang
-	local rows = {
-		ui.hbox({
-			ui.small(tr("Color"), ui.MUTED, { width = 96 }),
-			ui.small(tr("Code"), ui.MUTED, { width = 96 }),
-			ui.small(tr("Visible name"), ui.MUTED, { width = 216 }),
-			ui.small(tr("Help (fixed, also shown in the line window)"), ui.MUTED),
-		}),
-		ui.gap(1, 4),
+	local function set(field) return function(r, v) setOwn(ctx, "roles", lang, r.key, field, v) end end
+	local function view(r) return naming.role(r.key, d, lang) end
+	local function default(r) return roles.view(r.key, lang, nil, tr) end
+	return {
+		items = roles.LIST,
+		columns = 1,
+		group = function(r) return r.kind end,
+		help = tr("Passenger roles first, then freight. Changing a code renames that role's lines."),
+		tools = { resetButton(ctx, "roles", tr("Back to the default codes, names and colors for this language.")) },
+		fields = {
+			list.cell(tr("Color"), 96, function(r)
+				return ui.block({ size = { 96, -1 } }, ui.colorPicker(view(r).color, function(hex) set("color")(r, hex) end,
+					tr("Color of {role} lines", { role = view(r).name }), { r.color }))
+			end),
+			list.own(tr("Code"), 86, 4, function(r) return view(r).code end, function(r) return default(r).code end, set("code")),
+			list.own(tr("Visible name"), 206, 24, function(r) return view(r).name end, function(r) return default(r).name end, set("name")),
+			list.text(tr("Help (fixed, also shown in the line window)"), nil, function(r) return view(r).help end, ui.MUTED),
+		},
 	}
-	local function set(key, field, value)
-		ctx.update(function(x)
-			local list = x.roles[lang] or {}
-			local e = list[key] or {}
-			e[field] = value
-			list[key] = next(e) and e or nil
-			x.roles[lang] = next(list) and list or nil
-		end)
-	end
-	local lastKind = nil
-	for _i, r in ipairs(roles.LIST) do
-		if lastKind and r.kind ~= lastKind then rows[#rows + 1] = ui.gap(1, 10) end
-		lastKind = r.kind
-		local view = naming.role(r.key, d, lang)
-		local defaults = roles.view(r.key, lang, nil, tr)
-		rows[#rows + 1] = ui.hbox({
-			ui.block({ size = { 96, -1 } }, ui.colorPicker(view.color, function(hex) set(r.key, "color", hex) end,
-				tr("Color of {role} lines", { role = view.name }), { r.color })),
-			ui.ownField(view.code, defaults.code, function(v) set(r.key, "code", v) end, { width = 86, maxLength = 4 }),
-			ui.gap(10, 1),
-			ui.ownField(view.name, defaults.name, function(v) set(r.key, "name", v) end, { width = 206, maxLength = 24 }),
-			ui.gap(10, 1),
-			ui.text(view.help, ui.MUTED),
-		})
-		rows[#rows + 1] = ui.gap(1, 4)
-	end
-	rows[#rows + 1] = ui.gap(1, 8)
-	rows[#rows + 1] = ui.hbox({
-		ui.button(tr("Reset to defaults"), function() ctx.update(function(x) x.roles[lang] = nil end) end,
-			{ tooltip = tr("Back to the default codes, names and colors for this language.") }),
-		ui.gap(12, 1),
-		ui.small(tr("Passenger roles first, then freight. Changing a code renames that role's lines.")),
-	})
-	return ui.vbox(rows)
 end
-
--- types --------------------------------------------------------------------------------------------
 
 local function typesView(ctx)
 	local d, lang = ctx.d, ctx.lang
-	local function set(code, field, value)
-		ctx.update(function(x)
-			local list = x.types[lang] or {}
-			local e = list[code] or {}
-			e[field] = value
-			list[code] = next(e) and e or nil
-			x.types[lang] = next(list) and list or nil
-		end)
-	end
-	local rows = {
-		ui.small(tr("What the Type block writes. Under its options you pick the code or the visible name.")),
-		ui.gap(1, 8),
-		ui.hbox({
-			ui.small(tr("In the game"), ui.MUTED, { width = 200 }),
-			ui.small(tr("Code"), ui.MUTED, { width = 160 }),
-			ui.small(tr("Visible name"), ui.MUTED),
-		}),
-		ui.gap(1, 4),
-	}
-	for _i, t in ipairs(settings.TYPES) do
-		local own = d.types[lang] and d.types[lang][t.code] or {}
-		rows[#rows + 1] = ui.hbox({
-			ui.text(tr(t.name), ui.WHITE, { width = 200 }),
-			ui.ownField(own.code, t.code, function(v) set(t.code, "code", v) end, { width = 140, maxLength = 12 }),
-			ui.gap(20, 1),
-			ui.ownField(own.name, tr(t.name), function(v) set(t.code, "name", v) end, { width = 206, maxLength = 24 }),
-		})
-		rows[#rows + 1] = ui.gap(1, 4)
-	end
+	local function own(field) return function(t) return ((d.types[lang] or {})[t.code] or {})[field] end end
+	local function set(field) return function(t, v) setOwn(ctx, "types", lang, t.code, field, v) end end
+	local function name(t) return tr(t.name) end
 	-- each type has its own count, so two types that read the same can give two lines the same name
 	local seen, same = {}, false
 	for _i, t in ipairs(settings.TYPES) do
-		local code, name = settings.typeView(d, t.code, lang, tr)
-		if seen["c" .. code] or seen["n" .. name] then same = true end
-		seen["c" .. code], seen["n" .. name] = true, true
+		local code, visible = settings.typeView(d, t.code, lang, tr)
+		if seen["c" .. code] or seen["n" .. visible] then same = true end
+		seen["c" .. code], seen["n" .. visible] = true, true
 	end
-	if same then
-		rows[#rows + 1] = ui.small(tr("Two types have the same code or name, so two lines can get the same name."), ui.AMBER)
-	end
-	rows[#rows + 1] = ui.gap(1, 8)
-	rows[#rows + 1] = ui.button(tr("Reset to defaults"), function() ctx.update(function(x) x.types[lang] = nil end) end,
-		{ tooltip = tr("Back to the default codes and names for this language.") })
-	return ui.vbox(rows)
+	return {
+		items = settings.TYPES,
+		help = tr("What the Type block writes. Under its options you pick the code or the visible name."),
+		tools = { resetButton(ctx, "types", tr("Back to the default codes and names for this language.")) },
+		fields = {
+			list.text(tr("In the game"), 200, name),
+			list.own(tr("Code"), 140, 12, own("code"), function(t) return t.code end, set("code")),
+			list.own(tr("Visible name"), 206, 24, own("name"), name, set("name")),
+		},
+		foot = same and { ui.small(tr("Two types have the same code or name, so two lines can get the same name."), ui.AMBER) } or nil,
+	}
 end
-
--- towns --------------------------------------------------------------------------------------------
 
 local townList = nil
 function M.clearTowns() townList = nil end
 
-local function pager(ctx, page, pages)
-	if pages <= 1 then return ui.gap(1, 1) end
-	return ui.hbox({
-		ui.button("<", function() ctx.st.page:set(math.max(1, page - 1)) end, { enabled = page > 1, width = 40 }),
-		ui.gap(8, 1),
-		ui.text(tr("Page {page} of {pages}", { page = page, pages = math.max(1, pages) }), ui.MUTED),
-		ui.gap(8, 1),
-		ui.button(">", function() ctx.st.page:set(math.min(pages, page + 1)) end, { enabled = page < pages, width = 40 }),
-	})
-end
-
--- the page to show of n items, and how many pages there are
-local function pageOf(ctx, n, per)
-	local pages = math.max(1, math.ceil(n / per))
-	return math.max(1, math.min(pages, ctx.st.page:old() or 1)), pages
-end
-
---- The items of one page in columns, filled from the top: each column has its own head (head() makes
--- it, nil for none), and row(item, index in the whole list) makes a row.
-local function columns(items, page, rowsPer, head, row)
-	local start, cols = (page - 1) * rowsPer * M.COLUMNS, {}
-	for c = 1, M.COLUMNS do
-		local from = start + (c - 1) * rowsPer + 1
-		if from > #items then break end
-		local col = {}
-		if head then col[1], col[2] = head(), ui.gap(1, 4) end
-		for i = from, math.min(#items, from + rowsPer - 1) do
-			col[#col + 1] = row(items[i], i)
-			col[#col + 1] = ui.gap(1, 4)
-		end
-		if c > 1 then cols[#cols + 1] = ui.gap(40, 1) end
-		cols[#cols + 1] = ui.vbox(col)
-	end
-	return ui.columns(cols)
-end
-
 local function townsView(ctx)
 	local d = ctx.d
 	townList = townList or facts.towns()
-	local needle = text.key(ctx.st.search:old() or "")
-	local list = {}
-	for _i, t in ipairs(townList) do
-		if needle == "" or text.key(t.name):find(needle, 1, true) then list[#list + 1] = t end
-	end
-	local page, pages = pageOf(ctx, #list, M.TOWN_ROWS * M.COLUMNS)
-	local function set(key, field, value)
-		ctx.update(function(x)
-			local e = x.towns[key] or {}
-			e[field] = value
-			x.towns[key] = next(e) and e or nil
-		end)
-	end
-	local rows = {
-		ui.hbox({
-			ui.field(ctx.st.search:old() or "", function(v) ctx.st.search:set(v); ctx.st.page:set(1) end,
-				{ width = 260, placeholder = tr("Search towns"), live = true }),
-			ui.gap(16, 1),
-			ui.small(tr("{n} towns on this map", { n = #townList })),
-			ui.gap(16, 1),
-			pager(ctx, page, pages),
-		}),
-		ui.gap(1, 4),
-		ui.small(tr("Until you change them, short names follow the Words list and codes are the first letters. Empty a field to go back to that.")),
-		ui.gap(1, 8),
+	local function own(field) return function(t) return (d.towns[t.key] or {})[field] end end
+	local function set(field) return function(t, v) setOwn(ctx, "towns", nil, t.key, field, v) end end
+	return {
+		items = townList,
+		help = tr("Until you change them, short names follow the Words list and codes are the first letters. Empty a field to go back to that."),
+		tools = { ui.small(tr("{n} towns on this map", { n = #townList })) },
+		fields = {
+			list.text(tr("In the game"), 230, function(t) return t.name end),
+			list.own(tr("Short name"), 210, 40, own("short"), function(t) return engine.applyWords(t.name, d.words) end, set("short")),
+			list.own(tr("Code"), 90, 5, own("code"), function(t) return engine.autoCode(t.name) end, set("code")),
+		},
 	}
-	if #list > 0 then
-		rows[#rows + 1] = columns(list, page, M.TOWN_ROWS, function()
-			return ui.hbox({
-				ui.small(tr("In the game"), ui.MUTED, { width = 230 }),
-				ui.small(tr("Short name"), ui.MUTED, { width = 236 }),
-				ui.small(tr("Code"), ui.MUTED),
-			})
-		end, function(t)
-			local own = d.towns[t.key] or {}
-			return ui.hbox({
-				ui.text(t.name, ui.WHITE, { width = 230 }),
-				ui.ownField(own.short, engine.applyWords(t.name, d.words), function(v) set(t.key, "short", v) end, { width = 210, maxLength = 40 }),
-				ui.gap(20, 1),
-				ui.ownField(own.code, engine.autoCode(t.name), function(v) set(t.key, "code", v) end, { width = 90, maxLength = 5 }),
-			})
-		end)
-	end
-	if #list == 0 then rows[#rows + 1] = ui.small(tr("No town matches.")) end
-	return ui.vbox(rows)
 end
-
--- words --------------------------------------------------------------------------------------------
 
 local function wordsView(ctx)
-	local d = ctx.d
-	local perPage = M.WORD_ROWS * M.COLUMNS
-	local page, pages = pageOf(ctx, #d.words, perPage)
-	local rows = {
-		ui.hbox({
-			ui.small(ui.wrap(tr("Whole words that get shorter wherever short names are on: in stop, town and industry names. Station becomes Sta."), 120)),
-			ui.gap(16, 1),
-			ui.button(tr("+ Add a word"), function()
-				ctx.update(function(x) x.words[#x.words + 1] = { from = tr("Word"), to = "" } end)
-				ctx.st.page:set(math.ceil((#d.words + 1) / perPage))
+	local words = ctx.d.words
+	local function set(field)
+		return function(_w, v, i) ctx.update(function(x) if x.words[i] then x.words[i][field] = text.trim(v) end end) end
+	end
+	return {
+		items = words,
+		help = tr("Whole words that get shorter wherever short names are on: in stop, town and industry names. Station becomes Sta."),
+		tools = { ui.button(tr("+ Add a word"), function()
+			ctx.update(function(x) x.words[#x.words + 1] = { from = tr("Word"), to = "" } end)
+			list.showLast(ctx.st, #words + 1)
+		end) },
+		fields = {
+			list.field(tr("Word"), 230, 30, function(w) return w.from end, set("from")),
+			list.field(tr("Short"), 150, 12, function(w) return w.to end, set("to")),
+			list.cell("", 106, function(_w, i)
+				return ui.button(tr("Remove"), function() ctx.update(function(x) table.remove(x.words, i) end) end,
+					{ width = 90, tooltip = tr("Remove this word") })
 			end),
-			ui.gap(16, 1),
-			pager(ctx, page, pages),
-		}),
-		ui.gap(1, 8),
+		},
 	}
-	rows[#rows + 1] = columns(d.words, page, M.WORD_ROWS, function()
-		return ui.hbox({ ui.small(tr("Word"), ui.MUTED, { width = 256 }), ui.small(tr("Short"), ui.MUTED) })
-	end, function(w, i)
-		return ui.hbox({
-			ui.field(w.from, function(v) ctx.update(function(x) if x.words[i] then x.words[i].from = text.trim(v) end end) end, { width = 230, maxLength = 30 }),
-			ui.gap(20, 1),
-			ui.field(w.to, function(v) ctx.update(function(x) if x.words[i] then x.words[i].to = text.trim(v) end end) end, { width = 150, maxLength = 12 }),
-			ui.gap(10, 1),
-			ui.button(tr("Remove"), function() ctx.update(function(x) table.remove(x.words, i) end) end, { width = 90, tooltip = tr("Remove this word") }),
-		})
-	end)
-	return ui.vbox(rows)
 end
 
--- cargo --------------------------------------------------------------------------------------------
-
 local function cargoView(ctx)
-	local d = ctx.d
-	local all = facts.freightCargos()
-	local page, pages = pageOf(ctx, #all, M.CARGO_ROWS * M.COLUMNS)
-	local rows = {
-		ui.hbox({ ui.small(tr("Short names for goods, used by the Cargo block when its short names are on.")), ui.gap(16, 1), pager(ctx, page, pages) }),
-		ui.gap(1, 8),
+	local function name(c) return c.name end
+	return {
+		items = facts.freightCargos(),
+		help = tr("Short names for goods, used by the Cargo block when its short names are on."),
+		fields = {
+			list.text(tr("In the game"), 250, name),
+			list.own(tr("Short name"), 230, 40, function(c) return ctx.d.cargo[c.key] end, name,
+				function(c, v) ctx.update(function(x) x.cargo[c.key] = v end) end),
+		},
 	}
-	rows[#rows + 1] = columns(all, page, M.CARGO_ROWS, nil, function(c)
-		return ui.hbox({
-			ui.text(c.name, ui.WHITE, { width = 250 }),
-			ui.ownField(d.cargo[c.key], c.name, function(v)
-				ctx.update(function(x) x.cargo[c.key] = v end)
-			end, { width = 230, maxLength = 40 }),
-		})
-	end)
-	return ui.vbox(rows)
+end
+
+local VIEWS = { roles = rolesView, types = typesView, towns = townsView, words = wordsView, cargo = cargoView }
+
+local function subTabs(ctx)
+	local tabs = {
+		{ value = "roles", label = tr("Roles") }, { value = "types", label = tr("Types") }, { value = "towns", label = tr("Towns") },
+		{ value = "words", label = tr("Words") }, { value = "cargo", label = tr("Cargo") },
+	}
+	return ui.choices(tabs, ctx.st.shortTab:old(), function(v) ctx.st.shortTab:set(v); list.reset(ctx.st) end, { width = 110 })
 end
 
 function M.render(ctx)
-	local which = ctx.st.shortTab:old()
-	local body
-	if which == "towns" then body = townsView(ctx)
-	elseif which == "types" then body = typesView(ctx)
-	elseif which == "words" then body = wordsView(ctx)
-	elseif which == "cargo" then body = cargoView(ctx)
-	else body = rolesView(ctx) end
+	local view = VIEWS[ctx.st.shortTab:old()] or rolesView
 	-- a scroll area, like Colors and Settings: it keeps its content at the top. A block of this height
 	-- puts a shorter list in the middle, so the list buttons moved up and down from list to list.
-	return ui.scroll(ui.vbox({ subTabs(ctx), ui.gap(1, 12), body }), M.WIDTH, M.BODY_H)
+	return ui.scroll(ui.vbox({ subTabs(ctx), ui.gap(1, 12), list.render(ctx.st, view(ctx)) }), M.WIDTH, M.BODY_H)
 end
 
 return M

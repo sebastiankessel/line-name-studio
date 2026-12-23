@@ -60,6 +60,8 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 - [ ] D4. Cargo: a short name for Oil shows in a freight preview with short names on.
 - [ ] D6. Towns, Words and Cargo show two columns, filled from the top, without a scroll bar. The page
       buttons only show when there is more than one page.
+- [ ] D7. The search works in all five lists, finds codes and short names too, and is empty again after a
+      switch to another list.
 - [ ] D5. Click through Roles, Types, Towns, Words and Cargo: the buttons and the top of each list stay
       in the same place, the window keeps its size, and no list needs its scroll bar.
 

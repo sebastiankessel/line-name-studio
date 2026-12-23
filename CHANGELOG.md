@@ -10,6 +10,7 @@ mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's 
 - You can switch off the arrows and the scrolling on the Settings tab.
 - The lists on the Short names tab now all start at the top, so the buttons stay in place when you switch lists.
 - Towns, Words and Cargo on the Short names tab now show two columns, so you turn fewer pages.
+- Every list on the Short names tab now has a search.
 
 ## v1.1.0 (revision 3, uploaded 2026-12-22)
 
