@@ -579,6 +579,20 @@ describe("a draft that is not applied yet", function()
 		mock.find(show(m), "Save and rename").onClick()
 		assert.equal("SC", m.store.settings().towns["100"].short)
 	end)
+	it("keeps every Short names list at the top of the same space", function()
+		local m = begin()
+		local function lists(node, out)
+			if type(node) ~= "table" then return out end
+			if node.__kind == "ScrollArea" and mock.find(node, "Roles") and mock.find(node, "Cargo") then out[#out + 1] = node end
+			for k, v in pairs(node) do if type(v) == "table" and k ~= "meta" then lists(v, out) end end
+			return out
+		end
+		for _i, tab in ipairs({ "Roles", "Types", "Towns", "Words", "Cargo" }) do
+			local found = lists(short(m, tab), {})
+			assert.equal(1, #found, tab)
+			assert.same({ 1260, 560 }, found[1].meta.styleSheet.size, tab)
+		end
+	end)
 	it("warns when two vehicle types read the same", function()
 		local m = begin()
 		local WARN = "Two types have the same code or name"

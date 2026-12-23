@@ -3,7 +3,7 @@
 Newest first. The first release has no entry; entries start with the first version after it. The
 mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's changelog.
 
-## v1.1.0 (revision 3)
+## v1.1.0 (revision 3, uploaded 2026-12-22)
 
 - Closing the window with right-click or Esc no longer loses your changes. To drop them, press Discard changes.
 - The new Save without renaming button keeps your changes in your save and leaves your lines' names alone.
