@@ -6,27 +6,31 @@ placeholder with its file name.
 
 | Card | Title | Views (names in `SHOTS`) |
 | --- | --- | --- |
-| `0.png`, `1.png` | Line Name Studio (cover) | `studio`, `manager` |
+| `0.png`, `1.png` | Line Name Studio (cover) | `studio`, `names` |
 | `2.png` | Line names | `studio`; tiles `roles`, `blocks`, `preview` |
-| `3.png` | Short names | `short` |
-| `4.png` | Vehicles and colors | `vehicles`; below it `colors` |
-| `5.png` | Roles and locks | `settings`; below it `panel` |
+| `3.png` | Arrows and long names | `manager`; below it `switches` |
+| `4.png` | Short names | `short` |
+| `5.png` | Vehicles and colors | `vehicles`; below it `colors` |
+| `6.png` | Roles and locks | `settings`; below it `panel` |
 
-`roles`, `blocks` and `preview` are crops of `studio.png`, not separate shots.
+`names` and `manager` are crops of `manager.png`, `roles` and `blocks` of `studio.png`, `switches` of
+`settings.png`.
 
-## Shots (Argentina save, English, medium font, taken 2026-12-21)
+## Shots (Argentina save, English, medium font)
 
 In `assets/screenshots/`. The crops are in `SHOTS`, in each shot's own pixels, so a new shot needs
-a new crop.
+a new crop. Taken 2026-12-23 on the v1.2.0 build, unless it says otherwise.
 
-1. `manager.png`: the Line Manager with renamed lines. Only the names are used: the cargo icons and
-   the numbers in these rows come from other mods.
-2. `studio.png`: Line names tab, LC Local, with changes in the preview.
-3. `short.png`: Short names tab, Roles.
-4. `vehicles.png`: Vehicle names tab, switched on, with Year in the pattern.
-5. `colors.png`: Colors tab, By role.
-6. `settings.png`: Settings tab.
-7. `panel.png`: a line's window. The crop starts below the color bar, which did not match the
-   line's role color in this shot.
+1. `manager.png`: the Line Manager with arrows. Only the names are used: the icons beside them come
+   from other mods. The crop stops above LC-B-004, which stood one space further right in this shot.
+2. `studio.png`: Line names tab, RG Regional. The crop leaves out the preview, whose old names have a
+   double dash from an earlier test pattern.
+3. `preview.png`: the preview from the shot of 2026-12-21 (LC Local). It looks the same in v1.2.0.
+4. `short.png`: Short names tab, Roles.
+5. `vehicles.png`: Vehicle names tab, switched on, with Year in the pattern. Taken 2026-12-21, with
+   the older buttons.
+6. `colors.png`: Colors tab, By role. Taken 2026-12-21, with the older buttons.
+7. `settings.png`: Settings tab.
+8. `panel.png`: a line's window. The crop leaves out the name, an old one without its space.
 
 Rebuild with `python3 tools/mod_images.py`.
