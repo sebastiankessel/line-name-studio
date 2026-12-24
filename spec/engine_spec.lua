@@ -227,6 +227,14 @@ describe("the Direction block's own text", function()
 		f.directionText = nil
 		assert.equal("Tucumán", name(town, dir))
 	end)
+	it("shows only on Local lines", function()
+		local f = { kind = "pax", typeCode = "B", stops = {}, directionText = { code = "CW", word = "Clockwise" } }
+		local p = { { b = "number", width = 3 }, { b = "direction", before = " " }, { b = "sep", text = " | " }, { b = "text", text = "x" } }
+		assert.equal("001 CW | x", (engine.render(p, f, { number = 1, roleKey = "LC" })))
+		for _i, key in ipairs({ "RG", "IC", "SH", "WK", "EX" }) do
+			assert.equal("001 | x", (engine.render(p, f, { number = 1, roleKey = key })))
+		end
+	end)
 	it("is empty on blocks saved by earlier builds", function()
 		local b = blocks.clean({ { b = "direction", as = "code" } }, "pax")[1]
 		assert.equal("", blocks.option(b, "before"))

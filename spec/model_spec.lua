@@ -57,7 +57,15 @@ describe("guess", function()
 		assert.equal("LC", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("A") } }))
 		assert.equal("SH", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("A", nil, { hub = true }) } }))
 		assert.equal("RG", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("B") } }))
-		assert.equal("IC", guess.role({ kind = "pax", typeCode = "A", stops = { s("A"), s("B") } }))
+		local function at(town, x) return s(town, nil, { townX = x, townY = 0 }) end
+		for _i, code in ipairs({ "B", "TM", "R", "S", "A", "H" }) do
+			local function role(...) return guess.role({ kind = "pax", typeCode = code, stops = { ... } }) end
+			assert.equal("RG", role(at("A", 0), at("B", 3999)))
+			assert.equal("IC", role(at("A", 0), at("B", 4000)))
+			-- the two farthest towns count, not the first and last
+			assert.equal("IC", role(at("A", 0), at("B", 5000), at("C", 1000), at("B", 5000)))
+			assert.equal("RG", role(at("A", 0), at("B", 2000), at("C", 1000), at("B", 2000)))
+		end
 		assert.equal("EX", guess.role({ kind = "pax", typeCode = "R", stops = { s("A"), s("B"), s("C") } }))
 		assert.equal("WK", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s(nil, "Mine") } }))
 		-- the game counts a stop at an industry to the nearest town
@@ -86,6 +94,15 @@ describe("guess", function()
 		assert.equal("FR", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mine"), s(nil, "Mill") } }))
 		assert.equal("DL", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mill"), s("A") } }))
 		assert.equal("XF", guess.role({ kind = "freight", typeCode = "R", stops = { s(nil, "W1", { warehouse = true }), s(nil, "W2", { warehouse = true }) } }))
+		-- the game gives every station a town: only town buildings make it Distribution
+		local function to(first, last) return guess.role({ kind = "freight", typeCode = "T", stops = { first, last } }) end
+		local warehouse = s("A", "W1", { warehouse = true })
+		assert.equal("XF", to(warehouse, s("A", nil, { townGoods = false })))
+		assert.equal("DL", to(warehouse, s("A", nil, { townGoods = true })))
+		assert.equal("DL", to(warehouse, s("A"))) -- the game could not say
+		assert.equal("XF", to(warehouse, s("A", "W2", { warehouse = true, townGoods = true })))
+		assert.equal("FR", to(s("A", "Mine"), s("A", nil, { townGoods = false })))
+		assert.equal("FR", to(s("A", "Mine"), warehouse))
 	end)
 end)
 

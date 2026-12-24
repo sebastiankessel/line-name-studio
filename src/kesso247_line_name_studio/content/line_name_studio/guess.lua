@@ -1,10 +1,16 @@
 --- The automatic role guess for a line nobody gave a role yet. Plain Lua: it reads the facts that
 -- facts.lua collects (engine.lua describes them), plus per stop: hub (a station, airport or port of
 -- another kind of transport), warehouse (the stop serves a warehouse), workplace (passenger lines:
--- the stop is there for an industry's workers), workplaceNamed (it carries the industry's name).
+-- the stop is there for an industry's workers), workplaceNamed (it carries the industry's name),
+-- townGoods (freight lines, last stop: it reaches town buildings that take goods; nil when unknown),
+-- townX, townY (where its town's center is; the stop's own x, y stand in when the game can't say).
 local guess = {}
 
 local FAST = { R = true, A = true, H = true }
+
+--- From this distance between a line's two farthest towns (meters on the map) it is Intercity, else Regional.
+-- In Seb's Argentina save the lines between neighboring towns end at 3.9 km and the next one spans 5.3 km.
+guess.INTERCITY = 4000
 
 local function townCount(stops)
 	local seen, n = {}, 0
@@ -13,6 +19,26 @@ local function townCount(stops)
 		if key and not seen[key] then seen[key] = true; n = n + 1 end
 	end
 	return n
+end
+
+--- The distance between the two farthest towns of a line, 0 when fewer than two can be placed.
+function guess.span(stops)
+	local places, seen = {}, {}
+	for _i, s in ipairs(stops) do
+		local key = s.townKey or s.town
+		local x, y = s.townX or s.x, s.townY or s.y
+		if key and x and y and not seen[key] then
+			seen[key] = true
+			places[#places + 1] = { x = x, y = y }
+		end
+	end
+	local span = 0
+	for i = 1, #places do
+		for k = i + 1, #places do
+			span = math.max(span, math.sqrt((places[i].x - places[k].x) ^ 2 + (places[i].y - places[k].y) ^ 2))
+		end
+	end
+	return span
 end
 
 -- Do the stops mirror exactly around the middle one (A, B, C, D, C, B)? Also with a side trip on the way.
@@ -74,8 +100,11 @@ function guess.role(facts)
 	if facts.kind == "freight" then
 		local firstTerminal = first.warehouse or not first.industry
 		local lastTerminal = last.warehouse or not last.industry
-		-- the last stop is in a town and supplies no industry: goods go into the town
-		if last.town and not last.industry then return "DL" end
+		-- the last stop reaches town buildings and supplies no industry: goods go into the town. Its town alone
+		-- says nothing: the game gives every station one, also a terminal in the countryside.
+		local intoTown = last.townGoods
+		if intoTown == nil then intoTown = last.town ~= nil end
+		if intoTown and not last.industry then return "DL" end
 		if firstTerminal and lastTerminal then return "XF" end
 		return "FR"
 	end
@@ -93,10 +122,8 @@ function guess.role(facts)
 		if hub and street then return "SH" end
 		return "LC"
 	end
-	if facts.typeCode == "A" or facts.typeCode == "H" then return "IC" end
-	if FAST[facts.typeCode] and towns >= 3 and #stops <= towns then return "EX" end
-	if towns >= 3 and FAST[facts.typeCode] then return "IC" end
-	return "RG"
+	if facts.typeCode == "R" and towns >= 3 and #stops <= towns then return "EX" end
+	return guess.span(stops) >= guess.INTERCITY and "IC" or "RG"
 end
 
 return guess

@@ -179,7 +179,7 @@ local run = nil
 local hubCache = nil
 
 function facts.begin()
-	run = { s2t = try(api.engine.system.stationSystem.getStation2TownMap) or {}, industries = {} }
+	run = { s2t = try(api.engine.system.stationSystem.getStation2TownMap) or {}, industries = {}, centers = {} }
 	hubCache = nil
 end
 
@@ -190,6 +190,22 @@ local function town(station)
 	local t = station and map[station]
 	if t == nil then return nil end
 	return t
+end
+
+--- Where a town's center is: x, y (nil when the game can't say). No component holds it; the middle of
+-- its shops is what the game offers.
+local function centerOf(townEntity)
+	if townEntity == nil then return nil end
+	local c = run and run.centers[townEntity]
+	if c == nil then
+		local shops = try(function() return api.type.enum.LandUseType.COMMERCIAL end) or 1
+		local p = try(function() return api.engine.util.town.getTownDistrictCenter(townEntity, shops) end)
+		local x = p and try(function() return tonumber(p.x or p[1]) end)
+		local y = p and try(function() return tonumber(p.y or p[2]) end)
+		c = x and y and { x = x, y = y } or {}
+		if run then run.centers[townEntity] = c end
+	end
+	return c.x, c.y
 end
 
 --- The industry (or warehouse) a station serves: name, isWarehouse.
@@ -215,6 +231,17 @@ local function industryAt(station)
 	if run then run.industries[station] = found or false end
 	if found == nil then return nil end
 	return found.name, found.warehouse
+end
+
+--- Does a station reach town buildings that take goods? nil when the game can't say.
+local function townGoodsAt(station)
+	local building = ct().TOWN_BUILDING
+	local list = station and building and try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, true)
+	if not list then return nil end
+	for i = 1, #list do
+		if try(api.engine.getComponent, list[i], building) then return true end
+	end
+	return false
 end
 
 --- Is a passenger stop there for an industry's workers? It catches an industry, and either no homes
@@ -422,6 +449,8 @@ function facts.line(entity, lastLoad, lastType)
 		local industry, warehouse = industryAt(r.station)
 		s.industry, s.warehouse = industry, warehouse
 		if kind == "pax" and (i == 1 or i == far) then s.workplace, s.workplaceNamed = workplaceAt(r.station, s.name) end
+		if kind == "pax" then s.townX, s.townY = centerOf(t) end
+		if kind == "freight" and i == #raw then s.townGoods = townGoodsAt(r.station) end
 		s.x, s.y = positionOf(r.station)
 		s.hubName = hubNear(s.group, s.x, s.y)
 		s.hub = s.hubName ~= nil

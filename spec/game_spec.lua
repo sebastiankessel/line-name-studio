@@ -11,6 +11,7 @@ local function load()
 		panel = require(MOD_ID .. "::/line_name_studio/panel.lua"),
 		ui = require(MOD_ID .. "::/line_name_studio/ui.lua"),
 		roles = require(MOD_ID .. "::/line_name_studio/roles.lua"),
+		guess = require(MOD_ID .. "::/line_name_studio/guess.lua"),
 	}
 end
 
@@ -41,6 +42,61 @@ describe("facts", function()
 		assert.is_nil(m.facts.direction(pts({ { 0, 0 }, { 100, 0 } })))
 		assert.is_nil(m.facts.direction(pts({ { 0, 0, 1 }, { 100, 0, 2 }, { 100, 100, 3 }, { 100, 0, 2 } })))
 		assert.is_nil(m.facts.direction({ { group = 1, x = 0, y = 0 }, { group = 2 }, { group = 3, x = 5, y = 5 } }))
+	end)
+end)
+
+describe("the distance between a line's towns", function()
+	it("decides Intercity or Regional, for any vehicle", function()
+		local m = load()
+		local M = mock.world.MODES
+		for i, mode in ipairs({ M.BUS, M.TRAM, M.TRAIN, M.SHIP }) do
+			local line = 20 + i
+			mock.world.addLine(line, "Line", { 200, 206 }, mode, { 0 })
+			mock.world.centers[101] = { x = 3000, y = 0 }
+			assert.equal("RG", m.guess.role(m.facts.line(line)))
+			mock.world.centers[101] = { x = 3000, y = 4000 } -- 5 km
+			assert.equal("IC", m.guess.role(m.facts.line(line)))
+		end
+	end)
+	it("goes by the stops when the game does not give the towns' centers", function()
+		local m = load()
+		mock.world.centers = {}
+		mock.world.addLine(21, "Bus", { 200, 206 }, mock.world.MODES.BUS, { 0 }) -- stops 6 km apart
+		assert.is_nil(m.facts.line(21).stops[1].townX)
+		assert.equal("IC", m.guess.role(m.facts.line(21)))
+	end)
+end)
+
+describe("the last stop of a freight line", function()
+	it("is in a town only when it reaches town buildings", function()
+		local m = load()
+		assert.is_true(m.facts.line(10).stops[3].townGoods)
+		assert.is_nil(m.facts.line(10).stops[1].townGoods)
+		mock.world.catch[302] = {}
+		assert.is_false(m.facts.line(10).stops[3].townGoods)
+		local kept = api.type.ComponentType.TOWN_BUILDING
+		api.type.ComponentType.TOWN_BUILDING = nil
+		local unknown = m.facts.line(10).stops[3].townGoods
+		api.type.ComponentType.TOWN_BUILDING = kept -- every world shares this table
+		assert.is_nil(unknown)
+	end)
+	it("changes a role an older version guessed when the line is named again, not before", function()
+		local m = load()
+		mock.world.catch[302] = {}
+		mock.world.addLine(21, "DL-T-001", { 200, 202 }, mock.world.MODES.TRUCK, { 1 })
+		m.store.saveSettings(m.store.settings())
+		m.naming.update(21)
+		local rec = m.store.line(21)
+		-- as revision 4 left it
+		rec.role, rec.guessed, rec.n = "DL", m.facts.signature(m.facts.line(21)), 1
+		m.store.setLine(21, rec)
+		for _i = 1, m.auto.SCAN_EVERY * 20 do m.auto.tick() end
+		assert.equal("DL", m.store.line(21).role)
+		m.naming.update(21, { force = true })
+		assert.equal("XF", m.store.line(21).role)
+		m.naming.setRole(21, "DL") -- the player's own choice stays
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
 	end)
 end)
 

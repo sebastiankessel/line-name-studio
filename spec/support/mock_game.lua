@@ -4,7 +4,7 @@
 -- their state per recipe call order.
 local mock = {}
 
-local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8, PERSON_CAPACITY = 9 }
+local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8, PERSON_CAPACITY = 9, TOWN_BUILDING = 11 }
 local MODES = { TRAM = 10, TRAIN = 11, BUS = 12, TRUCK = 13, SHIP = 14 }
 
 -- cargo ids from 0: passengers, then goods
@@ -17,6 +17,8 @@ function mock.reset()
 	local function name(e, n) w.names[e] = n end
 
 	-- towns 100.. ; station groups 200.. with one station each (300..)
+	w.centers = { [100] = { x = 0, y = 0 }, [101] = { x = 3000, y = 0 }, [102] = { x = 3000, y = 4000 } } -- the towns' centers
+	add(900, CT.TOWN_BUILDING, {})
 	name(100, "Santa Cruz"); add(100, CT.TOWN, {})
 	name(101, "Neuquén"); add(101, CT.TOWN, {})
 	name(102, "Río Negro"); add(102, CT.TOWN, {})
@@ -31,6 +33,8 @@ function mock.reset()
 			name(id + 500, industry)
 			add(id + 500, CT.INDUSTRY, {})
 			w.catch[id + 100] = { id + 500 }
+		else
+			w.catch[id + 100] = { 900 } -- a town building that takes goods
 		end
 	end
 	group(200, "SC Depot", 100); group(201, "SC Port", 100); group(202, "SC Mill", 100)
@@ -112,6 +116,7 @@ function mock.reset()
 				getEntityName = function(e) return w.names[e] end,
 				getPlayer = function() return 7 end,
 				line = { getLineTransportModesUnion = function(e) return w.modes[e] or {} end },
+				town = { getTownDistrictCenter = function(e, _use) return w.centers[e] end },
 				station = { isStationOfType = function(st, cargo) return cargo == true and w.cargoStations[st] == true end },
 			},
 		},

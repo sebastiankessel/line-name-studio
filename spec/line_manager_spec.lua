@@ -127,6 +127,18 @@ describe("arrows", function()
 		w.addLine(20, "Ring CW", { 202, 201, 200 }, w.MODES.BUS, { 0 })
 		assert.is_nil(mod("arrows").locate(20, "Ring CW"))
 	end)
+	it("shows no arrow on a line that is not Local, also right after a role click", function()
+		local w = mock.reset()
+		loop(w, "LC-B-001", true)
+		pattern(" ")
+		mod("naming").update(20, { force = true })
+		local name = w.names[20]
+		assert.equal("cw", mod("arrows").locate(20, name).direction)
+		mod("naming").setLock(20, "name", true)
+		mod("naming").setRole(20, "RG")
+		assert.equal(name, w.names[20]) -- locked: the text stays, as text
+		assert.is_nil(mod("arrows").locate(20, name))
+	end)
 	it("does not take the vehicle type for the direction (H: a helicopter and Horario)", function()
 		local w = mock.reset()
 		_ = function(s) return ({ CW = "B", CCW = "AB" })[s] or s end -- luacheck: ignore 121

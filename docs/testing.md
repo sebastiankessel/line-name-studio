@@ -69,6 +69,12 @@ Press **LNS probe** in the mod buttons at the top of the screen.
       role, the longest on two lines. No text is cut off, in English and in Spanish, and the list keeps its height. Another click
       brings the help back.
 - [ ] D9. Types: a line under the list says how the mod finds a line's type.
+- [ ] D10. Direction: a loop with the Local role shows CW or CCW and the arrow. Give it the Regional role: the
+      arrow is gone at once and the new name has no direction. Back to Local: both are back.
+- [ ] D11. A new truck line from a warehouse to a stop that reaches town buildings is Distribution; to a
+      warehouse, or to a stop that reaches nothing, it is Transfer.
+- [ ] D12. A new bus line between two towns less than 4 km apart is Regional; one across the map is
+      Intercity. The same goes for a train, a ship and a plane.
 
 ## E. Colors
 
