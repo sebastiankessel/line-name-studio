@@ -136,6 +136,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local tick = react.useState(0)
 	local confirm = react.useState(false)
 	local confirmDiscard = react.useState(false)
+	local how = react.useState(false) -- Short names, Roles: how the mod picks a role
 	local steps = react.useRef and react.useRef(0) or nil
 	local busy = react.useRef and react.useRef(false) or nil -- the window shows "Renaming ..."
 
@@ -158,7 +159,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local ok, node = pcall(function()
 		local lang = i18n.lang()
 		local d = draft:old()
-		local st = { kind = kind, target = target, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm }
+		local st = { kind = kind, target = target, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm, how = how }
 		local ctx = {
 			d = d, lang = lang, st = st,
 			note = function(m) note:set(m) end,

@@ -10,6 +10,7 @@ local function load()
 		studio = require(MOD_ID .. "::/line_name_studio/studio.lua"),
 		panel = require(MOD_ID .. "::/line_name_studio/panel.lua"),
 		ui = require(MOD_ID .. "::/line_name_studio/ui.lua"),
+		roles = require(MOD_ID .. "::/line_name_studio/roles.lua"),
 	}
 end
 
@@ -782,6 +783,23 @@ describe("a draft that is not applied yet", function()
 		local m = begin()
 		assert.falsy(has(short(m, "Towns"), "Page 1"))
 		assert.falsy(has(short(m, "Cargo"), "Page 1"))
+	end)
+	it("says how the mod picks each role, on a click, and goes back", function()
+		local m = begin()
+		local HELP, RULE = "brings workers to an industry", "One end is at an industry"
+		local node = short(m, "Roles")
+		assert.truthy(has(node, HELP))
+		assert.falsy(has(node, RULE))
+		mock.find(node, "How the mod picks a role").onClick()
+		node = show(m)
+		assert.falsy(has(node, HELP))
+		for _i, r in ipairs(m.roles.LIST) do assert.truthy(has(node, r.detect), r.key) end
+		mock.find(node, "How the mod picks a role").onClick()
+		assert.truthy(has(show(m), HELP))
+		assert.falsy(has(show(m), RULE))
+	end)
+	it("says how the mod finds a line's type", function()
+		assert.truthy(has(short(begin(), "Types"), "most of the line's vehicles have"))
 	end)
 	it("warns when two vehicle types read the same", function()
 		local m = begin()

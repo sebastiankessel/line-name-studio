@@ -34,8 +34,10 @@ local function resetButton(ctx, name, tooltip)
 	return ui.button(tr("Reset to defaults"), function() ctx.update(function(x) x[name][ctx.lang] = nil end) end, { tooltip = tooltip })
 end
 
+--- The Roles list. Its last column says what a role is for or, with the button next to the search, when the
+-- mod picks it, so all nine rules can be read at once and the list keeps its height.
 local function rolesView(ctx)
-	local d, lang = ctx.d, ctx.lang
+	local d, lang, how = ctx.d, ctx.lang, ctx.st.how
 	local function set(field) return function(r, v) setOwn(ctx, "roles", lang, r.key, field, v) end end
 	local function view(r) return naming.role(r.key, d, lang) end
 	local function default(r) return roles.view(r.key, lang, nil, tr) end
@@ -43,8 +45,13 @@ local function rolesView(ctx)
 		items = roles.LIST,
 		columns = 1,
 		group = function(r) return r.kind end,
-		help = tr("Passenger roles first, then freight. Changing a code renames that role's lines."),
-		tools = { resetButton(ctx, "roles", tr("Back to the default codes, names and colors for this language.")) },
+		help = how:old() and tr("A role you click in the line window stays. So does one read from the code at the start of a line's older name.")
+			or tr("Passenger roles first, then freight. Changing a code renames that role's lines."),
+		tools = {
+			resetButton(ctx, "roles", tr("Back to the default codes, names and colors for this language.")),
+			ui.button(tr("How the mod picks a role"), function() how:set(not how:old()) end,
+				{ primary = how:old(), tooltip = tr("Shows when a line gets each role by itself.") }),
+		},
 		fields = {
 			list.cell(tr("Color"), 96, function(r)
 				return ui.block({ size = { 96, -1 } }, ui.colorPicker(view(r).color, function(hex) set("color")(r, hex) end,
@@ -52,7 +59,8 @@ local function rolesView(ctx)
 			end),
 			list.own(tr("Code"), 86, 4, function(r) return view(r).code end, function(r) return default(r).code end, set("code")),
 			list.own(tr("Visible name"), 206, 24, function(r) return view(r).name end, function(r) return default(r).name end, set("name")),
-			list.text(tr("Help (fixed, also shown in the line window)"), nil, function(r) return view(r).help end, ui.MUTED),
+			how:old() and list.text(tr("A line gets this role when"), nil, function(r) return view(r).detect end)
+				or list.text(tr("Help (fixed, also shown in the line window)"), nil, function(r) return view(r).help end, ui.MUTED),
 		},
 	}
 end
@@ -78,7 +86,11 @@ local function typesView(ctx)
 			list.own(tr("Code"), 140, 12, own("code"), function(t) return t.code end, set("code")),
 			list.own(tr("Visible name"), 206, 24, own("name"), name, set("name")),
 		},
-		foot = same and { ui.small(tr("Two types have the same code or name, so two lines can get the same name."), ui.AMBER) } or nil,
+		foot = {
+			ui.gap(1, 8),
+			ui.small(tr("The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.")),
+			same and ui.small(tr("Two types have the same code or name, so two lines can get the same name."), ui.AMBER) or nil,
+		},
 	}
 end
 

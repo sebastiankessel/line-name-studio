@@ -65,6 +65,11 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 - [ ] D5. Click through Roles, Types, Towns, Words and Cargo: the buttons and the top of each list stay
       in the same place, the window keeps its size, and no list needs its scroll bar.
 
+- [ ] D8. Roles: **How the mod picks a role** turns blue and the last column says when a line gets each
+      role. No text is cut off, in English and in Spanish, and the list keeps its height. Another click
+      brings the help back.
+- [ ] D9. Types: a line under the list says how the mod finds a line's type.
+
 ## E. Colors
 
 - [ ] E1. Line colors By role, By vehicle type, By cargo and Game colors switch the pickers shown.

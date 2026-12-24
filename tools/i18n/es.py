@@ -230,3 +230,21 @@ T.update({
 "The town of the line's last stop: its name, such as Córdoba, or its code, such as COR (pick under Options). You set short names and codes on Short names, Towns. On a line that goes out and back, the last stop is where it turns back.": "La ciudad de la última parada: su nombre, como Córdoba, o su código, como COR (elige en Opciones). Los nombres cortos y códigos se definen en Nombres cortos, Ciudades. En una línea de ida y vuelta, la última parada es donde da la vuelta.",
 "The industry or warehouse at the last stop, such as Refinery. Freight lines only. On a line that goes out and back, the last stop is where it turns back.": "La industria o el depósito de la última parada, como Refinería. Solo líneas de carga. En una línea de ida y vuelta, la última parada es donde da la vuelta."
 })
+
+# how the mod picks a role and a type (Short names)
+T.update({
+"All stops are in one town, and neither Shuttle nor Workers fits.": "Todas las paradas están en una ciudad, y no corresponde ni Traslado ni Trabajadores.",
+"A bus or tram line with one end at a station, airport or port, or a stop at one within a single town.": "Autobús o tranvía con un extremo en una estación, aeropuerto o puerto, o con una parada allí si no sale de la ciudad.",
+"Any other line between towns. Bus and tram lines are never Intercity, however many towns they serve.": "Cualquier otra línea entre ciudades. Un autobús o tranvía nunca es Interurbano, por muchas ciudades que atienda.",
+"Planes and helicopters between towns, and trains through three or more towns that are not Express.": "Aviones y helicópteros entre ciudades, y trenes por tres o más ciudades que no sean Expreso.",
+"A train through three or more towns, with no more than one stop for each town.": "Un tren por tres o más ciudades, con no más de una parada por ciudad.",
+"One end is at an industry with no homes around it, or has the industry's name. Not for trains or planes between towns.": "Un extremo está en una industria sin viviendas cerca, o lleva su nombre. No para trenes o aviones entre ciudades.",
+"Every other freight line, such as one from an industry to another or to a warehouse.": "Cualquier otra línea de carga, como la de una industria a otra o a un depósito.",
+"The last stop reaches a warehouse, and the first reaches a warehouse too, or no industry.": "La última parada llega a un depósito, y la primera también, o no llega a ninguna industria.",
+"The last stop is in a town and reaches no industry and no warehouse.": "La última parada está en una ciudad y no llega a ninguna industria ni depósito.",
+"A role you click in the line window stays. So does one read from the code at the start of a line's older name.": "El rol que eliges en la ventana de la línea se mantiene. También el que se leyó del código al inicio de un nombre anterior.",
+"How the mod picks a role": "Cómo elige el mod un rol",
+"Shows when a line gets each role by itself.": "Muestra cuándo recibe una línea cada rol por sí sola.",
+"A line gets this role when": "Una línea recibe este rol cuando",
+"The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "El tipo es el que tiene la mayoría de los vehículos de la línea. Si la línea nunca tuvo vehículos, el mod se guía por sus paradas.",
+})
