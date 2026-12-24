@@ -29,7 +29,7 @@ KICKER = "LINE NAME STUDIO"
 # view -> (file in assets/screenshots, crop, what it shows: the placeholder text)
 SHOTS = {
     # names and arrows only: the icons beside them come from other mods. Four rows; the rest is cut off
-    "manager":  ("manager.png", (266, 26, 1150, 313), "Line Manager: loop lines with their arrows"),
+    "manager":  ("manager.png", (266, 26, 1150, 313), "Line Manager: Local loop lines with their arrows"),
     "names":    ("manager.png", (266, 26, 886, 313), "The same rows, for the cover"),
     # without the preview: its old names have a double dash in this shot
     "studio":   ("studio.png", (28, 18, 2446, 1292), "Studio, Line names tab"),
@@ -204,12 +204,12 @@ CARDS = [
      ("studio", 16 / 9),
      [("roles", 0.6, "Roles"), ("blocks", 2.4, "Blocks"), ("preview", 2.4, "Before and after")]),
     ("Arrows and long names",
-     "In the Line Manager, loop lines show an arrow in place of CW or CCW. If a name is too long for "
+     "In the Line Manager, Local loop lines show an arrow in place of CW or CCW. If a name is too long for "
      "its row, point at it and it scrolls. You can switch off both on the Settings tab.",
      ("manager", 3), [("switches", 4, "Settings tab")]),
     ("Short names",
      "Change the codes and names of roles and vehicle types. Give towns and goods short names, and "
-     "shorten words such as Station to Sta.",
+     "shorten words such as Station to Sta. The Roles list can also show when a line gets each role.",
      ("short", 16 / 9), []),
     ("Vehicles and colors",
      "Name vehicles after their line, and add the model or year. Color lines by role, vehicle type "
