@@ -60,7 +60,7 @@ describe("the distance between a line's towns", function()
 	end)
 	it("goes by the stops when the game does not give the towns' centers", function()
 		local m = load()
-		mock.world.centers = {}
+		mock.world.centers = { [100] = { x = 0, y = 0 } }
 		mock.world.addLine(21, "Bus", { 200, 206 }, mock.world.MODES.BUS, { 0 }) -- stops 6 km apart
 		assert.is_nil(m.facts.line(21).stops[1].townX)
 		assert.equal("IC", m.guess.role(m.facts.line(21)))
@@ -94,6 +94,10 @@ describe("the last stop of a freight line", function()
 		assert.equal("DL", m.store.line(21).role)
 		m.naming.update(21, { force = true })
 		assert.equal("XF", m.store.line(21).role)
+		mock.world.catch[302] = { 900 } -- the town grew around its last stop
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
+		mock.world.catch[302] = {}
 		m.naming.setRole(21, "DL") -- the player's own choice stays
 		m.naming.update(21, { force = true })
 		assert.equal("DL", m.store.line(21).role)

@@ -103,6 +103,10 @@ describe("guess", function()
 		assert.equal("XF", to(warehouse, s("A", "W2", { warehouse = true, townGoods = true })))
 		assert.equal("FR", to(s("A", "Mine"), s("A", nil, { townGoods = false })))
 		assert.equal("FR", to(s("A", "Mine"), warehouse))
+		-- out and back past a roadside stop: the goods go where it turns
+		local function p(group, extra) extra.group = group; return s("A", nil, extra) end
+		assert.equal("DL", guess.role({ kind = "freight", typeCode = "T", stops = { s("A", "Mine", { group = 1 }), p(2, {}), p(3, { townGoods = true }), p(2, {}) } }))
+		assert.equal("FR", guess.role({ kind = "freight", typeCode = "T", stops = { s("A", "Mine", { group = 1 }), p(2, {}), p(3, { townGoods = false }), p(2, {}) } }))
 	end)
 end)
 

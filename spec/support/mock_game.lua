@@ -17,7 +17,7 @@ function mock.reset()
 	local function name(e, n) w.names[e] = n end
 
 	-- towns 100.. ; station groups 200.. with one station each (300..)
-	w.centers = { [100] = { x = 0, y = 0 }, [101] = { x = 3000, y = 0 }, [102] = { x = 3000, y = 4000 } } -- the towns' centers
+	w.centers = { [100] = { x = 0, y = 10 }, [101] = { x = 3000, y = 0 }, [102] = { x = 3000, y = 4000 } } -- the towns' centers
 	add(900, CT.TOWN_BUILDING, {})
 	name(100, "Santa Cruz"); add(100, CT.TOWN, {})
 	name(101, "Neuquén"); add(101, CT.TOWN, {})

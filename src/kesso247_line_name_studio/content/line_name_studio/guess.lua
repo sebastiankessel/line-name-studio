@@ -2,7 +2,7 @@
 -- facts.lua collects (engine.lua describes them), plus per stop: hub (a station, airport or port of
 -- another kind of transport), warehouse (the stop serves a warehouse), workplace (passenger lines:
 -- the stop is there for an industry's workers), workplaceNamed (it carries the industry's name),
--- townGoods (freight lines, last stop: it reaches town buildings that take goods; nil when unknown),
+-- townGoods (freight lines, the stop at guess.farEnd: it reaches town buildings that take goods; nil when unknown),
 -- townX, townY (where its town's center is; the stop's own x, y stand in when the game can't say).
 local guess = {}
 
@@ -98,6 +98,7 @@ function guess.role(facts)
 	local stops = facts.stops or {}
 	local first, last = stops[1] or {}, stops[#stops] or {}
 	if facts.kind == "freight" then
+		last = stops[guess.farEnd(stops)] or last -- a line that comes back the way it went delivers where it turns
 		local firstTerminal = first.warehouse or not first.industry
 		local lastTerminal = last.warehouse or not last.industry
 		-- the last stop reaches town buildings and supplies no industry: goods go into the town. Its town alone

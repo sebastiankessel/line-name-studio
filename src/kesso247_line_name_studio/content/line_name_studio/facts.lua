@@ -202,6 +202,7 @@ local function centerOf(townEntity)
 		local p = try(function() return api.engine.util.town.getTownDistrictCenter(townEntity, shops) end)
 		local x = p and try(function() return tonumber(p.x or p[1]) end)
 		local y = p and try(function() return tonumber(p.y or p[2]) end)
+		if x == 0 and y == 0 then x = nil end -- no shops: the game does not document what it gives then
 		c = x and y and { x = x, y = y } or {}
 		if run then run.centers[townEntity] = c end
 	end
@@ -450,7 +451,7 @@ function facts.line(entity, lastLoad, lastType)
 		s.industry, s.warehouse = industry, warehouse
 		if kind == "pax" and (i == 1 or i == far) then s.workplace, s.workplaceNamed = workplaceAt(r.station, s.name) end
 		if kind == "pax" then s.townX, s.townY = centerOf(t) end
-		if kind == "freight" and i == #raw then s.townGoods = townGoodsAt(r.station) end
+		if kind == "freight" and i == far then s.townGoods = townGoodsAt(r.station) end
 		s.x, s.y = positionOf(r.station)
 		s.hubName = hubNear(s.group, s.x, s.y)
 		s.hub = s.hubName ~= nil
