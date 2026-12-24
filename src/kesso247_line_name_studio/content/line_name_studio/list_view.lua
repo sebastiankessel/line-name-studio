@@ -33,6 +33,12 @@ function list.text(label, width, value, color)
 	end }
 end
 
+--- A longer text that can't be changed, for the last column: small, on two lines when it has more than
+-- maxChars characters. Two small lines are no higher than a text field.
+function list.long(label, maxChars, value)
+	return { label = label, value = value, cell = function(item) return ui.small(ui.wrap(value(item), maxChars), ui.WHITE) end }
+end
+
 local function fieldColumn(label, width, value, field)
 	return { label = label, space = width + FIELD_EXTRA + GAP, value = value, cell = function(item, index)
 		return ui.hbox({ field(item, index), ui.gap(GAP, 1) })
@@ -56,8 +62,8 @@ end
 
 -- the list -----------------------------------------------------------------------------------------
 
--- What the search found: { needle, n (items in the list), hit (by index) }. It stays until the search,
--- the list or the number of items changes, so a row stays in place while its texts are edited.
+-- What the search found: { needle, n (items in the list), heads (its columns), hit (by index) }. It stays
+-- until the search, the list, its columns or the number of items changes, so a row stays in place while its texts are edited.
 local memory = nil
 
 --- Back to the first page without a search, for another list.
@@ -81,9 +87,12 @@ local function found(items, columns, needle)
 		end
 		return false
 	end
+	local heads = {}
+	for i, c in ipairs(columns) do heads[i] = c.label end
+	heads = table.concat(heads, "|")
 	if needle == "" then memory = nil
-	elseif memory == nil or memory.needle ~= needle or memory.n ~= #items then
-		memory = { needle = needle, n = #items, hit = {} }
+	elseif memory == nil or memory.needle ~= needle or memory.n ~= #items or memory.heads ~= heads then
+		memory = { needle = needle, n = #items, heads = heads, hit = {} }
 		for i, item in ipairs(items) do memory.hit[i] = matches(item) end
 	end
 	local out = {}

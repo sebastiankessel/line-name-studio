@@ -10,6 +10,8 @@ local function load()
 		studio = require(MOD_ID .. "::/line_name_studio/studio.lua"),
 		panel = require(MOD_ID .. "::/line_name_studio/panel.lua"),
 		ui = require(MOD_ID .. "::/line_name_studio/ui.lua"),
+		roles = require(MOD_ID .. "::/line_name_studio/roles.lua"),
+		guess = require(MOD_ID .. "::/line_name_studio/guess.lua"),
 	}
 end
 
@@ -40,6 +42,65 @@ describe("facts", function()
 		assert.is_nil(m.facts.direction(pts({ { 0, 0 }, { 100, 0 } })))
 		assert.is_nil(m.facts.direction(pts({ { 0, 0, 1 }, { 100, 0, 2 }, { 100, 100, 3 }, { 100, 0, 2 } })))
 		assert.is_nil(m.facts.direction({ { group = 1, x = 0, y = 0 }, { group = 2 }, { group = 3, x = 5, y = 5 } }))
+	end)
+end)
+
+describe("the distance between a line's towns", function()
+	it("decides Intercity or Regional, for any vehicle", function()
+		local m = load()
+		local M = mock.world.MODES
+		for i, mode in ipairs({ M.BUS, M.TRAM, M.TRAIN, M.SHIP }) do
+			local line = 20 + i
+			mock.world.addLine(line, "Line", { 200, 206 }, mode, { 0 })
+			mock.world.centers[101] = { x = 3000, y = 0 }
+			assert.equal("RG", m.guess.role(m.facts.line(line)))
+			mock.world.centers[101] = { x = 3000, y = 4000 } -- 5 km
+			assert.equal("IC", m.guess.role(m.facts.line(line)))
+		end
+	end)
+	it("goes by the stops when the game does not give the towns' centers", function()
+		local m = load()
+		mock.world.centers = { [100] = { x = 0, y = 0 } }
+		mock.world.addLine(21, "Bus", { 200, 206 }, mock.world.MODES.BUS, { 0 }) -- stops 6 km apart
+		assert.is_nil(m.facts.line(21).stops[1].townX)
+		assert.equal("IC", m.guess.role(m.facts.line(21)))
+	end)
+end)
+
+describe("the last stop of a freight line", function()
+	it("is in a town only when it reaches town buildings", function()
+		local m = load()
+		assert.is_true(m.facts.line(10).stops[3].townGoods)
+		assert.is_nil(m.facts.line(10).stops[1].townGoods)
+		mock.world.catch[302] = {}
+		assert.is_false(m.facts.line(10).stops[3].townGoods)
+		local kept = api.type.ComponentType.TOWN_BUILDING
+		api.type.ComponentType.TOWN_BUILDING = nil
+		local unknown = m.facts.line(10).stops[3].townGoods
+		api.type.ComponentType.TOWN_BUILDING = kept -- every world shares this table
+		assert.is_nil(unknown)
+	end)
+	it("changes a role an older version guessed when the line is named again, not before", function()
+		local m = load()
+		mock.world.catch[302] = {}
+		mock.world.addLine(21, "DL-T-001", { 200, 202 }, mock.world.MODES.TRUCK, { 1 })
+		m.store.saveSettings(m.store.settings())
+		m.naming.update(21)
+		local rec = m.store.line(21)
+		-- as revision 4 left it
+		rec.role, rec.guessed, rec.n = "DL", m.facts.signature(m.facts.line(21)), 1
+		m.store.setLine(21, rec)
+		for _i = 1, m.auto.SCAN_EVERY * 20 do m.auto.tick() end
+		assert.equal("DL", m.store.line(21).role)
+		m.naming.update(21, { force = true })
+		assert.equal("XF", m.store.line(21).role)
+		mock.world.catch[302] = { 900 } -- the town grew around its last stop
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
+		mock.world.catch[302] = {}
+		m.naming.setRole(21, "DL") -- the player's own choice stays
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
 	end)
 end)
 
@@ -782,6 +843,33 @@ describe("a draft that is not applied yet", function()
 		local m = begin()
 		assert.falsy(has(short(m, "Towns"), "Page 1"))
 		assert.falsy(has(short(m, "Cargo"), "Page 1"))
+	end)
+	it("says how the mod picks each role, on a click, and goes back", function()
+		local m = begin()
+		local HELP, RULE = "brings workers to an industry", "One end is at an industry"
+		local node = short(m, "Roles")
+		assert.truthy(has(node, HELP))
+		assert.falsy(has(node, RULE))
+		mock.find(node, "How the mod picks a role").onClick()
+		node = show(m)
+		assert.falsy(has(node, HELP))
+		local shown = mock.texts(node):gsub("%s+", " ")
+		for _i, r in ipairs(m.roles.LIST) do assert.truthy(shown:find(r.detect, 1, true), r.key) end
+		mock.find(node, "How the mod picks a role").onClick()
+		assert.truthy(has(show(m), HELP))
+		assert.falsy(has(show(m), RULE))
+	end)
+	it("searches the rules once they show", function()
+		local m = begin()
+		fields(short(m, "Roles"))[1].onTyping("warehouse")
+		assert.truthy(has(show(m), "Nothing matches."))
+		mock.find(show(m), "How the mod picks a role").onClick()
+		assert.falsy(has(show(m), "Nothing matches."))
+		assert.truthy(field(show(m), "XF"))
+		assert.is_nil(field(show(m), "LC"))
+	end)
+	it("says how the mod finds a line's type", function()
+		assert.truthy(has(short(begin(), "Types"), "most of the line's vehicles have"))
 	end)
 	it("warns when two vehicle types read the same", function()
 		local m = begin()

@@ -44,10 +44,18 @@ function naming.read(entity)
 	return f
 end
 
+-- What a guess was made from. The 2 is for the rules of the version after 1.2: a role that older rules
+-- guessed is guessed again the next time its line is named. So is a freight role when a town grew around
+-- the line's far end, or left it.
+local function guessKey(f)
+	local far = f.stops[guess.farEnd(f.stops)]
+	return "2," .. facts.signature(f) .. (far and far.townGoods and ",town" or "")
+end
+
 --- Did a line change since the mod guessed its role? A guess made while the line was being built can
 -- be wrong. A role the player chose, or a line with Name locked, never changes by itself.
 local function guessAgain(f, rec)
-	return rec.guessed and not rec.nameLock and f ~= nil and #f.stops >= 2 and facts.signature(f) ~= rec.guessed
+	return rec.guessed and not rec.nameLock and f ~= nil and #f.stops >= 2 and guessKey(f) ~= rec.guessed
 end
 
 --- The role a line has: its record's, else the code its name starts with, else the guess. Returns the
@@ -84,7 +92,7 @@ end
 
 --- Notes on a record whether its role is the mod's guess, and from which stops and cargo.
 local function noteGuess(rec, source, f)
-	if source == "guess" then rec.guessed = facts.signature(f)
+	if source == "guess" then rec.guessed = guessKey(f)
 	elseif source ~= "kept" then rec.guessed = nil end
 end
 

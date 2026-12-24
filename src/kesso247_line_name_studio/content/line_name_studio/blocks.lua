@@ -51,8 +51,8 @@ blocks.LIST = {
 	{ id = "cargo", name = "Cargo", help = "The goods the line carries, in stop order, such as Fuel, Crude Oil. Short names for goods are on Short names, Cargo.",
 		empty = "Left out while the line carries nothing.", freight = true,
 		options = { { key = "max", label = "Up to", kind = "number", min = 1, max = 6, default = 3 }, SHORT } },
-	{ id = "direction", name = "Direction", help = "Which way a loop line runs: CW for clockwise, CCW for counterclockwise. A loop has three or more stops and visits none twice. Handy for Local lines that circle a town. The mod keeps a space around it by itself.",
-		empty = "Left out when the line is no loop, such as a line that goes out and back, together with its text before and after.",
+	{ id = "direction", name = "Direction", help = "Which way a Local loop line runs: CW for clockwise, CCW for counterclockwise. A loop has three or more stops and visits none twice. Lines with another role show no direction. The mod keeps a space around it by itself.",
+		empty = "Left out when the line is not Local or no loop, such as a line that goes out and back, together with its text before and after.",
 		options = {
 			{ key = "as", label = "Write as", choices = { { "code", "Code" }, { "word", "Word" } } },
 			{ key = "before", label = "Text before, only when the direction shows (spaces count)", kind = "text", maxLength = 5, default = "" },

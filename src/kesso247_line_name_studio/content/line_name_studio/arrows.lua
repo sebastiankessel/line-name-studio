@@ -72,7 +72,7 @@ local function find(entity, name)
 	if f == nil or f.directionText == nil then return nil end
 	local s = store.settings()
 	local role = naming.roleOf(entity, f, store.line(entity), s)
-	if role == nil then return nil end
+	if role ~= "LC" then return nil end -- the Direction block writes only on Local lines (engine.lua)
 	local places = {}
 	for _i, b in ipairs(settings.patternFor(s, role, f.kind)) do
 		if b.b == "direction" then
@@ -112,8 +112,9 @@ function arrows.locate(entity, name)
 	if not c.may then return nil end
 	-- Save puts a new settings table in place, so the same table means the same patterns
 	local stops, s = facts.stopsKey(entity), store.settings()
-	if c.settings ~= s or c.stops ~= stops then
-		c.settings, c.stops, c.found = s, stops, find(entity, name)
+	local role = (store.line(entity) or {}).role
+	if c.settings ~= s or c.stops ~= stops or c.role ~= role then
+		c.settings, c.stops, c.role, c.found = s, stops, role, find(entity, name)
 	end
 	return c.found
 end

@@ -2,7 +2,7 @@
 """Checks the mod's translations (dev only, not shipped).
 
 Collects every _("...") and tr("...") literal in the mod's Lua files, the English texts of the block,
-role, type and color tables (name, help, empty, label, tooltip fields and option choices), and every
+role, type and color tables (name, help, detect, empty, label, tooltip fields and option choices), and every
 param name, tooltip and value in mod.json, and reports each one that a locale of strings.json lacks. Also checks that every
 translation keeps the {placeholders} of its key, and that the mod's text files are UTF-8 without BOM.
 Exits 0 and prints OK when all is well.
@@ -23,7 +23,7 @@ LOCALES = ["en", "de", "fr", "it", "es", "nl", "ja", "ko", "pl", "pt_BR", "ru", 
 # base.mo, checked for build 40444).
 GAME_STRINGS = set()
 # fields of the data tables whose values are English keys the window translates
-TABLE_FIELDS = re.compile(r'\b(?:name|help|empty|label|tooltip)\s*=\s*"((?:[^"\\]|\\.)*)"')
+TABLE_FIELDS = re.compile(r'\b(?:name|help|detect|empty|label|tooltip)\s*=\s*"((?:[^"\\]|\\.)*)"')
 CHOICE = re.compile(r'\{\s*(?:true|false|"[^"]*")\s*,\s*"((?:[^"\\]|\\.)*)"')
 TABLE_FILES = {"blocks.lua", "roles.lua", "settings.lua", "tab_colors.lua", "studio.lua", "tab_short.lua", "tab_names.lua"}
 # texts in tables that aren't shown (ids, file names) and must not be asked for

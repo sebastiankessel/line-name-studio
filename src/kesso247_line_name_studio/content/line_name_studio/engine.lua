@@ -6,7 +6,7 @@
 --   cargos = { { key = "fuel", name = "Fuel" }, ... },
 -- }
 -- ctx = {
---   roleCode = "XF", roleName = "Transfer", number = 2,
+--   roleKey = "XF", roleCode = "XF", roleName = "Transfer", number = 2,
 --   short = { towns = { [townKey] = { short =, code = } }, words = { { from =, to = } }, cargo = { [key] = short } },
 --   limit = 60,
 --   -- vehicle names only: lineName, vehicleNumber, model, year
@@ -273,7 +273,8 @@ local function value(b, facts, ctx, over)
 		return table.concat(names, ", ")
 	elseif id == "direction" then
 		local d = facts.directionText
-		if d == nil then return nil end
+		-- only on Local lines: a line between towns that never repeats a stop is no loop to its passengers
+		if d == nil or (ctx.roleKey ~= nil and ctx.roleKey ~= "LC") then return nil end
 		local t = d.code
 		if b.as == "word" then t = d.word end
 		if t == nil or t == "" then return nil end

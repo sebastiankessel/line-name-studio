@@ -1,17 +1,27 @@
 --- The nine line roles: passenger roles first, then freight. Each game language has its own
--- default codes; the visible names and help texts are English keys that strings.json translates.
+-- default codes; the visible names, help and detect texts are English keys that strings.json translates.
+-- detect says in short when guess.role picks the role: change it together with the rules in guess.lua.
 local roles = {}
 
 roles.LIST = {
-	{ key = "LC", kind = "pax", color = "3f9a5c", name = "Local", help = "short trips within one town" },
-	{ key = "SH", kind = "pax", color = "1aa3a8", name = "Shuttle", help = "links a town to its station, airport or port" },
-	{ key = "RG", kind = "pax", color = "3a78c4", name = "Regional", help = "connects neighboring towns" },
-	{ key = "IC", kind = "pax", color = "2a2f8f", name = "Intercity", help = "long trips between cities" },
-	{ key = "EX", kind = "pax", color = "c4423a", name = "Express", help = "few stops, high speed" },
-	{ key = "WK", kind = "pax", color = "8fbc2e", name = "Workers", help = "brings workers to an industry" },
-	{ key = "FR", kind = "freight", color = "8a5a3c", name = "Freight", help = "supplies industries" },
-	{ key = "XF", kind = "freight", color = "e7c13a", name = "Transfer", help = "moves goods between terminals" },
-	{ key = "DL", kind = "freight", color = "7a34b8", name = "Distribution", help = "delivers goods into a town" },
+	{ key = "LC", kind = "pax", color = "3f9a5c", name = "Local", help = "short trips within one town",
+		detect = "All stops are in one town, and neither Shuttle nor Workers fits." },
+	{ key = "SH", kind = "pax", color = "1aa3a8", name = "Shuttle", help = "links a town to its station, airport or port",
+		detect = "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town." },
+	{ key = "RG", kind = "pax", color = "3a78c4", name = "Regional", help = "connects neighboring towns",
+		detect = "Any other line between towns, when its two farthest towns are less than 4 km apart. The vehicle does not matter." },
+	{ key = "IC", kind = "pax", color = "2a2f8f", name = "Intercity", help = "long trips between cities",
+		detect = "Any other line between towns, when its two farthest towns are 4 km or more apart. The vehicle does not matter." },
+	{ key = "EX", kind = "pax", color = "c4423a", name = "Express", help = "few stops, high speed",
+		detect = "A train through three or more towns, with no more than one stop for each town." },
+	{ key = "WK", kind = "pax", color = "8fbc2e", name = "Workers", help = "brings workers to an industry",
+		detect = "One end is at an industry with no homes around it, or has the industry's name. At a station, airport or port only the name counts. Trains and planes between towns: only when that end is outside every town." },
+	{ key = "FR", kind = "freight", color = "8a5a3c", name = "Freight", help = "supplies industries",
+		detect = "Every other freight line, such as one from an industry to another or to a warehouse." },
+	{ key = "XF", kind = "freight", color = "e7c13a", name = "Transfer", help = "moves goods between terminals",
+		detect = "The first stop reaches a warehouse, or no industry. The last stop reaches a warehouse, or neither industry nor town buildings." },
+	{ key = "DL", kind = "freight", color = "7a34b8", name = "Distribution", help = "delivers goods into a town",
+		detect = "The last stop reaches town buildings that take goods, and no industry or warehouse." },
 }
 
 roles.BY_KEY = {}
@@ -50,7 +60,7 @@ function roles.ofKind(kind)
 	return out
 end
 
---- What a role shows in a language: { key, kind, code, name, help, color }.
+--- What a role shows in a language: { key, kind, code, name, help, detect, color }.
 -- edits = settings.roles[lang] (the player's changes for that language); tr translates.
 function roles.view(key, lang, edits, tr)
 	local r = roles.BY_KEY[key]
@@ -68,6 +78,7 @@ function roles.view(key, lang, edits, tr)
 		code = code,
 		name = name,
 		help = tr(r.help),
+		detect = tr(r.detect),
 		color = (e.color and e.color ~= "") and e.color or r.color,
 		edited = e.code ~= nil or e.name ~= nil or e.color ~= nil,
 	}
