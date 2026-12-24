@@ -15,11 +15,11 @@ roles.LIST = {
 	{ key = "EX", kind = "pax", color = "c4423a", name = "Express", help = "few stops, high speed",
 		detect = "A train through three or more towns, with no more than one stop for each town." },
 	{ key = "WK", kind = "pax", color = "8fbc2e", name = "Workers", help = "brings workers to an industry",
-		detect = "One end is at an industry with no homes around it, or has the industry's name. Not for trains or planes between towns." },
+		detect = "One end is at an industry with no homes around it, or has the industry's name. At a station, airport or port only the name counts. Trains and planes between towns: only when that end is outside every town." },
 	{ key = "FR", kind = "freight", color = "8a5a3c", name = "Freight", help = "supplies industries",
 		detect = "Every other freight line, such as one from an industry to another or to a warehouse." },
 	{ key = "XF", kind = "freight", color = "e7c13a", name = "Transfer", help = "moves goods between terminals",
-		detect = "The last stop reaches a warehouse, and the first reaches a warehouse too, or no industry." },
+		detect = "The first stop reaches a warehouse, or no industry. The last stop reaches a warehouse, or it is outside every town and reaches no industry." },
 	{ key = "DL", kind = "freight", color = "7a34b8", name = "Distribution", help = "delivers goods into a town",
 		detect = "The last stop is in a town and reaches no industry and no warehouse." },
 }

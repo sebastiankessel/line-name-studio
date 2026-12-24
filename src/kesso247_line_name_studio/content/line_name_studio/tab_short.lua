@@ -59,7 +59,7 @@ local function rolesView(ctx)
 			end),
 			list.own(tr("Code"), 86, 4, function(r) return view(r).code end, function(r) return default(r).code end, set("code")),
 			list.own(tr("Visible name"), 206, 24, function(r) return view(r).name end, function(r) return default(r).name end, set("name")),
-			how:old() and list.text(tr("A line gets this role when"), nil, function(r) return view(r).detect end)
+			how:old() and list.long(tr("A line gets this role when"), 120, function(r) return view(r).detect end)
 				or list.text(tr("Help (fixed, also shown in the line window)"), nil, function(r) return view(r).help end, ui.MUTED),
 		},
 	}

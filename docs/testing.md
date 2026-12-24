@@ -66,7 +66,7 @@ Press **LNS probe** in the mod buttons at the top of the screen.
       in the same place, the window keeps its size, and no list needs its scroll bar.
 
 - [ ] D8. Roles: **How the mod picks a role** turns blue and the last column says when a line gets each
-      role. No text is cut off, in English and in Spanish, and the list keeps its height. Another click
+      role, the longest on two lines. No text is cut off, in English and in Spanish, and the list keeps its height. Another click
       brings the help back.
 - [ ] D9. Types: a line under the list says how the mod finds a line's type.
 
