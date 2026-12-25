@@ -5,8 +5,8 @@
 -- Save data: { v = 1, started = true once the player pressed Save, settings = {...},
 --   lines = { [lineKey] = { role, guessed (the mod guessed the role: the sig it guessed from), t (type
 --   code), n (number), nameLock, colorLock, name (last name the mod wrote), prev (the name before it),
---   sig (stops and cargo when last named), vsig (its vehicles when they were last named), planned (the
---   Auto-Rename dialog asked for name; true until the line has it), load (what its vehicles are for:
+--   sig (stops and cargo when last named), vsig (its vehicles when they were last named), vcol (the
+--   line color they were last painted in, with Follow the line), planned (the Auto-Rename dialog asked for name; true until the line has it), load (what its vehicles are for:
 --   pax, freight or both), ran (what its vehicles are: a type code) } }, sharedAt,
 --   draft = settings the player saved without renaming (nil when there are none). Only the window reads
 --   them: lines, new ones too, keep following settings until Save and rename. }

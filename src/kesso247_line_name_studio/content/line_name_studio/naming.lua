@@ -180,7 +180,7 @@ end
 function naming.unlockAll()
 	for key, rec in pairs(store.data().lines) do
 		if rec.nameLock then unlockName(tonumber(key) or key, rec) end
-		rec.colorLock = nil
+		rec.colorLock, rec.vcol = nil, nil -- a color the line got while locked paints no vehicles
 	end
 	store.touch()
 	store.write()
@@ -220,10 +220,12 @@ function naming.update(entity, opts)
 	else
 		rec.name = current
 	end
+	local painted = nil -- the game can still show the old color for a moment
 	if not rec.colorLock then
 		local hex = naming.lineColor(f, roleKey, s, lang)
 		local r, g, b = roles.rgb(hex)
 		if r then
+			painted = hex
 			local cr, cg, cb = facts.color(entity)
 			local function near(x, y) return x and math.abs(x - y) < 0.004 end
 			if not (near(cr, r) and near(cg, g) and near(cb, b)) then facts.setColor(entity, r, g, b) end
@@ -231,7 +233,7 @@ function naming.update(entity, opts)
 	end
 	store.setLine(entity, rec)
 	if s.vehicle.on or s.colors.vehicle ~= "game" then
-		naming.updateVehicles(entity, f, rec, s, lang, rec.nameLock and current or name)
+		naming.updateVehicles(entity, f, rec, s, lang, rec.nameLock and current or name, painted)
 	end
 	return result
 end
@@ -258,13 +260,35 @@ function naming.planned(entity)
 	return name
 end
 
---- Names and colors the vehicles of a line.
-function naming.updateVehicles(entity, f, rec, s, lang, lineName)
+-- A line's color in the game, as hex (nil when it has none).
+local function currentColor(entity)
+	local r, g, b = facts.color(entity)
+	return r and roles.hex(r, g, b) or nil
+end
+
+-- What each vehicle was made of at the last look (facts.partsKey), to find replaced ones.
+local parts = {}
+
+-- Paints vehicles; the ones that have the color already get no command.
+local function paint(vehicles, hex)
+	local r, g, b = roles.rgb(hex)
+	if not r then return end
+	for _i, v in ipairs(vehicles) do
+		if facts.needsPaint(v, r, g, b) then facts.setColor(v, r, g, b) end
+	end
+end
+
+--- Names and colors the vehicles of a line. lineColor: the color the line just got (default: the one it
+-- has). joinedOnly: paint only the vehicles that were not in the line's vehicle signature yet, so the
+-- others keep a color the player gave them.
+function naming.updateVehicles(entity, f, rec, s, lang, lineName, lineColor, joinedOnly)
 	local view = rec.role and naming.role(rec.role, s, lang) or nil
 	local pattern = settings.patternFor(s, rec.role, f.kind, "vehicle")
 	local vehicles = facts.vehicles(entity)
 	if vehicles == nil then return end
+	local before = "," .. (joinedOnly and rec.vsig or "") .. ","
 	rec.vsig = facts.vehicleSignature(vehicles)
+	local toPaint = {}
 	for i, v in ipairs(vehicles) do
 		if s.vehicle.on then
 			local vi = facts.vehicleInfo(v)
@@ -275,24 +299,56 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName)
 			})
 			if name ~= "" and name ~= facts.name(v) then facts.setName(v, name) end
 		end
-		if rec.colorLock then -- the line's vehicles keep their colors too
-		elseif s.colors.vehicle == "line" then
-			local x = facts.color(v)
-			if x and x >= 0 then facts.setColor(v, nil) end
-		elseif s.colors.vehicle == "cargo" and f.cargos[1] then
-			local r, g, b = roles.rgb(naming.cargoColor(s, f.cargos[1]))
-			if r then facts.setColor(v, r, g, b) end
-		end
+		if not before:find("," .. tostring(v) .. ",", 1, true) then toPaint[#toPaint + 1] = v end
+	end
+	if rec.colorLock or s.colors.vehicle ~= "line" then rec.vcol = nil end
+	if rec.colorLock then return end -- the line's vehicles keep their colors too
+	if s.colors.vehicle == "line" then
+		local color = lineColor or currentColor(entity)
+		-- the vehicles that stay get a new line color from followColor
+		if not joinedOnly or rec.vcol == nil then rec.vcol = color end
+		paint(toPaint, color)
+	elseif s.colors.vehicle == "cargo" and f.cargos[1] then
+		paint(toPaint, naming.cargoColor(s, f.cargos[1]))
 	end
 end
 
---- Do vehicles that join a line later need the mod? (With "Follow the line" the game colors them.)
+--- Do vehicles need the mod after their line was named: ones that join later, or a new line color?
+-- (The game never gives a vehicle its line's color.)
 function naming.followsVehicles(s)
-	return s.vehicle.on or s.colors.vehicle == "cargo"
+	return s.vehicle.on or s.colors.vehicle ~= "game"
+end
+
+-- Paints a line's vehicles when the line has another color than they got from it. A new color counts
+-- when two looks in a row find it: right after the mod colors a line, the game can still show the old one.
+local newColor = {}
+local function followColor(entity, rec, vehicles)
+	if rec.colorLock or store.settings().colors.vehicle ~= "line" then return false end
+	local now = currentColor(entity)
+	local replaced = {}
+	for _i, v in ipairs(vehicles) do
+		local key = facts.partsKey(v)
+		if key and parts[v] and parts[v] ~= key then replaced[#replaced + 1] = v end
+		parts[v] = key or parts[v]
+	end
+	paint(replaced, now)
+	if now == nil or now == rec.vcol then newColor[entity] = nil; return false end
+	if rec.vcol == nil then -- not painted by the mod yet: that waits for the next Save
+		rec.vcol = now
+		store.touch()
+		return false
+	end
+	if newColor[entity] ~= now then newColor[entity] = now; return false end
+	newColor[entity] = nil
+	rec.vcol = now
+	paint(vehicles, now)
+	store.touch()
+	return true
 end
 
 --- Names and colors a line's vehicles again when one joined or left since the last time, or when the
--- Auto-Rename dialog renamed the line. The line itself stays as it is. Returns true when it did.
+-- Auto-Rename dialog renamed the line. When only the line's color changed, it paints them. The line
+-- itself stays as it is. Returns true when it did.
 function naming.followVehicles(entity)
 	local rec = store.line(entity)
 	if rec == nil or rec.n == nil or rec.sig == nil then return false end -- the mod has not named the line yet
@@ -302,7 +358,7 @@ function naming.followVehicles(entity)
 	local applied = rec.planned and current == rec.name
 	if not applied then
 		local now = facts.vehicleSignature(vehicles)
-		if now == rec.vsig then return false end
+		if now == rec.vsig then return followColor(entity, rec, vehicles) end
 		if rec.vsig == nil then
 			-- a dialog that was canceled (or is still open) names nothing; a record from revision 1 starts
 			-- from the vehicles it has now, so names the player gave them stay
@@ -314,7 +370,7 @@ function naming.followVehicles(entity)
 	if f == nil then return false end
 	-- the line's number belongs to the type it was named with
 	if rec.t then f.typeCode = rec.t end
-	naming.updateVehicles(entity, f, rec, store.settings(), i18n.lang(), current)
+	naming.updateVehicles(entity, f, rec, store.settings(), i18n.lang(), current, nil, true)
 	if applied then rec.planned = nil end
 	store.touch()
 	return true

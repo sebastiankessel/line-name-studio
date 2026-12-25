@@ -1,7 +1,8 @@
 --- The work the mod does by itself, a few lines per game step so big saves never stall:
 -- the rename queue after Save, new lines ("Name new lines by themselves") and lines whose stops or
--- cargo changed ("Follow stop and cargo changes"), names the player changed (they get a lock), and vehicles that joined or left a line (while the
--- mod names vehicles or colors them by cargo). Nothing runs before the first Save.
+-- cargo changed ("Follow stop and cargo changes"), names the player changed (they get
+-- a lock), and vehicles that joined or left a line or whose line got another color (while the mod names
+-- or colors vehicles). Nothing runs before the first Save.
 local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")

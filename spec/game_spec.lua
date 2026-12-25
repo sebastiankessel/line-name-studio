@@ -464,6 +464,152 @@ describe("stops at an industry", function()
 	end)
 end)
 
+describe("vehicles with Follow the line", function()
+	local function start()
+		local m = load()
+		m.store.saveSettings(m.store.settings())
+		local w = mock.world
+		w.vehicles[12] = { 2012, 2013 }
+		w.setParts(2012, { 0.3, -1 }) -- painted by another mod, not painted
+		w.setParts(2013, { -1 })
+		return m, w
+	end
+	local function scan(m) for _i = 1, m.auto.SCAN_EVERY do m.auto.tick() end end
+	local function part(v, i) return api.engine.getComponent(v, api.type.ComponentType.TRANSPORT_VEHICLE).transportVehicleConfig.vehicles[i or 1].part.color end
+	local function same(v, i, line)
+		local r, g, b = require("kesso247_line_name_studio::/line_name_studio/facts.lua").color(line or 12)
+		local c = part(v, i)
+		assert.truthy(math.abs(c.x - r) < 0.004 and math.abs(c.y - g) < 0.004 and math.abs(c.z - b) < 0.004)
+	end
+	local function lineColor(x) api.cmd.sendCommand(api.cmd.makeEntitySetColorCmd(12, { x = x, y = x, z = x })) end
+	local function colors(w)
+		local n = 0
+		for _i, cmd in ipairs(w.sent) do if cmd.kind == "color" and (cmd.e == 2012 or cmd.e == 2013 or cmd.e == 2099) then n = n + 1 end end
+		return n
+	end
+
+	it("get the line's color on Save, every part, and only once", function()
+		local m, w = start()
+		m.naming.update(12)
+		same(2012, 1); same(2012, 2); same(2013, 1)
+		assert.equal(2, colors(w))
+		m.naming.update(12)
+		scan(m); scan(m)
+		assert.equal(2, colors(w))
+	end)
+	it("get it when they join later", function()
+		local m, w = start()
+		m.naming.update(12)
+		w.setParts(2099, { 0.3 })
+		w.vehicles[12] = { 2012, 2013, 2099 }
+		scan(m)
+		same(2099)
+		assert.equal(3, colors(w))
+	end)
+	it("follow a new color of the line, after two looks", function()
+		local m, w = start()
+		m.naming.update(12)
+		lineColor(0.2)
+		scan(m)
+		assert.equal(2, colors(w))
+		scan(m)
+		same(2012, 1); same(2013, 1)
+		assert.equal(4, colors(w))
+	end)
+	it("keep their colors on a line with Color locked", function()
+		local m, w = start()
+		m.naming.update(12)
+		m.store.line(12).colorLock = true
+		lineColor(0.2)
+		scan(m); scan(m)
+		m.naming.update(12)
+		assert.equal(2, colors(w))
+	end)
+	it("take the color the player gave the line when the mod leaves line colors alone", function()
+		local m = start()
+		m.store.settings().colors.line = "game"
+		m.naming.update(12)
+		same(2012, 1); same(2013, 1)
+	end)
+	it("wait for the next Save on a line from an older version", function()
+		local m, w = start()
+		m.naming.update(12)
+		m.store.line(12).vcol = nil
+		w.setParts(2012, { 0.3 })
+		scan(m); scan(m)
+		assert.equal(2, colors(w))
+	end)
+	it("keep a color of the player's own when another vehicle joins or leaves", function()
+		local m, w = start()
+		m.naming.update(12)
+		w.setParts(2012, { 0.3 }) -- painted by the player
+		w.vehicles[12] = { 2012 }
+		scan(m); scan(m)
+		assert.equal(2, colors(w))
+		w.setParts(2099, { -1 })
+		w.vehicles[12] = { 2012, 2099 }
+		scan(m); scan(m)
+		same(2099)
+		assert.equal(0.3, part(2012).x)
+		assert.equal(3, colors(w))
+	end)
+	it("keep it too when a vehicle joined before the update to this version", function()
+		local m, w = start()
+		m.naming.update(12)
+		m.store.line(12).vcol = nil
+		w.setParts(2012, { 0.3 })
+		w.setParts(2099, { -1 })
+		w.vehicles[12] = { 2012, 2013, 2099 }
+		scan(m); scan(m)
+		assert.equal(0.3, part(2012).x)
+		same(2099)
+	end)
+	it("all follow when a vehicle joins and the line's color changes together", function()
+		local m, w = start()
+		m.naming.update(12)
+		w.setParts(2099, { -1 })
+		w.vehicles[12] = { 2012, 2013, 2099 }
+		lineColor(0.2)
+		scan(m); scan(m); scan(m)
+		same(2012, 1); same(2013, 1); same(2099)
+	end)
+	it("get it again when the player replaces them", function()
+		local m, w = start()
+		m.naming.update(12)
+		scan(m)
+		w.setParts(2013, { -1 }, 5)
+		scan(m)
+		same(2013)
+		assert.equal(3, colors(w))
+	end)
+	it("wait for the next Save after Unlock all lines", function()
+		local m, w = start()
+		m.naming.update(12)
+		m.naming.lockAll()
+		lineColor(0.2)
+		m.naming.unlockAll()
+		scan(m); scan(m); scan(m)
+		assert.equal(2, colors(w))
+	end)
+	it("get no command for parts that can't be painted", function()
+		local m, w = start()
+		local real = api.res.modelRep
+		api.res.modelRep = { get = function(id) return { metadata = { transportVehicle = { noCblendMask = id == 2 } } } end }
+		w.setParts(2012, { { -1, 2 } })
+		m.naming.update(12)
+		api.res.modelRep = real
+		assert.equal(-1, part(2012).x)
+		assert.equal(1, colors(w))
+	end)
+	it("keep their colors with Game colors", function()
+		local m, w = start()
+		m.store.settings().colors.vehicle = "game"
+		m.naming.update(12)
+		scan(m); scan(m)
+		assert.equal(0, colors(w))
+	end)
+end)
+
 describe("vehicles that join a line later", function()
 	local function start(on, vehicleColor)
 		local m = load()
@@ -928,6 +1074,11 @@ describe("line window panel", function()
 		local params = { entityId = 12, ownershipState = "Player" }
 		assert.truthy(mock.find(mock.render(m.panel.render, params), "Color auto"))
 		m.store.settings().colors.line = "game"
+		-- the lock still protects the vehicles' colors
+		local both = mock.render(m.panel.render, params)
+		assert.truthy(mock.find(both, "Color auto"))
+		assert.truthy(mock.texts(both):find("Line colors: Game colors", 1, true))
+		m.store.settings().colors.vehicle = "game"
 		local node = mock.render(m.panel.render, params)
 		assert.falsy(mock.find(node, "Color auto"))
 		assert.truthy(mock.texts(node):find("Line colors: Game colors", 1, true))

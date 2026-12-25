@@ -82,6 +82,10 @@ D8 to D12: ticked on 2026-12-24 because Seb said to take them as passed.
 
 - [ ] E1. Line colors By role, By vehicle type, By cargo and Game colors switch the pickers shown.
 - [ ] E2. Vehicle colors Follow the line, By cargo, Game colors.
+- [ ] E3. With Follow the line, press Rename and recolor all lines now (Settings tab): the trams of
+      DL-TM-009 turn purple like their line, every car that can be painted.
+- [ ] E4. Buy a vehicle for a colored line: within a few seconds it has the line's color.
+- [ ] E5. Change a line's color in the game: its vehicles follow. With Color locked they don't.
 
 ## F. Save
 
