@@ -35,7 +35,7 @@ SHOTS = {
     "nickname": ("own_role.png", (408, 642, 1162, 712), "The row with the nickname"),
     # without the preview: it says "no change" for every line in this shot
     "studio":   ("studio.png", (177, 248, 2590, 1480), "Studio, Line names tab, below the title"),
-    "roles":    ("studio.png", (190, 580, 968, 1296), "Role list on the left"),
+    "via":      ("via.png", (306, 772, 1108, 852), "Line Manager: a line name with Via"),
     "blocks":   ("studio.png", (1044, 490, 2350, 686), "Pattern strip"),
     "preview":  ("preview.png", None, "Preview: old name, new name with changes in yellow"),
     "short":    ("short.png", (136, 26, 2982, 1526), "Studio, Short names tab, Roles"),
@@ -202,10 +202,10 @@ def feature(title, body, panel, tiles):
 
 CARDS = [
     ("Line names",
-     "Every line has a role, and each role has a pattern made of blocks, such as number, route and nickname. "
+     "Every line has a role, and each role has a pattern made of blocks, such as number, route, via and nickname. "
      "The preview shows your own lines with their new names before anything is renamed.",
      ("studio", 16 / 9),
-     [("roles", 0.6, "Roles"), ("blocks", 2.4, "Blocks"), ("preview", 2.4, "Before and after")]),
+     [("blocks", 2.4, "Blocks"), ("via", 10, "With Via"), ("preview", 2.4, "Preview")]),
     ("Your own roles and rules",
      "Add up to 12 roles of your own, such as Subway. Rules give lines their role, for example when every "
      "stop of a tram line is underground. The first rule that fits decides.",

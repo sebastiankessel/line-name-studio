@@ -7,14 +7,14 @@ placeholder with its file name.
 | Card | Title | Views (names in `SHOTS`) |
 | --- | --- | --- |
 | `0.png`, `1.png` | Line Names (cover) | `studio`, `names` |
-| `2.png` | Line names | `studio`; tiles `roles`, `blocks`, `preview` |
+| `2.png` | Line names | `studio`; tiles `blocks`, `via`, `preview` |
 | `3.png` | Your own roles and rules | `rule`; below it `rulelist` |
 | `4.png` | Arrows and long names | `manager`; below it `switches` |
 | `5.png` | Short names | `short` |
 | `6.png` | Vehicles and colors | `vehicles`; below it `colors` |
 | `7.png` | The line window | `panel`; below it `nickname` |
 
-`names` and `nickname` are crops of `own_role.png`, `rule` and `rulelist` of `rules.png`, `roles` and
+`names` and `nickname` are crops of `own_role.png`, `rule` and `rulelist` of `rules.png`,
 `blocks` of `studio.png`, `manager` of `manager.png`, `switches` of `settings.png`.
 
 ## Shots (Argentina save, English, medium font)
@@ -36,5 +36,7 @@ a new crop. Taken 2026-12-23 on the v1.2.0 build, unless it says otherwise.
 9. `rules.png`: Short names tab, Rules, with the rule for Subway. Same day and build.
 10. `own_role.png`: the Line Manager with the Subway lines. Same day and build. Only the names are used,
     and the crop stops before the tooltip on the right.
+11. `via.png`: the Line Manager with IC-R-003, whose pattern has the Via block. Same day and build. Only the
+    name is used.
 
 Rebuild with `python3 tools/mod_images.py`.
