@@ -1,4 +1,4 @@
---- The Line Name Studio window: five tabs (Line names, Vehicle names, Roles and names, Colors, Settings) over one
+--- The Line Name Studio window: six tabs (Line names, Vehicle names, Roles and names, Colors, Setups, Settings) over one
 -- draft of the settings, and the footer with Save. Nothing changes in the game until Save and rename.
 -- The draft outlives the window: right-click and Esc close it, and the next opening goes on from there.
 -- Save without renaming keeps the draft in the save too (store.saveDraft).
@@ -24,6 +24,7 @@ local undo = require(MOD .. "::/line_name_studio/undo.lua")
 local tabNames = require(MOD .. "::/line_name_studio/tab_names.lua")
 local tabShort = require(MOD .. "::/line_name_studio/tab_short.lua")
 local tabColors = require(MOD .. "::/line_name_studio/tab_colors.lua")
+local tabSetups = require(MOD .. "::/line_name_studio/tab_setups.lua")
 local tabSettings = require(MOD .. "::/line_name_studio/tab_settings.lua")
 
 local tr = i18n.tr
@@ -150,6 +151,7 @@ local TABS = {
 	{ key = "vehicles", label = "Vehicle names" },
 	{ key = "short", label = "Roles and names" },
 	{ key = "colors", label = "Colors" },
+	{ key = "setups", label = "Setups" },
 	{ key = "settings", label = "Settings" },
 }
 
@@ -218,6 +220,8 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 				locks:set(naming.locked())
 				tab:set("settings")
 			end,
+			unsaved = not settings.same(d, store.draft() or store.settings()),
+			current = function() ui.commitTyping(); return session.draft or draft:old() end,
 			redraw = function() tick:set(tick:old() + 1) end,
 			undo = function() undoRename(note, draft) end,
 			update = function(fn)
@@ -247,6 +251,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		if which == "vehicles" then ctx.mode = "vehicle"; body = tabNames.render(ctx)
 		elseif which == "short" then body = tabShort.render(ctx)
 		elseif which == "colors" then body = tabColors.render(ctx)
+		elseif which == "setups" then body = ui.scroll(tabSetups.render(ctx), tabSettings.WIDTH, tabSettings.BODY_H)
 		elseif which == "settings" then body = tabSettings.render(ctx)
 		else ctx.mode = "line"; body = tabNames.render(ctx) end
 
@@ -254,7 +259,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		local done, total = auto.progress()
 		if busy and total > 0 then busy:set(true) end
 		local dirty = not settings.same(d, store.settings())
-		local unsaved = not settings.same(d, store.draft() or store.settings())
+		local unsaved = ctx.unsaved
 		local n, more = changes(d, lang, total > 0)
 		local saveLabel
 		if total > 0 then
