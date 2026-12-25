@@ -243,6 +243,7 @@ T.update({
     "at most": "au plus",
     "exactly": "exactement",
     "at least": "au moins",
+    "All stops": "Tous les arrêts",
     "Any stop": "N'importe quel arrêt",
     "No": "Non",
     "Yes": "Oui",

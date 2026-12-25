@@ -5,7 +5,7 @@
 -- A condition: { k = <id>, ... } with, by its form:
 --   choice  v = the value, no = true for "is not" (type, kind, cargo, level); level also has at, as words have
 --   number  v = the number, op = "min" (at least), "max" (at most) or "is" (exactly)
---   words   v = the words, at = "any", "first" or "last" stop, no = true for "does not contain"
+--   words   v = the words, at = "any", "all", "first" or "last" stop, no = true for "does not contain"
 --   yesno   no = true for "no"
 local MOD = "kesso247_line_name_studio"
 local text = require(MOD .. "::/line_name_studio/text.lua")
@@ -22,7 +22,7 @@ rules.CONDITIONS = {
 	{ k = "stops", form = "number", name = "Number of stops", first = 3, min = 1, max = 50, step = 1 },
 	{ k = "towns", form = "number", name = "Number of towns", first = 2, min = 0, max = 30, step = 1 },
 	{ k = "distance", form = "number", name = "Distance in km between the two farthest towns", first = 10, min = 0.5, max = 100, step = 0.5 },
-	{ k = "name", form = "words", name = "Words in a stop's name" },
+	{ k = "name", form = "words", name = "Words in a stop's name", first = "", at = true },
 	{ k = "level", form = "choice", name = "Level of a stop", first = "under", at = true },
 	{ k = "cargo", form = "choice", name = "Cargo" },
 	{ k = "hub", form = "yesno", name = "One end is at a station, airport or port" },
@@ -36,7 +36,7 @@ function rules.new(k)
 	local def = rules.BY_K[k]
 	local c = { k = k, v = def.first }
 	if def.at then c.at = "any" end
-	if def.form == "number" then c.op = "min" elseif def.form == "words" then c.at, c.v = "any", "" end
+	if def.form == "number" then c.op = "min" end
 	return c
 end
 
@@ -64,16 +64,24 @@ local function compare(n, c)
 	return n >= v
 end
 
--- does has(stop) hold for the stops a condition is about? has may say nil, for "the game can't tell": the answer is nil
--- then too, unless another stop settles it
+-- does a condition hold for the stops it is about? has(stop) may say nil, for "the game can't tell": the answer is nil
+-- then too, unless another stop settles it. "is not" is about each stop: Any stop is not underground = at least one
+-- isn't, All stops are not underground = none is.
 local function atStops(c, f, has)
+	local function yes(s)
+		local v = has(s)
+		if v == nil then return nil end
+		return v ~= (c.no == true)
+	end
 	local first, last = ends(f)
-	if c.at == "first" then return first ~= nil and has(first) elseif c.at == "last" then return last ~= nil and has(last) end
-	local answer = false
-	for _i, s in ipairs(f.stops or {}) do
-		local yes = has(s)
-		if yes then return true end
-		if yes == nil then answer = nil end
+	if first == nil then return false end
+	if c.at == "first" then return yes(first) elseif c.at == "last" then return yes(last) end
+	local settles = c.at ~= "all" -- one yes settles Any stop, one no settles All stops
+	local answer = not settles
+	for _i, s in ipairs(f.stops) do
+		local v = yes(s)
+		if v == settles then return settles end
+		if v == nil then answer = nil end
 	end
 	return answer
 end
@@ -126,7 +134,7 @@ function rules.fits(rule, f, own)
 		if not rules.complete(c) then return false end
 		local yes = TEST[c.k](c, f)
 		if yes == nil then return false end -- unknown: neither "is" nor "is not"
-		if c.no then yes = not yes end
+		if c.no and not rules.BY_K[c.k].at then yes = not yes end -- those about stops did it for each stop
 		if not yes then return false end
 	end
 	return true
@@ -137,6 +145,8 @@ function rules.pick(f, list, own)
 	for _i, r in ipairs(list or {}) do if rules.fits(r, f, own) then return r.to end end
 	return nil
 end
+
+local AT = { any = true, all = true, first = true, last = true }
 
 --- Stored rules, read back safely.
 function rules.clean(stored, own)
@@ -154,9 +164,8 @@ function rules.clean(stored, own)
 						n.op = (c.op == "max" or c.op == "is") and c.op or "min"
 					elseif def.form == "words" then
 						n.v = type(c.v) == "string" and c.v or ""
-						n.at = (c.at == "first" or c.at == "last") and c.at or "any"
 					elseif def.form == "choice" then n.v = type(c.v) == "string" and c.v or def.first end
-					if def.at then n.at = (c.at == "first" or c.at == "last") and c.at or "any" end
+					if def.at then n.at = AT[c.at] and c.at or "any" end
 					rule.when[#rule.when + 1] = n
 				end
 			end

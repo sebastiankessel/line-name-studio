@@ -46,7 +46,7 @@ local function opText(op)
 end
 local function atText(at)
 	if at == "first" then return tr("First stop") elseif at == "last" then return tr("Last stop") end
-	return tr("Any stop")
+	return at == "all" and tr("All stops") or tr("Any stop")
 end
 
 --- A condition in words: "Vehicle type: Tram".
@@ -97,9 +97,11 @@ local function conditionRow(ctx, i, k)
 		return ui.choices({ { value = false, label = yes }, { value = true, label = no } }, c.no == true, function(v) set("no", v or nil) end)
 	end
 	local function atChoice()
-		return ui.choices({ { value = "any", label = atText("any") }, { value = "first", label = atText("first") }, { value = "last", label = atText("last") } },
-			c.at, function(v) set("at", v) end)
+		local list = {}
+		for i, at in ipairs({ "any", "all", "first", "last" }) do list[i] = { value = at, label = atText(at) } end
+		return ui.choices(list, c.at, function(v) set("at", v) end)
 	end
+	if def.at then rows[#rows + 1] = atChoice(); rows[#rows + 1] = ui.gap(1, 4) end
 	if def.form == "number" then
 		rows[#rows + 1] = ui.hbox({
 			ui.choices({ { value = "min", label = opText("min") }, { value = "max", label = opText("max") }, { value = "is", label = opText("is") } },
@@ -111,14 +113,11 @@ local function conditionRow(ctx, i, k)
 	elseif def.form == "yesno" then
 		rows[#rows + 1] = yesNo(tr("Yes"), tr("No"))
 	elseif def.form == "words" then
-		rows[#rows + 1] = ui.hbox({
-			atChoice(), ui.gap(16, 1), yesNo(tr("contains"), tr("does not contain")),
-		})
+		rows[#rows + 1] = yesNo(tr("contains"), tr("does not contain"))
 		rows[#rows + 1] = ui.gap(1, 4)
 		rows[#rows + 1] = ui.field(c.v, function(v) set("v", v) end, { width = 260, maxLength = 40, live = true })
 	else
-		local is = yesNo(tr("is"), tr("is not"))
-		rows[#rows + 1] = def.at and ui.hbox({ atChoice(), ui.gap(16, 1), is }) or is
+		rows[#rows + 1] = yesNo(tr("is"), tr("is not"))
 		rows[#rows + 1] = ui.gap(1, 4)
 		local chips = {}
 		for _i, o in ipairs(choicesOf(c.k)) do

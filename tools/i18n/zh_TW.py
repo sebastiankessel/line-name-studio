@@ -243,6 +243,7 @@ T.update({
     "at most": "最多",
     "exactly": "正好",
     "at least": "至少",
+    "All stops": "所有停靠站",
     "Any stop": "任一停靠站",
     "No": "否",
     "Yes": "是",

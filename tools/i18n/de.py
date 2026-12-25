@@ -243,6 +243,7 @@ T.update({
     "at most": "höchstens",
     "exactly": "genau",
     "at least": "mindestens",
+    "All stops": "Alle Haltestellen",
     "Any stop": "Beliebige Haltestelle",
     "No": "Nein",
     "Yes": "Ja",

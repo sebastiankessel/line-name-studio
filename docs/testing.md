@@ -290,6 +290,8 @@ that is not on the ground or is close to the limit.
 
 - [ ] P1. A rule with Level of a stop, Any stop, Underground counts the subway lines; Elevated counts the lines on
       bridges and raised stations. A stop on a hillside or an embankment is On the ground.
+- [ ] P1b. All stops: only lines whose every stop fits count. "Any stop is not" means at least one stop isn't, "All
+      stops is not" means none is. The same for Words in a stop's name.
 - [ ] P2. Ports and airports are On the ground.
 - [ ] P3. Short names, Roles, Rules in the row of a new role: the Rules list opens with a first rule for that role.
       Again: the same rule is selected, no second one.

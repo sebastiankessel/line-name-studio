@@ -243,6 +243,7 @@ T.update({
     "at most": "이하",
     "exactly": "정확히",
     "at least": "이상",
+    "All stops": "모든 역",
     "Any stop": "아무 역",
     "No": "아니요",
     "Yes": "예",

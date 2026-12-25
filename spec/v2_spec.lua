@@ -480,7 +480,10 @@ describe("the player's rules", function()
 		end
 		mock.world.setLevel(206, 50, 0) -- the other end is known now, asked again at once
 		assert.truthy(fits(m, { { k = "level", v = "ground", at = "any" } }, f))
-		assert.falsy(fits(m, { { k = "level", v = "under", at = "any", no = true } }, f))
+		assert.truthy(fits(m, { { k = "level", v = "under", at = "any", no = true } }, f))
+		assert.falsy(fits(m, { { k = "level", v = "ground", at = "all" } }, f)) -- one stop is still unknown
+		assert.falsy(fits(m, { { k = "level", v = "under", at = "all", no = true } }, f))
+		assert.falsy(fits(m, { { k = "level", v = "under", at = "all" } }, f))
 		mock.world.setLevel(205, 90, 0)
 		mock.world.setType(12, mock.world.MODES.SHIP)
 		assert.truthy(fits(m, { { k = "level", v = "ground", at = "first" } }, m.facts.line(12)))
@@ -518,11 +521,38 @@ describe("the player's rules", function()
 		press(m, "+ Level of a stop")
 		press(m, "Elevated")
 		assert.truthy(mock.texts(show(m)):find("Any stop: Elevated", 1, true), mock.texts(show(m)))
+		press(m, "All stops")
+		assert.truthy(mock.texts(show(m)):find("All stops: Elevated", 1, true), mock.texts(show(m)))
 		press(m, "Roles")
 		pressRules()
 		assert.truthy(mock.texts(show(m)):find("Rule 1 of 1", 1, true)) -- it has a rule now: no second one
 		press(m, "+ Add a rule")
 		assert.truthy(mock.texts(show(m)):find("2. R1 New role", 1, true))
+	end)
+	it("ask for any stop or for all stops, and is not is about each stop", function()
+		local m = load()
+		local function at(a, b)
+			mock.world.setLevel(205, a, 0); mock.world.setLevel(206, b, 0)
+			require(MOD_ID .. "::/line_name_studio/levels.lua").forget()
+			return m.facts.line(12)
+		end
+		local function under(f, where, no) return fits(m, { { k = "level", v = "under", at = where, no = no } }, f) end
+		--                         any    all    any, is not  all, is not
+		for _i, case in ipairs({ { 40, 40, true, true, false, false }, { 40, 50, true, false, true, false }, { 50, 50, false, false, true, true } }) do
+			local f = at(case[1], case[2])
+			assert.equal(case[3], under(f, "any"))
+			assert.equal(case[4], under(f, "all"))
+			assert.equal(case[5], under(f, "any", true))
+			assert.equal(case[6], under(f, "all", true))
+		end
+		local f = m.facts.line(12) -- Neuquén Central Station to Neuquén Plaza
+		local function has(v, where, no) return fits(m, { { k = "name", v = v, at = where, no = no } }, f) end
+		assert.truthy(has("neuquen", "all"))
+		assert.falsy(has("plaza", "all"))
+		assert.truthy(has("plaza", "any", true))
+		assert.falsy(has("plaza", "all", true))
+		assert.truthy(has("subway", "all", true))
+		assert.equal("all", m.settings.normalize({ rules = { { to = "LC", when = { { k = "name", at = "all", v = "x" } } } } }).rules[1].when[1].at)
 	end)
 	it("read a level again for every batch", function()
 		local m = load()
