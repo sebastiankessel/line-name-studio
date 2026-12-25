@@ -14,5 +14,7 @@ mod's name shows only X.Y; the full vX.Y.Z goes here and in each description's c
 - New blocks: Nickname and Via for lines, Town for vehicles.
 - Numbers can start at 1 in each town.
 - You can set the distance from which a line counts as Intercity.
+- A bus or tram loop inside one town is Local, also when it passes a station. Only lines that end near where they
+  began count as loops.
 - The mod is now in all 13 game languages. All but English and Spanish are translated with AI.
 - None of this changes names by itself. Lines stay as they are until you use it.
