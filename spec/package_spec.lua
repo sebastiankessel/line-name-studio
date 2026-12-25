@@ -64,7 +64,7 @@ describe("modinfo.json", function()
 			assert.equal(0, #open, lang .. " tags left open")
 		end
 	end)
-	-- mod.io shows the singular as "vehí****"; the plural is fine
+	-- mod.io shows the singular as "vehí****": write "transporte". The plural is fine
 	it("avoids the Spanish word that mod.io censors", function()
 		local es = info.localization.es
 		for _, t in ipairs({ es.name, es.summary, es.description }) do assert.falsy((t:lower() .. " "):find("vehículo[^s]")) end
