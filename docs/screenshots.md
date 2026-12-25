@@ -26,7 +26,7 @@ a new crop. Taken 2026-12-23 on the v1.2.0 build, unless it says otherwise.
 2. `studio.png`: Line names tab, RG Regional. The crop leaves out the preview, whose old names have a
    double dash from an earlier test pattern.
 3. `preview.png`: the preview from the shot of 2026-12-21 (LC Local). It looks the same in v1.2.0.
-4. `short.png`: Short names tab, Roles.
+4. `short.png`: Short names tab, Roles. Older than v1.3.0: the How the mod picks a role button is missing.
 5. `vehicles.png`: Vehicle names tab, switched on, with Year in the pattern. Taken 2026-12-21, with
    the older buttons.
 6. `colors.png`: Colors tab, By role. Taken 2026-12-21, with the older buttons.
