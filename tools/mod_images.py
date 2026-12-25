@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the mod.io cards, 1920x1080, in src/kesso247_line_name_studio/_metadata/:
 0.png (cover) and 1.png (first gallery image, the same card), then one feature card each for
-Line names, own roles and rules, arrows and long names, Short names, vehicles and colors, and the line window.
+Line names, own roles and rules, arrows and long names, roles and names, vehicles and colors, and the line window.
 Same look as Line Insights and Warehouse Transfer: blue gradient, Lato, amber bar, Kesso247
 logo bottom-left (24 px in). The cover has no line of facts.
 
@@ -38,8 +38,8 @@ SHOTS = {
     "via":      ("via.png", (306, 772, 1108, 852), "Line Manager: a line name with Via"),
     "blocks":   ("studio.png", (1044, 490, 2350, 686), "Pattern strip"),
     "preview":  ("preview.png", None, "Preview: old name, new name with changes in yellow"),
-    "short":    ("short.png", (136, 26, 2982, 1526), "Studio, Short names tab, Roles"),
-    "rule":     ("rules.png", (1424, 796, 3330, 1845), "Studio, Short names tab, Rules: the rule being edited"),
+    "short":    ("short.png", (136, 26, 2982, 1526), "Studio, Roles and names tab, Roles"),
+    "rule":     ("rules.png", (1424, 796, 3330, 1845), "Studio, Roles and names tab, Rules: the rule being edited"),
     "rulelist": ("rules.png", (178, 680, 1346, 868), "The same rule in the list on the left"),
     "vehicles": ("vehicles.png", (1132, 372, 3500, 1396), "Studio, Vehicle names tab"),
     "colors":   ("colors.png", (145, 440, 3040, 1500), "Studio, Colors tab"),
@@ -214,7 +214,7 @@ CARDS = [
      "In the Line Manager, Local loop lines show an arrow in place of CW or CCW. If a name is too long for "
      "its row, point at it and it scrolls. You can switch off both on the Settings tab.",
      ("manager", 3), [("switches", 4, "Settings tab")]),
-    ("Short names",
+    ("Roles and names",
      "Change the codes and names of roles and vehicle types. Give towns and goods short names, and "
      "shorten words such as Station to Sta. The Roles list can also show when a line gets each role.",
      ("short", 16 / 9), []),

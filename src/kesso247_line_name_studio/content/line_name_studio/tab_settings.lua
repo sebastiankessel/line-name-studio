@@ -52,8 +52,8 @@ local function locksView(ctx, lines)
 	return list.render(ctx.st, {
 		items = alive,
 		columns = 1,
-		help = #alive > 0 and tr("Click a lock to take it off or put it back. It takes effect at once. The line keeps its name and color until you press Rename and recolor all lines now.")
-			or tr("No line is locked."),
+		help = ui.wrap(#alive > 0 and tr("Click a lock to take it off or put it back. It takes effect at once. The line keeps its name and color until you press Rename and recolor all lines now.")
+			or tr("No line is locked."), 150),
 		tools = { ui.button(tr("Back to Settings"), function() list.reset(ctx.st); ctx.st.locks:set(nil) end) },
 		fields = {
 			list.text(tr("Line"), 640, function(l) return l.name end),

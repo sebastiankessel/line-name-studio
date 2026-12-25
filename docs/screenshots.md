@@ -10,7 +10,7 @@ placeholder with its file name.
 | `2.png` | Line names | `studio`; tiles `blocks`, `via`, `preview` |
 | `3.png` | Your own roles and rules | `rule`; below it `rulelist` |
 | `4.png` | Arrows and long names | `manager`; below it `switches` |
-| `5.png` | Short names | `short` |
+| `5.png` | Roles and names | `short` |
 | `6.png` | Vehicles and colors | `vehicles`; below it `colors` |
 | `7.png` | The line window | `panel`; below it `nickname` |
 
@@ -27,13 +27,13 @@ a new crop. Taken 2026-12-23 on the v1.2.0 build, unless it says otherwise.
 2. `studio.png`: Line names tab, SW Subway, with the Nickname block. Taken 2026-12-25 on the v2.0.0 build.
    The crop leaves out the preview, which says "no change" for every line.
 3. `preview.png`: the preview from the shot of 2026-12-21 (LC Local). It looks the same in v1.2.0.
-4. `short.png`: Short names tab, Roles, with the own role SW Subway. Taken 2026-12-25 on the v2.0.0 build.
+4. `short.png`: Roles and names tab (Short names until 2.1), Roles, with the own role SW Subway. Taken 2026-12-25 on the v2.0.0 build.
 5. `vehicles.png`: Vehicle names tab, switched on, with Year in the pattern. Taken 2026-12-21, with
    the older buttons.
 6. `colors.png`: Colors tab, By role. Taken 2026-12-21, with the older buttons.
 7. `settings.png`: Settings tab.
 8. `panel.png`: a Subway line's window with a nickname. Taken 2026-12-25 on the v2.0.0 build.
-9. `rules.png`: Short names tab, Rules, with the rule for Subway. Same day and build.
+9. `rules.png`: Roles and names tab (Short names until 2.1), Rules, with the rule for Subway. Same day and build.
 10. `own_role.png`: the Line Manager with the Subway lines. Same day and build. Only the names are used,
     and the crop stops before the tooltip on the right.
 11. `via.png`: the Line Manager with IC-R-003, whose pattern has the Via block. Same day and build. Only the

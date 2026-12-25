@@ -288,8 +288,8 @@ local function review(ctx, off)
 	return list.render(ctx.st, {
 		items = lines,
 		columns = 1,
-		help = #lines > 0 and tr("These lines get another role. Uncheck the ones that should keep theirs. The button also saves your settings and renames your lines. You can undo it.")
-			or tr("Every line already has the role your rules give it, or its name is locked."),
+		help = ui.wrap(#lines > 0 and tr("These lines get another role. Uncheck the ones that should keep theirs. The button also saves your settings and renames your lines. You can undo it.")
+			or tr("Every line already has the role your rules give it, or its name is locked."), 150),
 		tools = tools,
 		fields = {
 			list.cell(tr("Change"), 90, function(l)
