@@ -18,6 +18,19 @@ function text.len(s)
 	return n
 end
 
+--- Is a character as wide as two letters: Chinese, Japanese, Korean and their punctuation?
+function text.wide(ch)
+	local b, c = ch:byte(1, 2)
+	return b ~= nil and (b >= 0xE3 and b <= 0xED or b == 0xEF and c >= 0xBC or b >= 0xF0)
+end
+
+--- The width of s in letters.
+function text.width(s)
+	local n = text.len(s)
+	for _i, ch in ipairs(text.chars(s)) do if text.wide(ch) then n = n + 1 end end
+	return n
+end
+
 --- The first n characters of s.
 function text.head(s, n)
 	local chars = text.chars(s)

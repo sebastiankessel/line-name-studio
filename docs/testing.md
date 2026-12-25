@@ -257,3 +257,10 @@ Use a copy of a save. Nothing below changed a line when the save loaded.
 - [ ] M5. Pick every role again says how many lines change, the second click does it, Undo takes it back.
 - [ ] M6. Remove the role and save: its lines get another role.
 - [ ] M7. Rules with long texts (Cargo, all chips) fit in the window, in English and in Spanish.
+
+## O. Version 2.0: the languages
+
+- [ ] O1. Set the game to German, then to Japanese or Chinese: every text of the mod is in that language, and
+      the tooltips break into lines.
+- [ ] O2. No button cuts off its text (Russian and German have the longest ones). Measured offline with the
+      game's fonts: all of them fit.

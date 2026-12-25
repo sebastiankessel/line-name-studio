@@ -514,3 +514,28 @@ describe("the player's rules", function()
 		assert.truthy(m.naming.role("IC", s, "en").detect:find("are 6 km or more", 1, true))
 	end)
 end)
+
+describe("the languages", function()
+	it("break long Chinese and Japanese texts, not before a closing mark", function()
+		load()
+		local ui = require(MOD_ID .. "::/line_name_studio/ui.lua")
+		assert.equal("线路只有一\n个站点。", ui.wrap("线路只有一个站点。", 10))
+		assert.equal("在“选项”\n中选择", ui.wrap("在“选项”中选择", 9))
+		assert.equal("노선에 역이\n하나뿐이면", ui.wrap("노선에 역이 하나뿐이면", 12))
+		assert.equal("one two\nthree", ui.wrap("one two three", 8))
+	end)
+	it("open every tab without an error", function()
+		local strings = require("json").decode(read_file("src/" .. MOD_ID .. "/strings.json"))
+		for lang, t in pairs(strings) do
+			local m = load()
+			_ = function(s) return t[s] or s end -- luacheck: ignore 121
+			m.studio.open()
+			for _i, tab in ipairs({ "Settings", "Colors", "Vehicle names", "Short names", "Line names" }) do
+				press(m, t[tab])
+				local texts = mock.texts(show(m))
+				assert.falsy(texts:find(t["Line Names hit an error. See stdout.txt."], 1, true), lang .. " " .. tab .. texts)
+			end
+		end
+		mock.reset()
+	end)
+end)

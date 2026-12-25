@@ -14,10 +14,6 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MOD = ROOT / "src" / "kesso247_line_name_studio"
-sys.path.insert(0, str(ROOT / "tools" / "i18n"))
-from partial import EN as _ROLE_TEXTS  # noqa: E402
-PARTIAL_KEYS = set(_ROLE_TEXTS) | {"LNS_LANGUAGE_CODE", "LNS_LANGUAGE_NAME"}
-FULL = {"en", "es"}  # the other locales carry only the language keys and the roles
 LOCALES = ["en", "de", "fr", "it", "es", "nl", "ja", "ko", "pl", "pt_BR", "ru", "zh_CN", "zh_TW"]
 # The game's own texts: translated by the game in every locale (base/strings/<locale>/LC_MESSAGES/
 # base.mo, checked for build 40444).
@@ -77,8 +73,7 @@ def main():
         if table is None:
             problems.append(f"{locale}: locale missing")
             continue
-        need = keys if locale in FULL else [k for k in keys if k in PARTIAL_KEYS]
-        missing = [k for k in need if k not in table]
+        missing = [k for k in keys if k not in table]
         for key in missing:
             problems.append(f"{locale}: missing {key!r}")
         for key in keys:

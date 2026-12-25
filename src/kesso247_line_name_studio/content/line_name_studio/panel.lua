@@ -58,7 +58,7 @@ local function body(entity, version, bump)
 
 	-- two rows, passenger then freight: nine chips in one row are wider than the line window
 	local function roleRow(kindKey, icon, label)
-		local row, own = { ui.icon(icon, 18, tr(label)), ui.gap(8, 1) }, {}
+		local row, own = { ui.icon(icon, 18, label), ui.gap(8, 1) }, {}
 		for _i, r in ipairs(roles.ofKind(kindKey, s.ownRoles)) do
 			local to = r.own and own or row
 			to[#to + 1] = roleButton(r)
@@ -68,8 +68,8 @@ local function body(entity, version, bump)
 		-- the player's own roles go below, in rows no wider than the widest row of the mod's own
 		return ui.vbox({ ui.hbox(row), ui.gap(1, 4), ui.hbox({ ui.gap(26, 1), ui.wrapRow(own, OWN_W) }) })
 	end
-	local paxRow = roleRow("pax", ui.ICON_PERSON, "Passenger roles")
-	local freightRow = roleRow("freight", ui.ICON_CARGO, "Freight roles")
+	local paxRow = roleRow("pax", ui.ICON_PERSON, tr("Passenger roles"))
+	local freightRow = roleRow("freight", ui.ICON_CARGO, tr("Freight roles"))
 
 	local helpLine
 	if roleKey then

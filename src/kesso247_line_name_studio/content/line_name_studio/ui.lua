@@ -188,7 +188,7 @@ function ui.chip(label, onClick, opts)
 		onClick = safe(label, onClick),
 	}
 	-- the text, the padding (12 on each side) and some room to spare
-	ui.WIDTH_OF[node] = text.len(label) * 7.5 + 32 + (opts.check and 26 or 0)
+	ui.WIDTH_OF[node] = text.width(label) * 7.5 + 32 + (opts.check and 26 or 0)
 	return node
 end
 
@@ -405,13 +405,39 @@ function ui.stepper(n, onMinus, onPlus, opts)
 	})
 end
 
---- Splits a long text into lines of at most width characters (TextViews don't wrap).
+-- Chinese and Japanese have no spaces: a line can break between any two of their characters, but not
+-- after an opening mark or before a closing one. Korean breaks at its spaces.
+local OPENING, CLOSING = {}, {}
+for _i, ch in ipairs(text.chars("「『（“‘")) do OPENING[ch] = true end
+for _i, ch in ipairs(text.chars("」』）”’、。，．：；！？ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ")) do CLOSING[ch] = true end
+
+local function wrapParts(word)
+	local out, cur, after = {}, "", nil
+	for _i, ch in ipairs(text.chars(word)) do
+		local b = ch:byte(1)
+		local free = b >= 0xE3 and b <= 0xE9 or b == 0xEF or OPENING[ch] or CLOSING[ch] or false
+		if cur ~= "" and (free or after.free) and not CLOSING[ch] and not OPENING[after.ch] then
+			out[#out + 1] = cur
+			cur = ""
+		end
+		cur, after = cur .. ch, { ch = ch, free = free }
+	end
+	if cur ~= "" then out[#out + 1] = cur end
+	return out
+end
+
+--- Splits a long text into lines about as wide as width letters (TextViews don't wrap).
 function ui.wrap(value, width)
-	local lines, line = {}, ""
+	local lines, line, used = {}, "", 0
+	local function put(piece, space)
+		local w = text.width(piece)
+		if line == "" then line, used = piece, w
+		elseif used + space + w <= width then line, used = line .. (" "):rep(space) .. piece, used + space + w
+		else lines[#lines + 1] = line; line, used = piece, w end
+	end
 	for _i, word in ipairs(text.words(value)) do
-		if line == "" then line = word
-		elseif text.len(line) + 1 + text.len(word) <= width then line = line .. " " .. word
-		else lines[#lines + 1] = line; line = word end
+		local parts = wrapParts(word)
+		for i, part in ipairs(parts) do put(part, i == 1 and 1 or 0) end
 	end
 	if line ~= "" then lines[#lines + 1] = line end
 	return table.concat(lines, "\n")
