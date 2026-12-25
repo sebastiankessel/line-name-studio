@@ -115,7 +115,10 @@ local function loads(stop)
 end
 
 
+-- Light rail as the game's own windows tell it: a tram that also runs on train track, or a train that also runs on
+-- tram track.
 local TYPE_MODES = {
+	{ "TRAM_TRACK", "LR" }, { "ELECTRIC_TRAM_TRACK", "LR" },
 	{ "TRAM", "TM" }, { "ELECTRIC_TRAM", "TM" }, { "TRAIN", "R" }, { "ELECTRIC_TRAIN", "R" },
 	{ "BUS", "B" }, { "TRUCK", "T" }, { "SHIP", "S" }, { "SMALL_SHIP", "S" },
 	{ "HELICOPTER", "H" }, { "AIRCRAFT", "A" }, { "SMALL_AIRCRAFT", "A" },
@@ -133,6 +136,14 @@ local function codeOfModes(modes, skip)
 	return nil
 end
 
+-- The type code of a vehicle.
+local function codeOfVehicle(tv)
+	local code = codeOfModes(tv.config.transportModes)
+	local rail = try(function() return api.type.enum.Carrier.RAIL end)
+	if code == "TM" and rail ~= nil and tv.carrier == rail then return "LR" end
+	return code
+end
+
 -- The TRANSPORT_VEHICLE components of a line's vehicles, for lineType and lineLoad (use them within the step).
 local function components(entity)
 	local out = {}
@@ -144,7 +155,7 @@ end
 function facts.lineType(entity, list)
 	local count, best = {}, nil
 	for _i, tv in ipairs(list or components(entity)) do
-		local code = try(function() return codeOfModes(tv.config.transportModes) end)
+		local code = try(codeOfVehicle, tv)
 		if code then count[code] = (count[code] or 0) + 1 end
 	end
 	for _i, m in ipairs(TYPE_MODES) do -- in a fixed order, so a tie never flips
@@ -178,7 +189,8 @@ end
 local function typeCodeOf(entity, kind, lastType)
 	if lastType then return lastType end
 	local modes = try(api.engine.util.line.getLineTransportModesUnion, entity)
-	local skip = { [kind == "freight" and "B" or "T"] = true } -- a road stop takes buses and trucks
+	-- a road stop takes buses and trucks; stops alone don't tell light rail from trams and trains
+	local skip = { LR = true, [kind == "freight" and "B" or "T"] = true }
 	local code = codeOfModes(modes, skip)
 	if code == "TM" and not tramAtEveryStop(entity) then
 		skip.TM = true
@@ -524,9 +536,10 @@ function facts.readLine(entity, lastLoad, lastType)
 end
 
 --- A short fingerprint of what a name depends on: stops and cargo. A change means "rename".
-function facts.signature(f)
+-- typeCode: the type to use instead of the line's own.
+function facts.signature(f, typeCode)
 	if f == nil then return "" end
-	local parts = { f.kind, f.typeCode }
+	local parts = { f.kind, typeCode or f.typeCode }
 	for _i, s in ipairs(f.stops) do parts[#parts + 1] = tostring(s.group) end
 	parts[#parts + 1] = "|"
 	for _i, c in ipairs(f.cargos) do parts[#parts + 1] = c.key end

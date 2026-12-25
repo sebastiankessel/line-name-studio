@@ -1,4 +1,4 @@
---- The Short names tab: Roles (code, visible name and color per game language, next to each role's
+--- The Roles and names tab: Roles (code, visible name and color per game language, next to each role's
 -- fixed help text), Types (code and visible name per game language), Towns (from the save), Words and
 -- Cargo. All five are a list_view: each one here only says what its items and columns are.
 local MOD = "kesso247_line_name_studio"
@@ -144,7 +144,7 @@ local function typesView(ctx)
 		},
 		foot = {
 			ui.gap(1, 8),
-			ui.small(tr("The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.")),
+			ui.small(tr("The type is the one most of the line's vehicles have. Light rail is a tram that can also run on train tracks. For a line that never had vehicles, the mod goes by its stops.")),
 			same and ui.small(tr("Two types have the same code or name, so two lines can get the same name."), ui.AMBER) or nil,
 		},
 	}
@@ -213,7 +213,7 @@ local function subTabs(ctx)
 		{ value = "roles", label = tr("Roles") }, { value = "rules", label = tr("Rules") }, { value = "types", label = tr("Types") }, { value = "towns", label = tr("Towns") },
 		{ value = "words", label = tr("Words") }, { value = "cargo", label = tr("Cargo") },
 	}
-	return ui.choices(tabs, ctx.st.shortTab:old(), function(v) ctx.st.shortTab:set(v); list.reset(ctx.st) end, { width = 110 })
+	return ui.choices(tabs, ctx.st.shortTab:old(), function(v) ctx.st.shortTab:set(v); ctx.st.repick:set(false); list.reset(ctx.st) end, { width = 110 })
 end
 
 function M.render(ctx)

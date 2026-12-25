@@ -5,7 +5,8 @@
 local mock = {}
 
 local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8, PERSON_CAPACITY = 9, TOWN_BUILDING = 11, TRANSPORT_NETWORK = 12, BASE_EDGE = 13 }
-local MODES = { TRAM = 10, TRAIN = 11, BUS = 12, TRUCK = 13, SHIP = 14 }
+local MODES = { TRAM = 10, TRAIN = 11, BUS = 12, TRUCK = 13, SHIP = 14, TRAM_TRACK = 15, ELECTRIC_TRAM_TRACK = 16 }
+local CARRIER = { ROAD = 0, RAIL = 1, TRAM = 2 }
 
 -- cargo ids from 0: passengers, then goods
 local CARGO = { [0] = "passengers", [1] = "fuel", [2] = "stone", [3] = "fish", [4] = "oil" }
@@ -107,10 +108,11 @@ function mock.reset()
 		end
 	end
 
-	-- setType(line, mode): what its two vehicles are
-	w.setType = function(e, mode)
+	-- setType(line, mode, other, carrier): what its two vehicles are (other: a second mode they have)
+	w.CARRIER = CARRIER
+	w.setType = function(e, mode, other, carrier)
 		w.vehicles[e] = { e + 1000, e + 1001 }
-		for _i, v in ipairs(w.vehicles[e]) do add(v, CT.TRANSPORT_VEHICLE, { config = { allCaps = {}, transportModes = { [mode] = true } } }) end
+		for _i, v in ipairs(w.vehicles[e]) do add(v, CT.TRANSPORT_VEHICLE, { carrier = carrier, config = { allCaps = {}, transportModes = { [mode] = true, [other or mode] = true } } }) end
 	end
 
 	local function comp(e, ct) return w.components[e] and w.components[e][ct] or nil end
@@ -118,7 +120,7 @@ function mock.reset()
 	api = { -- luacheck: ignore 121
 		type = {
 			ComponentType = CT,
-			enum = { TransportMode = MODES, BaseEdgeType = { NORMAL = 0, BRIDGE = 1, TUNNEL = 2 }, LandUseType = { RESIDENTIAL = 0, COMMERCIAL = 1, INDUSTRIAL = 2 } },
+			enum = { TransportMode = MODES, Carrier = CARRIER, BaseEdgeType = { NORMAL = 0, BRIDGE = 1, TUNNEL = 2 }, LandUseType = { RESIDENTIAL = 0, COMMERCIAL = 1, INDUSTRIAL = 2 } },
 			Vec2f = { new = function(x, y) return { x = x, y = y } end },
 			Vec3f = { new = function(x, y, z) return { x = x, y = y, z = z } end },
 			Vec4f = { new = function(a, b, c, d) return { a, b, c, d } end },

@@ -43,7 +43,7 @@ local function start(what, entities, job, done, onDone)
 end
 
 --- Renames lines, a few per step. onDone(count) runs when all are done. was: undo.capture() from before the
--- settings changed (default: they didn't). repick: pick every role again too.
+-- settings changed (default: they didn't). repick: pick roles again too (naming.update).
 function auto.renameAll(entities, onDone, was, repick)
 	undo.begin(was)
 	facts.begin() -- the batch stays open for the queue (runQueue)
@@ -125,7 +125,7 @@ local function follow(e)
 	try("follow", e, function()
 		-- only what a change shows in; the towns, industries and hubs are read when there is one
 		local seen = naming.outline(e)
-		if seen and facts.signature(seen) ~= rec.sig then
+		if seen and naming.signature(seen, rec) ~= rec.sig then
 			watch(e)
 			log.info("line " .. tostring(e) .. " changed: " .. tostring(naming.update(e)))
 		end

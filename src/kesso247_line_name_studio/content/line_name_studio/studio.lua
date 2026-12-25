@@ -1,4 +1,4 @@
---- The Line Name Studio window: four tabs (Line names, Vehicle names, Short names, Colors) over one
+--- The Line Name Studio window: five tabs (Line names, Vehicle names, Roles and names, Colors, Settings) over one
 -- draft of the settings, and the footer with Save. Nothing changes in the game until Save and rename.
 -- The draft outlives the window: right-click and Esc close it, and the next opening goes on from there.
 -- Save without renaming keeps the draft in the save too (store.saveDraft).
@@ -148,7 +148,7 @@ end
 local TABS = {
 	{ key = "lines", label = "Line names" },
 	{ key = "vehicles", label = "Vehicle names" },
-	{ key = "short", label = "Short names" },
+	{ key = "short", label = "Roles and names" },
 	{ key = "colors", label = "Colors" },
 	{ key = "settings", label = "Settings" },
 }
@@ -167,12 +167,14 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local tick = react.useState(0)
 	local confirm = react.useState(false)
 	local confirmDiscard = react.useState(false)
-	local how = react.useState(false) -- Short names, Roles: how the mod picks a role
+	local how = react.useState(false) -- Roles and names, Roles: how the mod picks a role
 	local steps = react.useRef and react.useRef(0) or nil
 	local busy = react.useRef and react.useRef(false) or nil -- the window shows "Renaming ..."
-	local rule = react.useState(1) -- Short names, Rules: the rule being edited
-	local repick = react.useState(false) -- Short names, Rules: the button was pressed once
+	local rule = react.useState(1) -- Roles and names, Rules: the rule being edited
+	local repick = react.useState(false) -- Roles and names, Rules: { off } while the list of lines that get another role shows
 	local switches = react.useState(store.switches) -- the switches of K247 Control Panel this window has
+
+	local locks = react.useState(nil) -- Settings, Locks: the list of locked lines (naming.locked), as it was when it opened
 
 	if react.onStep and steps then
 		react.onStep(function()
@@ -203,14 +205,20 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		local d = draft:old()
 		-- a role of the player's own can be gone (removed, discarded, undone)
 		local known = { old = function() return roles.get(target:old(), d.ownRoles) and target:old() or nil end, set = function(_s, v) target:set(v) end }
-		local st = { kind = kind, target = known, rule = rule, repick = repick, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm, how = how }
+		local st = { kind = kind, target = known, rule = rule, repick = repick, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm, how = how, locks = locks }
 		local ctx = {
 			d = d, lang = lang, st = st,
 			note = function(m) note:set(m) end,
-			repick = function()
+			repick = function(off)
 				ui.commitTyping()
-				save(session.draft or draft:old(), note, draft, true)
+				save(session.draft or draft:old(), note, draft, off or true)
 			end,
+			showLocks = function()
+				page:set(1); search:set(""); repick:set(false); confirm:set(false)
+				locks:set(naming.locked())
+				tab:set("settings")
+			end,
+			redraw = function() tick:set(tick:old() + 1) end,
 			undo = function() undoRename(note, draft) end,
 			update = function(fn)
 				local copy = settings.copy(session.draft or draft:old())
@@ -230,6 +238,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			local selected = tab:old() == t.key
 			tabRow[#tabRow + 1] = ui.button(ui.text(tr(t.label), selected and ui.WHITE or ui.MUTED), function()
 				tab:set(t.key); sel:set(1); confirm:set(false); confirmDiscard:set(false); repick:set(false)
+				locks:set(nil); page:set(1); search:set("")
 			end, { class = selected and "lns-tab-on" or "lns-tab", width = 150 })
 		end
 
@@ -258,18 +267,21 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		-- Save always goes through every line at once; the count says how many get a new name
 		local saveTip = tr("Goes through all your lines at once: {n} get a new name, the others already match. Lines with Name locked keep theirs.",
 			{ n = tostring(n) .. (more and "+" or "") })
-		local status, statusColor = "", ui.AMBER
+		local status, lockButton = "", nil
 		if unsaved then status = tr("You have unsaved changes.")
 		elseif dirty then status = tr("Saved. Your lines still use the settings from before.")
 		else
 			local locked = naming.lockCounts()
-			if locked > 0 then status, statusColor = tr("Locked names: {n}. Unlock them under Settings, Locks.", { n = locked }), ui.MUTED end
+			if locked > 0 and not locks:old() then
+				lockButton = ui.button(tr("Locked names: {n}. Show them", { n = locked }), ctx.showLocks, { icon = ui.ICON_LOCK })
+			end
 		end
 		local sure = confirmDiscard:old()
 		local canDiscard = dirty or unsaved
 		-- the save buttons take session.draft: a click on them first makes a field hand in its text
+		local statusW = BODY_W - (180 + 110 + 200 + 260) - 4 * ui.BUTTON_EXTRA - 3 * 8
 		local footer = ui.hbox({
-			ui.text(status, statusColor, { width = BODY_W - (180 + 110 + 200 + 260) - 4 * ui.BUTTON_EXTRA - 3 * 8 }),
+			lockButton and ui.block({ size = { statusW, -1 } }, lockButton) or ui.text(status, ui.AMBER, { width = statusW }),
 			canDiscard and ui.button(sure and tr("Click again to discard") or tr("Discard changes"), function()
 				ui.commitTyping()
 				confirmDiscard:set(not sure)

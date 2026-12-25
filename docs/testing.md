@@ -34,7 +34,7 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 - [ ] A1. The save loads with both mods. If the game refuses it, copy the error text.
 - [ ] A2. **Line names** shows in the mod buttons. Nothing is renamed or recolored yet.
 - [ ] A3. Press it: the studio opens in the middle with four tabs: Line names, Vehicle names,
-      Short names, Colors.
+      Roles and names, Colors.
 
 ## B. Line names
 
@@ -51,7 +51,7 @@ Press **LNS probe** in the mod buttons at the top of the screen.
 
 - [ ] C1. Off by default. Turn on Name vehicles too: the preview shows `XF-TM-002/1` style names.
 
-## D. Short names
+## D. Roles and names
 
 - [ ] D1. Roles: the codes match the game language (English LC SH RG IC EX WK FR XF DL; Spanish
       LO TS RG IU EX TR CA TF DI). A code edit shows in the preview.
@@ -99,7 +99,7 @@ D8 to D12: ticked on 2026-12-24 because Seb said to take them as passed.
 ## F2. Drafts (revision 3; tested by Seb 2026-12-22, all passed)
 
 - [x] F5. Change something, close the window with right-click or Esc, open it again: the change is there.
-- [x] F6. Type in a Short names field and right-click while the cursor is still in it: the text is
+- [x] F6. Type in a Roles and names field and right-click while the cursor is still in it: the text is
       kept. The same with Esc. Try it a few times on Roles, Types, Towns and Cargo.
 - [x] F7. **Save without renaming**: no line changes, also after a minute.
 - [x] F8. **Discard changes** asks for a second click, then the window shows the old settings.
@@ -107,7 +107,7 @@ D8 to D12: ticked on 2026-12-24 because Seb said to take them as passed.
 - [x] F10. The footer ends in line with the preview panel, with and without Discard changes.
 - [x] F11. Direction block: Text before shows only on loop lines.
 - [x] F12. Towns and Cargo fields hold the name itself. Click, press End, edit: the name stays.
-- [x] F13. Short names, Types: change T to Truck; the preview of a truck line shows it.
+- [x] F13. Roles and names, Types: change T to Truck; the preview of a truck line shows it.
 - [x] F14. Remove Number: the preview has no number, and an amber line warns about equal names.
 
 ## G. Line window
@@ -248,10 +248,10 @@ Use a copy of a save. Nothing below changed a line when the save loaded.
 
 ## M. Version 2.0, step 4: your own roles and rules
 
-- [ ] M1. Short names, Roles, + Add a role: set code, name, color and what it works like. It shows in the line window
+- [ ] M1. Roles and names, Roles, + Add a role: set code, name, color and what it works like. It shows in the line window
       (own row), on Line names, Vehicle names and Colors.
 - [ ] M2. A role that works like Local shows the direction; one like Shuttle ends at the hub.
-- [ ] M3. Short names, Rules: Vehicle type Tram and Words in a stop's name "Subway" to the new role. The count and
+- [ ] M3. Roles and names, Rules: Vehicle type Tram and Words in a stop's name "Subway" to the new role. The count and
       the names under it are right (6 lines in the Argentina save).
 - [ ] M4. Save: older lines keep their role, a new line that fits gets the new one.
 - [ ] M5. Pick every role again says how many lines change, the second click does it, Undo takes it back.
@@ -293,7 +293,7 @@ that is not on the ground or is close to the limit.
 - [ ] P1b. All stops: only lines whose every stop fits count. "Any stop is not" means at least one stop isn't, "All
       stops is not" means none is. The same for Words in a stop's name.
 - [ ] P2. Ports and airports are On the ground.
-- [ ] P3. Short names, Roles, Rules in the row of a new role: the Rules list opens with a first rule for that role.
+- [ ] P3. Roles and names, Roles, Rules in the row of a new role: the Rules list opens with a first rule for that role.
       Again: the same rule is selected, no second one.
 
 ## Q. The loop rule shared with Platform Picker
@@ -307,3 +307,17 @@ one. A line is a loop only when the straight way from its last stop to its first
 - [ ] Q4. A new bus or tram loop inside one town is Local, also when it stops at a station. A shuttle out and back to the
       station, and a loop to a station in another town, are still Shuttle.
 - [ ] Q5. Save and rename: a town loop the mod called a Shuttle becomes Local. One whose role you clicked stays.
+
+## R. Version 2.1
+
+- [ ] R1. Load a save with light rail lines and wait a minute: no line changed its name. The preview on Line names and the
+      count on Save and rename all lines show their new code, LR.
+- [ ] R2. Save and rename all lines: lines with light rail vehicles (Citylink, Urbos 3, K4000 and so on) get LR, lines with
+      other trams keep TM. The vehicle store's Light Rail filter shows the same vehicles.
+- [ ] R3. Roles and names, Rules: a rule from before that said Tram now says Tram or light rail and counts the same lines.
+- [ ] R4. Pick every role again opens the list of lines with the role now and the new role. Uncheck two and press
+      Change these roles: those two keep their role, the others change, and Undo takes it back.
+- [ ] R5. The check boxes follow when you turn the page, search, and press Uncheck all or Check all.
+- [ ] R6. Footer, Locked names, Show them (or Settings, Show locked lines): every locked line is there. Click a lock: it
+      opens, the line keeps its name, and the row stays. Click again: it is locked again.
+- [ ] R7. All texts and buttons fit in the window, also with long line names.

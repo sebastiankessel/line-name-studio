@@ -60,23 +60,31 @@ function naming.readWith(reader, entity)
 		noteVehicles(rec, f)
 		store.touch()
 	end
+	-- the line really had trams: light rail on it from now on is a change like any other
+	if f and rec and rec.old and f.ran and f.ran ~= "LR" then rec.old = nil; store.touch() end
 	return f
+end
+
+--- facts.signature, as the mod wrote it when it last named the line: a light rail line named before 2.1 counts as
+-- the tram it was then, so an update of the mod alone renames nothing.
+function naming.signature(f, rec)
+	return facts.signature(f, rec and rec.old and f ~= nil and f.typeCode == "LR" and "TM" or nil)
 end
 
 -- What a guess was made from. The 2 is for the rules of the version after 1.2: a role that older rules
 -- guessed is guessed again the next time its line is named. So is a freight role when a town grew around
 -- the line's far end, or left it, and the role of a loop inside one town that passes a hub: 1.x called it a Shuttle.
-local function guessKey(f)
+local function guessKey(f, rec)
 	local far = f.stops[guess.farEnd(f.stops)]
 	local loop = false
 	if guess.townLoop(f) then for _i, s in ipairs(f.stops) do loop = loop or s.hub or false end end
-	return "2," .. facts.signature(f) .. (far and far.townGoods and ",town" or "") .. (loop and ",loop" or "")
+	return "2," .. naming.signature(f, rec) .. (far and far.townGoods and ",town" or "") .. (loop and ",loop" or "")
 end
 
 --- Did a line change since the mod guessed its role? A guess made while the line was being built can
 -- be wrong. A role the player chose, or a line with Name locked, never changes by itself.
 local function guessAgain(f, rec)
-	return rec.guessed and not rec.nameLock and f ~= nil and #f.stops >= 2 and guessKey(f) ~= rec.guessed
+	return rec.guessed and not rec.nameLock and f ~= nil and #f.stops >= 2 and guessKey(f, rec) ~= rec.guessed
 end
 
 --- The role a line has: its record's, else the code its name starts with, else the guess. Returns the
@@ -137,15 +145,33 @@ function naming.repicked(f, rec, s)
 	return naming.pick(f, s)
 end
 
---- How many lines would get another role if every role were picked again.
-function naming.countRepicked(s)
-	local n = 0
+--- The lines that would get another role if every role were picked again, by name:
+-- { entity, name, from (nil when it has none yet), to }.
+function naming.listRepicked(s)
+	local out = {}
 	for _i, e in ipairs(facts.lines() or {}) do
 		local f, rec = naming.factsOf(e), store.line(e)
-		local role = naming.repicked(f, rec, s)
-		if role and role ~= naming.roleOf(e, f, rec, s) then n = n + 1 end
+		local to = naming.repicked(f, rec, s)
+		local from = to and naming.roleOf(e, f, rec, s)
+		if to and to ~= from then out[#out + 1] = { entity = e, name = facts.name(e) or "?", from = from, to = to } end
 	end
-	return n
+	return naming.byName(out)
+end
+
+--- Sorts items with a name and an entity, in place.
+function naming.byName(list)
+	for _i, item in ipairs(list) do item.key = text.key(item.name) end
+	table.sort(list, function(a, b)
+		if a.key ~= b.key then return a.key < b.key end
+		return a.entity < b.entity
+	end)
+	return list
+end
+
+-- Does a repick reach a line? repick: true (every line), or { [entity] = true } with the lines that keep their role.
+local function repicks(repick, entity)
+	if type(repick) == "table" then return not repick[entity] end
+	return repick == true
 end
 
 --- The lines a rule fits: how many, and the names of the first few.
@@ -168,7 +194,7 @@ end
 
 --- The number of every line with settings s, worked out for all lines at once: { [lineKey] = { n, group } }. Only
 -- when numbers count in each town or did until now, else nil: then each line's number is store.numberFor. The oldest
--- line gets 1, after the locked names, which keep what they show. repick: every role is picked again.
+-- line gets 1, after the locked names, which keep what they show. repick: see naming.update.
 function naming.plan(s, repick)
 	local d = store.data()
 	local needed = countsPerTown(s)
@@ -178,7 +204,7 @@ function naming.plan(s, repick)
 	for _i, e in ipairs(facts.lines() or {}) do
 		local f = naming.factsOf(e)
 		local rec = store.line(e)
-		local role = f and (repick and naming.repicked(f, rec, s) or naming.roleOf(e, f, rec, s))
+		local role = f and (repicks(repick, e) and naming.repicked(f, rec, s) or naming.roleOf(e, f, rec, s))
 		if role then
 			local town = naming.countTown(f, s, role)
 			local key = store.key(e)
@@ -203,8 +229,9 @@ end
 
 --- Notes on a record whether its role is the mod's guess, and from which stops and cargo.
 local function noteGuess(rec, source, f)
-	if source == "guess" then rec.guessed = guessKey(f)
+	if source == "guess" or (source == "kept" and rec.old) then rec.guessed = guessKey(f)
 	elseif source ~= "kept" then rec.guessed = nil end
+	rec.old = nil
 end
 
 --- The name a line gets with settings s. Returns name, info (engine.render), role, number, where the role is from
@@ -299,6 +326,29 @@ function naming.lockUnnamed()
 	return true
 end
 
+--- The lines with a lock, by name: { entity, name }.
+function naming.locked()
+	local out = {}
+	for _i, e in ipairs(facts.lines() or {}) do
+		local rec = store.line(e)
+		if rec and (rec.nameLock or rec.colorLock) then out[#out + 1] = { entity = e, name = facts.name(e) or "?" } end
+	end
+	return naming.byName(out)
+end
+
+--- Sets or takes off one lock ("name" or "color") and leaves the line as it is until it is named again. (setLock,
+-- for the line window, names it at once.)
+function naming.holdLock(entity, which, locked)
+	local rec = store.line(entity) or {}
+	if which == "color" then
+		rec.colorLock = locked or nil
+		if not locked then rec.vcol = nil end -- as in unlockAll
+	elseif locked then rec.nameLock = true
+	else unlockName(entity, rec) end
+	store.setLine(entity, rec)
+	store.flush()
+end
+
 --- Takes every lock off. Lines keep their names and colors until they are named again.
 function naming.unlockAll()
 	for key, rec in pairs(store.data().lines) do
@@ -312,7 +362,7 @@ end
 
 --- Names and colors one line now. opts.role sets its role first; opts.force renames even when its
 -- stops and cargo didn't change; opts.plan: naming.plan, when all lines are named; opts.repick picks
--- its role again. Returns "renamed", "same", "locked" or nil (unreadable, or no role yet).
+-- its role again: true, or a table of the lines that keep theirs ({ [entity] = true }). Returns "renamed", "same", "locked" or nil (unreadable, or no role yet).
 function naming.update(entity, opts)
 	if facts.running() then return naming.updateNow(entity, opts) end
 	facts.begin() -- a name is written once and stays: read everything it is made of now
@@ -337,7 +387,7 @@ function naming.updateNow(entity, opts)
 		log.info("line " .. tostring(entity) .. " was renamed by hand: name locked")
 	end
 	local role, from = opts.role, nil
-	if opts.repick then role, from = naming.repicked(f, rec, s), "guess" end
+	if repicks(opts.repick, entity) then role, from = naming.repicked(f, rec, s), "guess" end
 	local name, _info, roleKey, number, source, town = naming.nameFor(entity, f, s, lang, { role = role, source = from, plan = opts.plan })
 	if name == nil then return nil end
 	noteGuess(rec, source, f)
@@ -530,7 +580,10 @@ function naming.followVehicles(entity)
 	local f = naming.read(entity)
 	if f == nil then return false end
 	-- the line's number belongs to the type it was named with
-	if rec.t then f.typeCode = rec.t end
+	if rec.t and rec.t ~= f.typeCode then
+		local def = settings.TYPE_BY_CODE[rec.t]
+		f.typeCode, f.typeName = rec.t, def and i18n.tr(def.name) or rec.t
+	end
 	naming.updateVehicles(entity, f, rec, store.settings(), i18n.lang(), facts.name(entity), nil, true)
 	if applied then rec.planned = nil end
 	store.touch()

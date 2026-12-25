@@ -8,6 +8,7 @@ local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local auto = require(MOD .. "::/line_name_studio/auto.lua")
 local undo = require(MOD .. "::/line_name_studio/undo.lua")
+local list = require(MOD .. "::/line_name_studio/list_view.lua")
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local client = require(MOD .. "::/line_name_studio/k247_client.lua")
 
@@ -33,7 +34,38 @@ local function panelButton()
 	end, { tooltip = tr("Open these switches in K247 Control Panel. There they take effect at once.") })
 end
 
+-- The locked lines, each with its two locks. A line whose lock was taken off here stays in the list, so a wrong
+-- click can be taken back.
+local function locksView(ctx, lines)
+	local alive = {}
+	for _i, l in ipairs(lines) do if facts.exists(l.entity) then alive[#alive + 1] = l end end
+	local function lock(which, field, on, off, tip)
+		return function(l)
+			local locked = (store.line(l.entity) or {})[field] == true
+			return ui.block({ size = { 220, -1 } }, ui.button(locked and on or off, function()
+				naming.holdLock(l.entity, which, not locked)
+				ctx.st.locks:set(lines)
+				ctx.redraw()
+			end, ui.lockLook(locked, tip)))
+		end
+	end
+	return list.render(ctx.st, {
+		items = alive,
+		columns = 1,
+		help = #alive > 0 and tr("Click a lock to take it off or put it back. It takes effect at once. The line keeps its name and color until you press Rename and recolor all lines now.")
+			or tr("No line is locked."),
+		tools = { ui.button(tr("Back to Settings"), function() list.reset(ctx.st); ctx.st.locks:set(nil) end) },
+		fields = {
+			list.text(tr("Line"), 640, function(l) return l.name end),
+			list.cell(tr("Name"), 240, lock("name", "nameLock", tr("Name locked"), tr("Name auto"), tr("A locked name stays when the mod renames lines."))),
+			list.cell(tr("Color"), 240, lock("color", "colorLock", tr("Color locked"), tr("Color auto"), tr("A locked color stays when the mod recolors lines."))),
+		},
+	})
+end
+
 function M.render(ctx)
+	local lockedLines = ctx.st.locks:old()
+	if lockedLines then return ui.scroll(locksView(ctx, lockedLines), M.WIDTH, M.BODY_H) end
 	local d = ctx.d
 	local rows = {}
 	local function add(list) for _i, r in ipairs(list) do rows[#rows + 1] = r end end
@@ -95,6 +127,9 @@ function M.render(ctx)
 		ui.small(tr("When you rename a line yourself, its name is locked."), ui.MUTED),
 		ui.gap(1, 8),
 		ui.hbox({
+			ui.button(tr("Show locked lines"), ctx.showLocks, { width = 320, enabled = names + colors > 0,
+				tooltip = tr("Lists the lines with a lock, so you can unlock them one by one.") }),
+			ui.gap(12, 1),
 			ui.button(confirm and tr("Click again to unlock every line") or tr("Unlock all lines"), function()
 				if not confirm then ctx.st.confirm:set(true); return end
 				ctx.st.confirm:set(false)
