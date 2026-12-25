@@ -60,15 +60,32 @@ function naming.readWith(reader, entity)
 		noteVehicles(rec, f)
 		store.touch()
 	end
-	-- the line really had trams: light rail on it from now on is a change like any other
+	-- the line really had trams or trains: light rail on it from now on is a change like any other
 	if f and rec and rec.old and f.ran and f.ran ~= "LR" then rec.old = nil; store.touch() end
 	return f
 end
 
 --- facts.signature, as the mod wrote it when it last named the line: a light rail line named before 2.1 counts as
--- the tram it was then, so an update of the mod alone renames nothing.
+-- the tram or train it was then, so an update of the mod alone renames nothing.
 function naming.signature(f, rec)
-	return facts.signature(f, rec and rec.old and f ~= nil and f.typeCode == "LR" and "TM" or nil)
+	return facts.signature(f, rec and rec.old and f ~= nil and f.typeCode == "LR" and rec.t or nil)
+end
+
+-- Does a line go on under the type it had before 2.1? Its name is locked, so it still shows that type and its number.
+local function keepsOld(f, rec)
+	return rec ~= nil and rec.old == true and rec.nameLock == true and rec.t ~= nil and f.typeCode == "LR"
+end
+
+-- The type a line's number counts in.
+local function numberType(f, rec) return keepsOld(f, rec) and rec.t or f.typeCode end
+
+-- A line's facts with the type it was named with: its number belongs to that one.
+local function asNamed(f, rec)
+	if rec.t == nil or rec.t == f.typeCode then return f end
+	local out, def = {}, settings.TYPE_BY_CODE[rec.t]
+	for k, v in pairs(f) do out[k] = v end
+	out.typeCode, out.typeName = rec.t, def and i18n.tr(def.name) or rec.t
+	return out
 end
 
 -- What a guess was made from. The 2 is for the rules of the version after 1.2: a role that older rules
@@ -168,10 +185,11 @@ function naming.byName(list)
 	return list
 end
 
--- Does a repick reach a line? repick: true (every line), or { [entity] = true } with the lines that keep their role.
-local function repicks(repick, entity)
-	if type(repick) == "table" then return not repick[entity] end
-	return repick == true
+-- The new role a repick gives a line, or nil. repick: { [entity] = role }, as the player confirmed them; a line that
+-- was locked since then keeps its role.
+local function newRole(repick, entity, f, rec, s)
+	local role = repick and repick[entity]
+	return role and naming.repicked(f, rec, s) and role or nil
 end
 
 --- The lines a rule fits: how many, and the names of the first few.
@@ -204,13 +222,13 @@ function naming.plan(s, repick)
 	for _i, e in ipairs(facts.lines() or {}) do
 		local f = naming.factsOf(e)
 		local rec = store.line(e)
-		local role = f and (repicks(repick, e) and naming.repicked(f, rec, s) or naming.roleOf(e, f, rec, s))
+		local role = f and (newRole(repick, e, f, rec, s) or naming.roleOf(e, f, rec, s))
 		if role then
 			local town = naming.countTown(f, s, role)
-			local key = store.key(e)
-			groups[key] = numbering.group(role, f.typeCode, town)
+			local key, typeCode = store.key(e), numberType(f, rec)
+			groups[key] = numbering.group(role, typeCode, town)
 			local list = rec and rec.nameLock and locked or others
-			list[#list + 1] = { key = key, group = groups[key], n = store.holds(rec, role, f.typeCode, town) and rec.n or nil }
+			list[#list + 1] = { key = key, group = groups[key], n = store.holds(rec, role, typeCode, town) and rec.n or nil }
 		end
 	end
 	for _i, entry in ipairs(others) do locked[#locked + 1] = entry end
@@ -221,17 +239,20 @@ end
 
 --- The number of one line. plan: naming.plan, when there is one.
 function naming.number(entity, f, s, roleKey, plan)
-	local town = naming.countTown(f, s, roleKey)
+	local town, typeCode = naming.countTown(f, s, roleKey), numberType(f, store.line(entity))
 	local p = plan and plan[store.key(entity)]
-	if p and p.group == numbering.group(roleKey, f.typeCode, town) then return p.n, town end
-	return store.numberFor(entity, roleKey, f.typeCode, town), town
+	if p and p.group == numbering.group(roleKey, typeCode, town) then return p.n, town end
+	return store.numberFor(entity, roleKey, typeCode, town), town
 end
 
 --- Notes on a record whether its role is the mod's guess, and from which stops and cargo.
 local function noteGuess(rec, source, f)
-	if source == "guess" or (source == "kept" and rec.old) then rec.guessed = guessKey(f)
-	elseif source ~= "kept" then rec.guessed = nil end
-	rec.old = nil
+	local keeps = keepsOld(f, rec)
+	if source == "guess" then rec.guessed = guessKey(f, keeps and rec or nil)
+	elseif source ~= "kept" then rec.guessed = nil
+	-- a guess that no longer fits (the name was locked then) stays outdated, so it is made again after an unlock
+	elseif rec.old and not keeps and guessKey(f, rec) == rec.guessed then rec.guessed = guessKey(f) end
+	if not keeps then rec.old = nil end
 end
 
 --- The name a line gets with settings s. Returns name, info (engine.render), role, number, where the role is from
@@ -361,8 +382,9 @@ function naming.unlockAll()
 end
 
 --- Names and colors one line now. opts.role sets its role first; opts.force renames even when its
--- stops and cargo didn't change; opts.plan: naming.plan, when all lines are named; opts.repick picks
--- its role again: true, or a table of the lines that keep theirs ({ [entity] = true }). Returns "renamed", "same", "locked" or nil (unreadable, or no role yet).
+-- stops and cargo didn't change; opts.plan: naming.plan, when all lines are named; opts.repick sets
+-- the role again of the lines in it: { [entity] = role }. Returns "renamed", "same", "locked" or nil (unreadable, or no
+-- role yet).
 function naming.update(entity, opts)
 	if facts.running() then return naming.updateNow(entity, opts) end
 	facts.begin() -- a name is written once and stays: read everything it is made of now
@@ -387,13 +409,14 @@ function naming.updateNow(entity, opts)
 		log.info("line " .. tostring(entity) .. " was renamed by hand: name locked")
 	end
 	local role, from = opts.role, nil
-	if repicks(opts.repick, entity) then role, from = naming.repicked(f, rec, s), "guess" end
+	local again = newRole(opts.repick, entity, f, rec, s)
+	if again then role, from = again, "guess" end
 	local name, _info, roleKey, number, source, town = naming.nameFor(entity, f, s, lang, { role = role, source = from, plan = opts.plan })
 	if name == nil then return nil end
 	noteGuess(rec, source, f)
-	rec.role, rec.t, rec.n, rec.g = roleKey, f.typeCode, number, town
+	rec.role, rec.t, rec.n, rec.g = roleKey, numberType(f, rec), number, town
 	noteVehicles(rec, f)
-	rec.sig, rec.planned = facts.signature(f), nil
+	rec.sig, rec.planned = naming.signature(f, rec), nil
 	-- a pattern whose blocks are all left out for this line: it keeps the name it has
 	if name == "" then name = current end
 	local result = "same"
@@ -419,7 +442,7 @@ function naming.updateNow(entity, opts)
 	end
 	store.setLine(entity, rec)
 	if s.vehicle.on or s.colors.vehicle ~= "game" then
-		naming.updateVehicles(entity, f, rec, s, lang, rec.nameLock and current or name, painted)
+		naming.updateVehicles(entity, asNamed(f, rec), rec, s, lang, rec.nameLock and current or name, painted)
 	end
 	return result
 end
@@ -579,12 +602,7 @@ function naming.followVehicles(entity)
 	end
 	local f = naming.read(entity)
 	if f == nil then return false end
-	-- the line's number belongs to the type it was named with
-	if rec.t and rec.t ~= f.typeCode then
-		local def = settings.TYPE_BY_CODE[rec.t]
-		f.typeCode, f.typeName = rec.t, def and i18n.tr(def.name) or rec.t
-	end
-	naming.updateVehicles(entity, f, rec, store.settings(), i18n.lang(), facts.name(entity), nil, true)
+	naming.updateVehicles(entity, asNamed(f, rec), rec, store.settings(), i18n.lang(), facts.name(entity), nil, true)
 	if applied then rec.planned = nil end
 	store.touch()
 	return true

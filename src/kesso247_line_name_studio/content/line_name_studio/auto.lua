@@ -43,7 +43,7 @@ local function start(what, entities, job, done, onDone)
 end
 
 --- Renames lines, a few per step. onDone(count) runs when all are done. was: undo.capture() from before the
--- settings changed (default: they didn't). repick: pick roles again too (naming.update).
+-- settings changed (default: they didn't). repick: the new roles of some lines (naming.update).
 function auto.renameAll(entities, onDone, was, repick)
 	undo.begin(was)
 	facts.begin() -- the batch stays open for the queue (runQueue)

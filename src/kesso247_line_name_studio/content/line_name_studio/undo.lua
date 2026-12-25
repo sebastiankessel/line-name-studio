@@ -145,7 +145,7 @@ function undo.restore(entity)
 	back.planned = nil
 	if old.role == nil and store.started() then
 		-- the mod had not named this line yet: without a role it would name it again at once
-		for _i, k in ipairs({ "role", "guessed", "t", "n", "g", "sig", "vsig", "vcol" }) do back[k] = rec[k] end
+		for _i, k in ipairs({ "role", "guessed", "t", "n", "g", "old", "sig", "vsig", "vcol" }) do back[k] = rec[k] end
 		back.name = entry.was
 	end
 	if entry.now then

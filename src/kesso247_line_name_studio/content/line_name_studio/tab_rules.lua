@@ -275,8 +275,11 @@ local function review(ctx, off)
 	local tools = {}
 	if #lines > 0 then
 		tools[1] = ui.button(tr("Change these roles: {n}", { n = n }), function()
+			-- the roles the list shows, also when a line changed since it was drawn
+			local picked = {}
+			for _i, l in ipairs(lines) do if not off[l.entity] then picked[l.entity] = l.to end end
 			leave()
-			ctx.repick(off)
+			ctx.repick(picked)
 		end, { primary = true, enabled = n > 0 and total == 0 })
 	end
 	tools[#tools + 1] = ui.button(tr("Cancel"), leave, { width = 110 })

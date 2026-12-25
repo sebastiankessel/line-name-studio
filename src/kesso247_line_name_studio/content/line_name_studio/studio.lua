@@ -209,9 +209,9 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		local ctx = {
 			d = d, lang = lang, st = st,
 			note = function(m) note:set(m) end,
-			repick = function(off)
+			repick = function(picked)
 				ui.commitTyping()
-				save(session.draft or draft:old(), note, draft, off or true)
+				save(session.draft or draft:old(), note, draft, picked)
 			end,
 			showLocks = function()
 				page:set(1); search:set(""); repick:set(false); confirm:set(false)

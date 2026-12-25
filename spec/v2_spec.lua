@@ -129,7 +129,7 @@ describe("undo of the last rename", function()
 		local s = m.settings.copy(m.store.settings())
 		s.rules = { { to = "EX", when = { { k = "type", v = "B" }, { k = "name", at = "any", v = "Central" } } } }
 		m.store.saveSettings(s)
-		m.auto.renameAll(m.facts.lines(), nil, was, true)
+		m.auto.renameAll(m.facts.lines(), nil, was, { [12] = "EX" })
 		run(m)
 		assert.equal("EX", m.store.line(12).role)
 		mock.world.addLine(13, "Line 13", { 205, 206 }, mock.world.MODES.BUS, { 0 })

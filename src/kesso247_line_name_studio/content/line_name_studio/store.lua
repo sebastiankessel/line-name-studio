@@ -44,7 +44,10 @@ function store.data()
 		data.sharedAt = tonumber(data.sharedAt) or 0
 		if (tonumber(data.v) or 1) < 2 then
 			-- a light rail line keeps its name and number until the player renames, or it changes (naming.signature)
-			for _k, rec in pairs(data.lines) do if rec.t == "TM" then rec.old = true end end
+			local function mark(rec) if type(rec) == "table" and (rec.t == "TM" or rec.t == "R") then rec.old = true end end
+			for _k, rec in pairs(data.lines) do mark(rec) end
+			local steps = type(data.undo) == "table" and data.undo.lines
+			for _k, entry in pairs(type(steps) == "table" and steps or {}) do mark(entry.rec) end
 			data.v = 2
 		end
 		if type(data.undo) == "table" and type(data.undo.lines) == "table" then

@@ -339,8 +339,8 @@ local function hubs()
 	if not batch and hubCache and os.clock() - hubCache.at < facts.HUBS_FRESH then return hubCache.list end
 	local out, seen = {}, {}
 	for _i, e in ipairs(facts.lines() or {}) do
-		-- its stops say enough here, and quicker than its vehicles
-		local code = codeOfModes(try(api.engine.util.line.getLineTransportModesUnion, e))
+		-- its stops say enough here, and quicker than its vehicles. The game's train stations offer tram track too.
+		local code = codeOfModes(try(api.engine.util.line.getLineTransportModesUnion, e), { LR = true })
 		local reach = code and HUB_REACH[code]
 		local line = reach and try(api.engine.getComponent, e, ct().LINE)
 		if line and line.stops then
