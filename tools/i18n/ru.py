@@ -337,4 +337,9 @@ T.update({
     "Keep them locked": "Оставить как есть",
     "Unlock all and open the studio": "Открепить все и открыть студию",
     "Passenger roles": "Пассажирские роли", "Freight roles": "Грузовые роли",
+    "Level of a stop": "Уровень остановки",
+    "Underground": "Под землёй",
+    "On the ground": "На земле",
+    "Elevated": "Над землёй",
+    "Shows this role's rules. If it has none yet, this starts one.": "Показывает правила этой роли. Если их ещё нет, создаёт первое.",
 })

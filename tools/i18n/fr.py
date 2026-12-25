@@ -337,4 +337,9 @@ T.update({
     "Keep them locked": "Garder verrouillées",
     "Unlock all and open the studio": "Tout déverrouiller et ouvrir le studio",
     "Passenger roles": "Rôles de passagers", "Freight roles": "Rôles de fret",
+    "Level of a stop": "Niveau d'un arrêt",
+    "Underground": "Souterrain",
+    "On the ground": "Au sol",
+    "Elevated": "Surélevé",
+    "Shows this role's rules. If it has none yet, this starts one.": "Affiche les règles de ce rôle. S'il n'en a pas encore, une règle est commencée.",
 })

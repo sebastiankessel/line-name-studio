@@ -8,7 +8,8 @@ mod's name shows only X.Y; the full vX.Y.Z goes here and in each description's c
 - Introducing K247 Control Panel, a new mod with the settings of all my mods behind one icon. Install it, and the switches on the Settings tab are there too, with a new icon on that tab to open it. This mod keeps its own icon.
 - New name: K247: Line Names (before: Line Name Studio).
 - Undo the last rename: names, colors, roles, numbers and settings.
-- Your own roles, up to 12, and rules that give lines their role.
+- Your own roles, up to 12, and rules that give lines their role, for example by vehicle, distance, or whether
+  a stop is underground, on the ground or elevated.
 - Pick every role again, for all your lines at once.
 - New blocks: Nickname and Via for lines, Town for vehicles.
 - Numbers can start at 1 in each town.

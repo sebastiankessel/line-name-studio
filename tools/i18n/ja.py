@@ -337,4 +337,9 @@ T.update({
     "Keep them locked": "固定したままにする",
     "Unlock all and open the studio": "すべて解除してスタジオを開く",
     "Passenger roles": "旅客の役割", "Freight roles": "貨物の役割",
+    "Level of a stop": "停留所の高さ",
+    "Underground": "地下",
+    "On the ground": "地上",
+    "Elevated": "高架",
+    "Shows this role's rules. If it has none yet, this starts one.": "この役割のルールを表示します。まだない場合は新しく作ります。",
 })

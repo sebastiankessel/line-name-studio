@@ -337,4 +337,9 @@ T.update({
     "Keep them locked": "잠근 채로 두기",
     "Unlock all and open the studio": "모두 풀고 스튜디오 열기",
     "Passenger roles": "승객 역할", "Freight roles": "화물 역할",
+    "Level of a stop": "역의 높이",
+    "Underground": "지하",
+    "On the ground": "지상",
+    "Elevated": "고가",
+    "Shows this role's rules. If it has none yet, this starts one.": "이 역할의 규칙을 보여 줍니다. 아직 없으면 새로 하나 만듭니다.",
 })

@@ -337,4 +337,9 @@ T.update({
     "Keep them locked": "Vergrendeld houden",
     "Unlock all and open the studio": "Alles ontgrendelen, studio openen",
     "Passenger roles": "Rollen voor reizigers", "Freight roles": "Rollen voor vracht",
+    "Level of a stop": "Niveau van een halte",
+    "Underground": "Ondergronds",
+    "On the ground": "Op de grond",
+    "Elevated": "Verhoogd",
+    "Shows this role's rules. If it has none yet, this starts one.": "Toont de regels van deze rol. Heeft de rol er nog geen, dan wordt er een begonnen.",
 })

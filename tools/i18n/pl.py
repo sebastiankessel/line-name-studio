@@ -337,4 +337,9 @@ T.update({
     "Keep them locked": "Zostaw zablokowane",
     "Unlock all and open the studio": "Odblokuj wszystko i otwórz studio",
     "Passenger roles": "Role pasażerskie", "Freight roles": "Role towarowe",
+    "Level of a stop": "Poziom przystanku",
+    "Underground": "Pod ziemią",
+    "On the ground": "Na ziemi",
+    "Elevated": "Nad ziemią",
+    "Shows this role's rules. If it has none yet, this starts one.": "Pokazuje reguły tej roli. Jeśli nie ma jeszcze żadnej, zaczyna nową.",
 })

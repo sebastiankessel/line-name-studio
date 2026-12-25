@@ -324,4 +324,9 @@ T.update({
 "Rules": "Reglas",
 "Gives lines and vehicles the names, colors, roles and numbers from before, and brings the old settings back. The settings you undo stay in this window as unsaved changes. Lines you built, renamed or locked since then stay as they are.": "Devuelve a las líneas y a los vehículos los nombres, colores, roles y números de antes, y vuelve a la configuración anterior. La configuración que deshaces queda en esta ventana como cambios sin guardar. Las líneas que construiste, renombraste o bloqueaste después quedan como están.",
     "Passenger roles": "Roles de pasajeros", "Freight roles": "Roles de carga",
+    "Level of a stop": "Nivel de una parada",
+    "Underground": "Subterránea",
+    "On the ground": "A nivel del suelo",
+    "Elevated": "Elevada",
+    "Shows this role's rules. If it has none yet, this starts one.": "Muestra las reglas de este rol. Si aún no tiene ninguna, empieza una.",
 })

@@ -281,3 +281,15 @@ before and after.
 - [ ] W7. A line renamed by hand shows Name locked within about ten seconds.
 - [ ] W8. Save and rename all lines, then Undo: both finish, and the names are right.
 - [ ] W9. Turning the arrow switch off and on in K247 Control Panel changes the open Line Manager within a second.
+
+## P. Version 2.0: the level of a stop, and the Rules button of a role
+
+Levels come from the game's bridge and tunnel edges, else from the height of the stop above the ground (3 m counts as
+on the ground, `levels.NEAR`). The first time a rule asks, `stdout.txt` gets a `level of <stop>` line for every stop
+that is not on the ground or is close to the limit.
+
+- [ ] P1. A rule with Level of a stop, Any stop, Underground counts the subway lines; Elevated counts the lines on
+      bridges and raised stations. A stop on a hillside or an embankment is On the ground.
+- [ ] P2. Ports and airports are On the ground.
+- [ ] P3. Short names, Roles, Rules in the row of a new role: the Rules list opens with a first rule for that role.
+      Again: the same rule is selected, no second one.

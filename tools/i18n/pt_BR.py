@@ -337,4 +337,9 @@ T.update({
     "Keep them locked": "Manter bloqueadas",
     "Unlock all and open the studio": "Desbloquear todas e abrir o estúdio",
     "Passenger roles": "Papéis de passageiros", "Freight roles": "Papéis de carga",
+    "Level of a stop": "Nível de uma parada",
+    "Underground": "Subterrânea",
+    "On the ground": "No nível do solo",
+    "Elevated": "Elevada",
+    "Shows this role's rules. If it has none yet, this starts one.": "Mostra as regras deste papel. Se ainda não houver nenhuma, começa uma.",
 })

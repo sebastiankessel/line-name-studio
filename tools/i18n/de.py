@@ -337,4 +337,9 @@ T.update({
     "Keep them locked": "Gesperrt lassen",
     "Unlock all and open the studio": "Alle entsperren und Studio öffnen",
     "Passenger roles": "Passagierrollen", "Freight roles": "Güterrollen",
+    "Level of a stop": "Ebene einer Haltestelle",
+    "Underground": "Unterirdisch",
+    "On the ground": "Ebenerdig",
+    "Elevated": "Erhöht",
+    "Shows this role's rules. If it has none yet, this starts one.": "Zeigt die Regeln dieser Rolle. Wenn sie noch keine hat, wird eine angelegt.",
 })

@@ -337,4 +337,9 @@ T.update({
     "Keep them locked": "保持鎖定",
     "Unlock all and open the studio": "全部解鎖並開啟工作室",
     "Passenger roles": "客運角色", "Freight roles": "貨運角色",
+    "Level of a stop": "停靠站所在層",
+    "Underground": "地下",
+    "On the ground": "地面",
+    "Elevated": "高架",
+    "Shows this role's rules. If it has none yet, this starts one.": "顯示此角色的規則。如果還沒有規則，則新建一條。",
 })

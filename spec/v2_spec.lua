@@ -443,6 +443,84 @@ describe("the player's rules", function()
 		assert.truthy(fits(m, { { k = "cargo", v = "oil" }, { k = "industry" } }, oil, "FR"))
 		assert.falsy(fits(m, { { k = "cargo", v = "fish" } }, oil, "FR"))
 	end)
+	it("tell underground, ground and elevated stops apart", function()
+		local m = load()
+		local w = mock.world
+		local TYPES = api.type.enum.BaseEdgeType
+		local function at(first, last)
+			require(MOD_ID .. "::/line_name_studio/levels.lua").forget()
+			w.setLevel(205, table.unpack(first)); w.setLevel(206, table.unpack(last))
+			return m.facts.line(12)
+		end
+		local function level(v, where, no) return { { k = "level", v = v, at = where, no = no } } end
+		local f = at({ 40, TYPES.NORMAL }, { 51, TYPES.NORMAL })
+		assert.truthy(fits(m, level("under", "any"), f))
+		assert.truthy(fits(m, level("under", "first"), f))
+		assert.falsy(fits(m, level("under", "last"), f))
+		assert.truthy(fits(m, level("ground", "last"), f))
+		assert.falsy(fits(m, level("over", "any"), f))
+		assert.truthy(fits(m, level("over", "any", true), f))
+		f = at({ 58, nil, true }, { 47.5, nil, true }) -- in the station's own network; 2.5 m down is still the ground
+		assert.truthy(fits(m, level("over", "first"), f))
+		assert.truthy(fits(m, level("ground", "last"), f))
+		f = at({ 50, TYPES.BRIDGE }, { 50, TYPES.TUNNEL }) -- a street that is a bridge or a tunnel says it by itself
+		assert.truthy(fits(m, level("over", "first"), f))
+		assert.truthy(fits(m, level("under", "last"), f))
+	end)
+	it("fit no level when the game can't say, and a ship is always on the ground", function()
+		local m = load()
+		require(MOD_ID .. "::/line_name_studio/levels.lua").forget()
+		local f = m.facts.line(12) -- its stations have no terminals here
+		for _i, v in ipairs({ "under", "ground", "over" }) do assert.falsy(fits(m, { { k = "level", v = v, at = "any" } }, f)) end
+		mock.world.setLevel(205, 90, 0)
+		mock.world.setType(12, mock.world.MODES.SHIP)
+		assert.truthy(fits(m, { { k = "level", v = "ground", at = "first" } }, m.facts.line(12)))
+	end)
+	it("read no level for lines while no rule asks for one", function()
+		local m = load()
+		local n, was = 0, api.engine.terrain.getHeightAt
+		mock.world.setLevel(205, 40, 0)
+		api.engine.terrain.getHeightAt = function(p) n = n + 1; return was(p) end
+		local s = m.settings.copy(m.store.settings())
+		s.rules = { { to = "EX", when = { { k = "type", v = "B" } } } }
+		m.store.saveSettings(s)
+		m.naming.pick(m.facts.line(12), m.store.settings())
+		assert.equal(0, n)
+	end)
+	it("open from a role's Rules button, which starts the first one", function()
+		local m = load()
+		m.studio.open()
+		press(m, "Short names"); press(m, "+ Add a role")
+		local function pressRules() -- the one in the role's row; the first is the list button on top
+			local all = {}
+			local function walk(n)
+				if type(n) ~= "table" then return end
+				if n.__kind == "Button" and mock.texts(n.content or {}) == "Rules" then all[#all + 1] = n end
+				for k, v in pairs(n) do if type(v) == "table" and k ~= "meta" then walk(v) end end
+			end
+			walk(show(m))
+			for _i, b in ipairs(all) do if b.meta.tooltip then return b.onClick() end end
+			error("no Rules button in the role's row")
+		end
+		pressRules()
+		local texts = mock.texts(show(m))
+		assert.truthy(texts:find("Rule 1 of 1", 1, true), texts)
+		assert.truthy(texts:find("1. R1 New role", 1, true), texts)
+		press(m, "+ Level of a stop")
+		press(m, "Elevated")
+		assert.truthy(mock.texts(show(m)):find("Any stop: Elevated", 1, true), mock.texts(show(m)))
+		press(m, "Roles")
+		pressRules()
+		assert.truthy(mock.texts(show(m)):find("Rule 1 of 1", 1, true)) -- it has a rule now: no second one
+		press(m, "+ Add a rule")
+		assert.truthy(mock.texts(show(m)):find("2. R1 New role", 1, true))
+	end)
+	it("keep where a level is asked for", function()
+		local m = load()
+		local s = m.settings.normalize({ rules = { { to = "LC", when = { { k = "level", v = "over", at = "last" }, { k = "level", v = "under", at = "??" } } } } })
+		assert.equal("last", s.rules[1].when[1].at)
+		assert.equal("any", s.rules[1].when[2].at)
+	end)
 	it("do nothing without a filled-in condition, or for the other kind of line", function()
 		local m = load()
 		local f = m.facts.line(12)
@@ -501,7 +579,7 @@ describe("the player's rules", function()
 		end
 		press(m, "Check earlier")
 		press(m, "Remove this rule")
-		assert.truthy(mock.texts(show(m)):find("of 8", 1, true))
+		assert.truthy(mock.texts(show(m)):find("of 9", 1, true))
 	end)
 	it("move the distance that makes a line Intercity", function()
 		local m = load()

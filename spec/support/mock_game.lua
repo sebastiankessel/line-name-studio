@@ -4,7 +4,7 @@
 -- their state per recipe call order.
 local mock = {}
 
-local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8, PERSON_CAPACITY = 9, TOWN_BUILDING = 11 }
+local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8, PERSON_CAPACITY = 9, TOWN_BUILDING = 11, TRANSPORT_NETWORK = 12, BASE_EDGE = 13 }
 local MODES = { TRAM = 10, TRAIN = 11, BUS = 12, TRUCK = 13, SHIP = 14 }
 
 -- cargo ids from 0: passengers, then goods
@@ -87,6 +87,21 @@ function mock.reset()
 		add(v, CT.TRANSPORT_VEHICLE, { config = { allCaps = {} }, transportVehicleConfig = { vehicles = list } })
 	end
 
+	-- setLevel(stationGroup, z, edgeType, own): its vehicles stop at height z (the ground is at w.ground, 50), on an edge
+	-- of that type; own: the station's own network has that edge, as for trams
+	w.ground, w.nodes = 50, {}
+	w.setLevel = function(g, z, edgeType, own)
+		local node, edge = { entity = g + 5000, index = 0 }, g + 6000
+		w.components[g + 100][CT.STATION].terminals = { { vehicleNodeId = node } }
+		local e = { conns = { { entity = 1, index = 0 }, node }, geometry = { params = { pos = { { x = 0, y = 0 }, { x = 9, y = 9 } } }, height = { x = -500, y = z } } }
+		add(node.entity, CT.TRANSPORT_NETWORK, { edges = own and { e } or {} })
+		if not own then
+			add(edge, CT.TRANSPORT_NETWORK, { edges = { e } })
+			add(edge, CT.BASE_EDGE, { type = edgeType })
+			w.nodes[node.entity] = { ports = { { edgeId = { entity = edge, index = 0 } } } }
+		end
+	end
+
 	-- setType(line, mode): what its two vehicles are
 	w.setType = function(e, mode)
 		w.vehicles[e] = { e + 1000, e + 1001 }
@@ -98,7 +113,8 @@ function mock.reset()
 	api = { -- luacheck: ignore 121
 		type = {
 			ComponentType = CT,
-			enum = { TransportMode = MODES, LandUseType = { RESIDENTIAL = 0, COMMERCIAL = 1, INDUSTRIAL = 2 } },
+			enum = { TransportMode = MODES, BaseEdgeType = { NORMAL = 0, BRIDGE = 1, TUNNEL = 2 }, LandUseType = { RESIDENTIAL = 0, COMMERCIAL = 1, INDUSTRIAL = 2 } },
+			Vec2f = { new = function(x, y) return { x = x, y = y } end },
 			Vec3f = { new = function(x, y, z) return { x = x, y = y, z = z } end },
 			Vec4f = { new = function(a, b, c, d) return { a, b, c, d } end },
 		},
@@ -111,7 +127,9 @@ function mock.reset()
 				table.sort(ids)
 				for _i, e in ipairs(ids) do fn(e) end
 			end,
+			terrain = { getHeightAt = function(_p) return w.ground end },
 			system = {
+				transportNetworkSystem = { getTpNetData = function() return { getNodeData = function(_s, node) return w.nodes[node.entity] end } end },
 				lineSystem = { getLinesForPlayer = function()
 					local out = {}
 					for e, c in pairs(w.components) do if c[CT.LINE] then out[#out + 1] = e end end

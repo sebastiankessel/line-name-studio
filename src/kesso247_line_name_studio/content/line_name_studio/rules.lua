@@ -3,7 +3,7 @@
 -- own rules (guess.lua). A role is for passengers or for freight, so its rules only fit such lines.
 --
 -- A condition: { k = <id>, ... } with, by its form:
---   choice  v = the value, no = true for "is not" (type, kind, cargo)
+--   choice  v = the value, no = true for "is not" (type, kind, cargo, level); level also has at, as words have
 --   number  v = the number, op = "min" (at least), "max" (at most) or "is" (exactly)
 --   words   v = the words, at = "any", "first" or "last" stop, no = true for "does not contain"
 --   yesno   no = true for "no"
@@ -23,6 +23,7 @@ rules.CONDITIONS = {
 	{ k = "towns", form = "number", name = "Number of towns", first = 2, min = 0, max = 30, step = 1 },
 	{ k = "distance", form = "number", name = "Distance in km between the two farthest towns", first = 10, min = 0.5, max = 100, step = 0.5 },
 	{ k = "name", form = "words", name = "Words in a stop's name" },
+	{ k = "level", form = "choice", name = "Level of a stop", first = "under", at = true },
 	{ k = "cargo", form = "choice", name = "Cargo" },
 	{ k = "hub", form = "yesno", name = "One end is at a station, airport or port" },
 	{ k = "industry", form = "yesno", name = "One end is at an industry or warehouse" },
@@ -34,6 +35,7 @@ for _i, c in ipairs(rules.CONDITIONS) do rules.BY_K[c.k] = c end
 function rules.new(k)
 	local def = rules.BY_K[k]
 	local c = { k = k, v = def.first }
+	if def.at then c.at = "any" end
 	if def.form == "number" then c.op = "min" elseif def.form == "words" then c.at, c.v = "any", "" end
 	return c
 end
@@ -62,6 +64,14 @@ local function compare(n, c)
 	return n >= v
 end
 
+-- does has(stop) hold for the stops a condition is about?
+local function atStops(c, f, has)
+	local first, last = ends(f)
+	if c.at == "first" then return first ~= nil and has(first) elseif c.at == "last" then return last ~= nil and has(last) end
+	for _i, s in ipairs(f.stops or {}) do if has(s) then return true end end
+	return false
+end
+
 local TEST = {
 	type = function(c, f) return f.typeCode == c.v end,
 	kind = function(c, f) return f.kind == c.v end,
@@ -74,12 +84,9 @@ local TEST = {
 	distance = function(c, f) return compare(guess.span(f.stops or {}) / 1000, c) end,
 	name = function(c, f)
 		local words = key(text.trim(c.v))
-		local first, last = ends(f)
-		local function has(s) return s ~= nil and s.name ~= nil and key(s.name):find(words, 1, true) ~= nil end
-		if c.at == "first" then return has(first) elseif c.at == "last" then return has(last) end
-		for _i, s in ipairs(f.stops or {}) do if has(s) then return true end end
-		return false
+		return atStops(c, f, function(s) return s.name ~= nil and key(s.name):find(words, 1, true) ~= nil end)
 	end,
+	level = function(c, f) return atStops(c, f, function(s) return s.level ~= nil and s.level() == c.v end) end,
 	hub = function(_c, f)
 		local first, last = ends(f)
 		return first ~= nil and (first.hub or last.hub) and true or false
@@ -136,6 +143,7 @@ function rules.clean(stored, own)
 						n.v = type(c.v) == "string" and c.v or ""
 						n.at = (c.at == "first" or c.at == "last") and c.at or "any"
 					elseif def.form == "choice" then n.v = type(c.v) == "string" and c.v or def.first end
+					if def.at then n.at = (c.at == "first" or c.at == "last") and c.at or "any" end
 					rule.when[#rule.when + 1] = n
 				end
 			end

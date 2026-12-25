@@ -7,6 +7,7 @@ local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
 local roles = require(MOD .. "::/line_name_studio/roles.lua")
 local guess = require(MOD .. "::/line_name_studio/guess.lua")
+local levels = require(MOD .. "::/line_name_studio/levels.lua")
 
 local facts = {}
 
@@ -521,6 +522,12 @@ function facts.readLine(entity, lastLoad, lastType)
 		s.x, s.y = positionOf(r.station)
 		s.hubName = hubNear(s.group, s.x, s.y)
 		s.hub = s.hubName ~= nil
+		-- read when a rule asks: most players have none that does. Ships and aircraft have no such level, and the
+		-- ground under a port is the bottom of the sea.
+		if o.typeCode ~= "S" and o.typeCode ~= "A" and o.typeCode ~= "H" then
+			local terminal = r.stop.terminal
+			s.level = function() return levels.of(r.station, terminal, s.name) end
+		else s.level = function() return "ground" end end
 		stops[i] = s
 	end
 	local typeCode = o.typeCode

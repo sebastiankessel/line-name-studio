@@ -70,6 +70,8 @@ local function rolesView(ctx)
 			ui.text(tr("Works like {role}", { role = like.code .. " " .. like.name }), ui.WHITE, { width = 250,
 				tooltip = ui.wrap(tr("Makes it a passenger or a freight role. Like Local, it can show the direction; like Shuttle, its names end at the station, airport or port."), 60) }),
 			ui.button(">", turn(1), { width = 32 }), ui.gap(12, 1),
+			ui.button(tr("Rules"), function() list.reset(ctx.st); tabRules.show(ctx, r.key) end,
+				{ width = 110, tooltip = tr("Shows this role's rules. If it has none yet, this starts one.") }), ui.gap(6, 1),
 			ui.button(tr("Remove"), function()
 				change(r.key, function(_o, x, i)
 					table.remove(x.ownRoles, i)
