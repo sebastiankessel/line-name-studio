@@ -14,6 +14,7 @@
 local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
+local blocks = require(MOD .. "::/line_name_studio/blocks.lua")
 local numbering = require(MOD .. "::/line_name_studio/numbering.lua")
 
 local store = {}
@@ -192,6 +193,27 @@ local function shareSwitch(d, section, key, on)
 		if (d.sharedAt or 0) >= at then d.sharedAt = file.savedAt end
 	end)
 	if not ok then log.once("could not share a switch: " .. tostring(err)) end
+end
+
+-- studio.lua: function(fn) that makes a change in the edits no save button has taken yet
+store.onEdit = nil
+
+--- Adds a block, with a separator before it, at the end of the pattern a role uses. For the line window, so it
+-- takes effect at once: in the settings in use and in the edits not applied yet.
+function store.addBlock(roleKey, kind, id)
+	local d = store.data()
+	if store.readFailed then return end
+	local function add(s)
+		local p = settings.patternFor(s, roleKey, kind)
+		if blocks.has(p, id) then return end
+		p[#p + 1] = { b = "sep", text = " | " }
+		p[#p + 1] = blocks.new(id)
+	end
+	add(d.settings)
+	if d.draft then add(d.draft) end
+	if store.onEdit then store.onEdit(add) end
+	if d.started then share(d) end
+	store.write()
 end
 
 --- Sets one switch of the Settings tab at once, from K247 Control Panel. Everything else stays: the edits not

@@ -168,12 +168,9 @@ end
 local function ctxFor(entity, f, d, lang, rolesKey)
 	local rec = store.line(entity)
 	local r = rolesKey or naming.roleOf(entity, f, rec, d)
-	local view = r and naming.role(r, d, lang) or nil
-	return {
-		roleCode = view and view.code, roleName = view and view.name, roleKey = r,
-		number = store.numberFor(entity, r, f.typeCode),
-		short = naming.short(d), limit = d.limit, lineName = facts.name(entity), vehicleNumber = 1,
-	}
+	local c = naming.context(entity, d, lang, r, store.numberFor(entity, r, f.typeCode))
+	c.lineName, c.vehicleNumber = facts.name(entity), 1
+	return c
 end
 
 -- what the selected block does: one plain sentence, what it gives on your own lines, and when it
@@ -226,6 +223,8 @@ local function optionsPanel(ctx, b, def, sel)
 					function() set(o.key, math.max(o.min, n - 1)) end,
 					function() set(o.key, math.min(o.max, n + 1)) end,
 					{ canMinus = n > o.min, canPlus = n < o.max })
+			elseif o.kind == "text" and o.own then
+				rows[#rows + 1] = ui.ownField(value, tr(o.own), function(v) set(o.key, v) end, { width = 200, maxLength = o.maxLength })
 			elseif o.kind == "text" then
 				rows[#rows + 1] = ui.field(value, function(v) set(o.key, v) end, { width = 200, maxLength = o.maxLength, live = true })
 			end

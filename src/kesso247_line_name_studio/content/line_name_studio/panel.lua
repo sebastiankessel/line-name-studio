@@ -10,6 +10,8 @@ local log = require(MOD .. "::/line_name_studio/log.lua")
 local ui = require(MOD .. "::/line_name_studio/ui.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local roles = require(MOD .. "::/line_name_studio/roles.lua")
+local blocks = require(MOD .. "::/line_name_studio/blocks.lua")
+local settings = require(MOD .. "::/line_name_studio/settings.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
@@ -103,6 +105,26 @@ local function body(entity, version, bump)
 			or tr("Color auto: the role sets the color. Click to keep the color as it is."))),
 	})
 
+	-- the nickname, and an offer to add its block when the line's name has no place for it
+	local nick = ui.hbox({
+		ui.small(tr("Nickname"), ui.MUTED),
+		ui.gap(8, 1),
+		ui.field(rec.nick or "", function(v)
+			if v == (rec.nick or "") then return end
+			naming.setNickname(entity, v)
+			bump()
+		end, { width = 220, maxLength = naming.NICKNAME, tooltip = tr("A name of your own for this line. The Nickname block puts it in the name.") }),
+	})
+	local offer
+	if rec.nick and roleKey and not blocks.has(settings.patternFor(s, roleKey, f and f.kind), "nickname") then
+		offer = ui.button(tr("Add the Nickname block to the names"), function()
+			store.addBlock(roleKey, f and f.kind, "nickname")
+			if not nameLocked then naming.update(entity, { force = true }) end
+			store.flush()
+			bump()
+		end, { padding = { 6, 10, 6, 10 }, tooltip = ui.wrap(tr("These names have no Nickname block yet. This adds it at the end of the pattern this line uses. Lines without a nickname keep their names."), 60) })
+	end
+
 	local rows = {
 		paxRow,
 		ui.gap(1, 4),
@@ -111,7 +133,13 @@ local function body(entity, version, bump)
 		helpLine,
 		ui.gap(1, 6),
 		locks,
+		ui.gap(1, 6),
+		nick,
 	}
+	if offer then
+		rows[#rows + 1] = ui.gap(1, 4)
+		rows[#rows + 1] = offer
+	end
 	if gameColors and not noButton then
 		rows[#rows + 1] = ui.gap(1, 4)
 		rows[#rows + 1] = gameColors

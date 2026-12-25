@@ -46,6 +46,16 @@ store.onSwitch = function(section, key, on)
 	end
 end
 
+-- so does a block added in the line window
+store.onEdit = function(fn)
+	if session.draft then
+		local copy = settings.copy(session.draft)
+		fn(copy)
+		session.draft = copy
+	end
+	store.switches = store.switches + 1 -- an open window shows it
+end
+
 local Window
 
 -- the count of lines a Save renames, worked out once per draft

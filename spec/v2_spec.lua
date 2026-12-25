@@ -149,3 +149,77 @@ describe("undo of the last rename", function()
 		assert.truthy(text:find("of 25 characters", 1, true), text)
 	end)
 end)
+
+local function stop(town, name, group) return { name = name or (town .. " Stop"), town = town, townKey = town, group = group } end
+
+describe("the Via block", function()
+	local function via(m, stops, over)
+		local b = m.blocks.new("via")
+		for k, v in pairs(over or {}) do b[k] = v end
+		return m.engine.render({ m.blocks.new("route"), b }, { kind = "pax", typeCode = "R", stops = stops }, { roleKey = "IC", limit = over and over.limit or 60 })
+	end
+	it("writes the towns between the ends", function()
+		local m = load()
+		local A, B, C, D, E = stop("Jujuy", nil, 1), stop("Salta", nil, 2), stop("Tucumán", nil, 3), stop("Rosario", nil, 4), stop("La Plata", nil, 5)
+		assert.equal("Jujuy – Tucumán via Salta", (via(m, { A, B, C })))
+		assert.equal("Jujuy – Tucumán via Salta", (via(m, { A, B, C, B }))) -- out and back
+		assert.equal("Jujuy – La Plata via Tucumán", (via(m, { A, B, C, D, E })))
+		assert.equal("Jujuy – La Plata via Salta, Rosario", (via(m, { A, B, C, D, E }, { max = 2 })))
+		assert.equal("Jujuy – La Plata por SAL, TUC, ROS", (via(m, { A, B, C, D, E }, { max = 3, source = "codes", word = "por" })))
+		assert.equal("Jujuy – Tucumán via Salta Stop", (via(m, { A, B, C }, { source = "stops" })))
+		assert.equal("Jujuy – Tucumán", (via(m, { A, stop("Jujuy", "Jujuy East", 9), C })))
+	end)
+	it("goes before the route gets shorter", function()
+		local m = load()
+		assert.equal("Jujuy – Tucumán", (via(m, { stop("Jujuy", nil, 1), stop("Salta", nil, 2), stop("Tucumán", nil, 3) }, { limit = 20 })))
+	end)
+end)
+
+describe("nicknames", function()
+	local params = { entityId = 12, ownershipState = "Player" }
+	local function field(node)
+		if type(node) ~= "table" then return nil end
+		if node.__kind == "TextInputField" then return node end
+		for k, v in pairs(node) do
+			local f = k ~= "meta" and type(v) == "table" and field(v)
+			if f then return f end
+		end
+	end
+	it("are typed in the line window, which offers to add the block", function()
+		local m = load()
+		m.store.saveSettings(m.store.settings())
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		local before = names()
+		field(mock.render(m.panel.render, params)).onValueChange("  Southern Arrow ")
+		assert.equal("Southern Arrow", m.store.line(12).nick)
+		assert.same(before, names())
+		mock.find(mock.render(m.panel.render, params), "Add the Nickname block").onClick()
+		assert.equal(before[3] .. " | Southern Arrow", mock.world.names[12])
+		assert.is_nil(mock.find(mock.render(m.panel.render, params), "Add the Nickname block"))
+		m.auto.renameAll(m.facts.lines())
+		run(m)
+		assert.equal(before[1], mock.world.names[10])
+		field(mock.render(m.panel.render, params)).onValueChange("")
+		assert.equal(before[3], mock.world.names[12])
+	end)
+	it("wait while the name is locked", function()
+		local m = load()
+		m.naming.update(12)
+		m.store.addBlock("SH", "pax", "nickname")
+		m.naming.setLock(12, "name", true)
+		local before = mock.world.names[12]
+		m.naming.setNickname(12, "Arrow")
+		assert.equal(before, mock.world.names[12])
+		m.naming.setLock(12, "name", false)
+		assert.equal(before .. " | Arrow", mock.world.names[12])
+	end)
+	it("add the block to the edits of an open window too", function()
+		local m = load()
+		local d = m.settings.copy(m.store.settings())
+		d.limit = 80
+		m.store.saveDraft(d)
+		m.store.addBlock("LC", "pax", "nickname")
+		assert.truthy(m.blocks.has(m.store.draft().patterns.pax, "nickname"))
+		assert.falsy(m.blocks.has(m.store.draft().patterns.freight, "nickname"))
+	end)
+end)

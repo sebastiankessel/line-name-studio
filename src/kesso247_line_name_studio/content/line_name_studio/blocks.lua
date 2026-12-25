@@ -9,7 +9,8 @@ blocks.MAX_SEPARATOR = 5
 blocks.ROUTE_JOIN = " – "
 
 --- Options: list of { key, label, choices = { { value, label } } } (a switch), or kind = "number"
--- (min, max) or kind = "text" (max length). The first choice is the default.
+-- (min, max) or kind = "text" (max length; own = the text, an English key, that an empty one stands for). The first
+-- choice is the default.
 local SHORT = { key = "short", label = "Use short names", choices = { { false, "Off" }, { true, "On" } } }
 
 blocks.LIST = {
@@ -34,6 +35,16 @@ blocks.LIST = {
 			{ key = "once", label = "Town name only once", choices = { { true, "On" }, { false, "Off" } } },
 			{ key = "hub", label = "Shuttle lines: end at the nearest hub", choices = { { "near", "On" }, { "off", "Off" } } },
 		} },
+	{ id = "via", name = "Via", help = "The towns a line passes between its two ends, such as via Salta. A town at either end does not count. With more towns than you allow, the ones in the middle show. When the name is over the length limit, this block goes first.",
+		empty = "Left out when the line passes no other town.",
+		options = {
+			{ key = "source", label = "Write as", choices = { { "towns", "Towns" }, { "stops", "Stops" }, { "codes", "Town codes" } } },
+			{ key = "max", label = "Up to", kind = "number", min = 1, max = 3, default = 1 },
+			SHORT,
+			{ key = "word", label = "Word before", kind = "text", maxLength = 10, own = "via" },
+		} },
+	{ id = "nickname", name = "Nickname", help = "A name of your own for one line, such as Southern Arrow. You type it in the line's window, under the roles.",
+		empty = "Left out while the line has no nickname, together with the separator next to it.", options = {} },
 	{ id = "first_stop", name = "First stop", help = "The name of the line's first stop, such as Neuquén Plaza.",
 		empty = "Always filled in.", options = { SHORT } },
 	{ id = "last_stop", name = "Last stop", help = "The name of the line's last stop, such as Cipolletti Depot. On a line that goes out and back, the last stop is where it turns back.",
@@ -189,6 +200,12 @@ function blocks.migrate(b)
 		return { b = b.b == "first_stop" and "first_town" or "last_town", as = "name", short = b.short }
 	end
 	return b
+end
+
+--- Does a pattern have a block?
+function blocks.has(pattern, id)
+	for _i, b in ipairs(pattern or {}) do if b.b == id then return true end end
+	return false
 end
 
 --- Does a pattern have the block that keeps two names apart (Number, or Vehicle number)?

@@ -9,6 +9,7 @@ local engine = require(MOD .. "::/line_name_studio/engine.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
+local text = require(MOD .. "::/line_name_studio/text.lua")
 
 local naming = {}
 
@@ -90,6 +91,16 @@ function naming.lineColor(f, roleKey, s, lang)
 	return nil
 end
 
+--- What engine.render needs about a line besides its facts.
+function naming.context(entity, s, lang, roleKey, number)
+	local rec = store.line(entity) or {}
+	local view = roleKey and naming.role(roleKey, s, lang) or {}
+	return {
+		roleCode = view.code, roleName = view.name, roleKey = roleKey, number = number,
+		short = naming.short(s), limit = s.limit, nickname = rec.nick, viaWord = i18n.tr("via"),
+	}
+end
+
 --- Notes on a record whether its role is the mod's guess, and from which stops and cargo.
 local function noteGuess(rec, source, f)
 	if source == "guess" then rec.guessed = guessKey(f)
@@ -104,13 +115,9 @@ function naming.nameFor(entity, f, s, lang, opts)
 	local roleKey, source = opts.role, "set"
 	if roleKey == nil then roleKey, source = naming.roleOf(entity, f, rec, s) end
 	if roleKey == nil then return nil end
-	local view = naming.role(roleKey, s, lang)
 	local number = store.numberFor(entity, roleKey, f.typeCode)
 	local pattern = settings.patternFor(s, roleKey, f.kind)
-	local name, info = engine.render(pattern, f, {
-		roleCode = view.code, roleName = view.name, number = number, roleKey = roleKey,
-		short = naming.short(s), limit = s.limit,
-	})
+	local name, info = engine.render(pattern, f, naming.context(entity, s, lang, roleKey, number))
 	return name, info, roleKey, number, source
 end
 
@@ -298,21 +305,19 @@ end
 -- has). joinedOnly: paint only the vehicles that were not in the line's vehicle signature yet, so the
 -- others keep a color the player gave them.
 function naming.updateVehicles(entity, f, rec, s, lang, lineName, lineColor, joinedOnly)
-	local view = rec.role and naming.role(rec.role, s, lang) or nil
 	local pattern = settings.patternFor(s, rec.role, f.kind, "vehicle")
 	local vehicles = facts.vehicles(entity)
 	if vehicles == nil then return end
 	local before = "," .. (joinedOnly and rec.vsig or "") .. ","
 	rec.vsig = facts.vehicleSignature(vehicles)
 	local toPaint = {}
+	local ctx = naming.context(entity, s, lang, rec.role, rec.n)
+	ctx.lineName = lineName
 	for i, v in ipairs(vehicles) do
 		if s.vehicle.on then
 			local vi = facts.vehicleInfo(v)
-			local name = engine.render(pattern, f, {
-				roleCode = view and view.code, roleName = view and view.name, number = rec.n, roleKey = rec.role,
-				lineName = lineName, vehicleNumber = i, short = naming.short(s), limit = s.limit,
-				model = vi.model, year = vi.year,
-			})
+			ctx.vehicleNumber, ctx.model, ctx.year = i, vi.model, vi.year
+			local name = engine.render(pattern, f, ctx)
 			if name ~= "" and name ~= facts.name(v) then facts.setName(v, name) end
 		end
 		if not before:find("," .. tostring(v) .. ",", 1, true) then toPaint[#toPaint + 1] = v end
@@ -400,6 +405,18 @@ function naming.setRole(entity, roleKey)
 	local result = naming.update(entity, { role = roleKey })
 	store.flush()
 	return result
+end
+
+naming.NICKNAME = 30 -- the longest nickname, in characters
+
+--- Gives a line a nickname (empty: none) and names it again, unless its name is locked.
+function naming.setNickname(entity, value)
+	local rec = store.line(entity) or {}
+	value = text.trim(value or "")
+	rec.nick = value ~= "" and text.cut(value, naming.NICKNAME) or nil
+	store.setLine(entity, rec)
+	naming.update(entity, { force = true })
+	store.flush()
 end
 
 --- Locks or unlocks a line's name or color. Unlocking the name renames the line right away.
