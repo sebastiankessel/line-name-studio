@@ -165,11 +165,12 @@ end
 
 -- help and options for the selected block -----------------------------------------------------------
 
-local function ctxFor(entity, f, d, lang, rolesKey)
+local function ctxFor(entity, f, d, lang, rolesKey, plan)
 	local rec = store.line(entity)
 	local r = rolesKey or naming.roleOf(entity, f, rec, d)
-	local c = naming.context(entity, d, lang, r, store.numberFor(entity, r, f.typeCode))
+	local c = naming.context(entity, d, lang, r, (naming.number(entity, f, d, r, plan)))
 	c.lineName, c.vehicleNumber = facts.name(entity), 1
+	c.home = engine.homeStop(settings.patternFor(d, r, f.kind), f, r)
 	return c
 end
 
@@ -267,10 +268,11 @@ local function preview(ctx, pattern, samples)
 		end
 		rows[#rows + 1] = ui.gap(1, 8)
 	end
+	local plan = #samples > 0 and naming.plan(d) or nil
 	for _i, s in ipairs(samples) do
-		local c = ctxFor(s.entity, s.facts, d, lang, s.role)
+		local c = ctxFor(s.entity, s.facts, d, lang, s.role, plan)
 		if ctx.mode == "vehicle" then
-			local lineName = naming.nameFor(s.entity, s.facts, d, lang, { role = s.role })
+			local lineName = naming.nameFor(s.entity, s.facts, d, lang, { role = s.role, plan = plan })
 			if lineName and lineName ~= "" then c.lineName = lineName end
 			local vehicles = facts.vehicles(s.entity) or {}
 			for v = 1, math.min(2, #vehicles) do
@@ -342,6 +344,10 @@ function M.render(ctx)
 	if not blocks.keepsApart(pattern, mode) then
 		middle[#middle + 1] = ui.small(mode == "vehicle" and tr("Without the Vehicle number block, two vehicles can get the same name.")
 			or tr("Without the Number block, two lines can get the same name."), ui.AMBER)
+	end
+	if not blocks.showsTown(pattern, mode == "vehicle" and settings.patternFor(d, target, kind) or nil) then
+		middle[#middle + 1] = ui.small(mode == "vehicle" and tr("Line numbers count in each town. Add the Town block, or two vehicles can get the same name.")
+			or tr("Numbers count in each town. Add the Route or the First town block, or two lines can get the same name."), ui.AMBER)
 	end
 	middle[#middle + 1] = ui.small(tr("Separators are blocks with lighter edges. Select one to change it."))
 	middle[#middle + 1] = ui.gap(1, 10)

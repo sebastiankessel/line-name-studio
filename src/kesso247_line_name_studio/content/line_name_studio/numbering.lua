@@ -1,11 +1,13 @@
---- Line numbers: one count per role and type (XF-TM-001, XF-TM-002, XF-R-001, ...). A line keeps
--- its number; a new line gets the smallest number its group doesn't use yet.
+--- Line numbers: one count per role and type (XF-TM-001, XF-TM-002, XF-R-001, ...), on the whole map or in each
+-- town (the Number block's Count option). A line keeps its number; a new line gets the smallest number its group doesn't use yet.
 local numbering = {}
 
---- The group a number counts in.
-function numbering.group(role, typeCode)
-	return tostring(role or "-") .. "/" .. tostring(typeCode or "-")
+--- The group a number counts in. town: the town's key when numbers count in each town (numbering.NO_TOWN for a
+-- line outside every town), nil when they count on the whole map.
+function numbering.group(role, typeCode, town)
+	return tostring(role or "-") .. "/" .. tostring(typeCode or "-") .. (town and "/" .. tostring(town) or "")
 end
+numbering.NO_TOWN = "0"
 
 --- The smallest number from 1 up that isn't in used (a set of numbers).
 function numbering.nextFree(used)

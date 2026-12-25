@@ -223,3 +223,93 @@ describe("nicknames", function()
 		assert.falsy(m.blocks.has(m.store.draft().patterns.freight, "nickname"))
 	end)
 end)
+
+describe("numbers that count in each town", function()
+	local M
+	-- buses in Santa Cruz (stops 200 to 202) and Neuquén (206, 207), all Local
+	local function world()
+		local m = load()
+		M = mock.world.MODES
+		mock.world.addLine(20, "a", { 200, 201 }, M.BUS, { 0 })
+		mock.world.addLine(21, "b", { 206, 207 }, M.BUS, { 0 })
+		mock.world.addLine(22, "c", { 201, 202 }, M.BUS, { 0 })
+		mock.world.addLine(23, "d", { 206, 207 }, M.BUS, { 0 })
+		for _i, e in ipairs({ 20, 21, 22, 23 }) do m.store.setLine(e, { role = "LC" }) end
+		m.store.saveSettings(m.store.settings())
+		m.auto.renameAll(m.facts.lines())
+		run(m)
+		return m
+	end
+	local function perTown(m, on)
+		local s = m.settings.copy(m.store.settings())
+		for _i, b in ipairs(s.patterns.pax) do if b.b == "number" then b.count = on == false and "map" or "town" end end
+		return s
+	end
+	local function save(m, s)
+		m.naming.clearCache()
+		m.store.saveSettings(s)
+		m.auto.renameAll(m.facts.lines())
+		run(m)
+	end
+	local function numbers(m)
+		local out = {}
+		for i, e in ipairs({ 20, 21, 22, 23 }) do out[i] = tonumber(mock.world.names[e]:match("%-(%d+)")) end
+		return out
+	end
+	it("start at 1 in every town, with the oldest line first", function()
+		local m = world()
+		assert.same({ 1, 2, 3, 4 }, numbers(m))
+		save(m, perTown(m))
+		assert.same({ 1, 1, 2, 2 }, numbers(m))
+		mock.world.addLine(24, "e", { 200, 202 }, M.BUS, { 0 })
+		m.naming.setRole(24, "LC")
+		assert.truthy(mock.world.names[24]:find("^LC%-B%-003"), mock.world.names[24])
+		save(m, perTown(m, false))
+		assert.same({ 1, 2, 3, 4 }, numbers(m))
+	end)
+	it("show in the count before the save", function()
+		local m = world()
+		assert.equal(3, (m.naming.countChanges(perTown(m), "en")))
+	end)
+	it("leave a locked name its number", function()
+		local m = world()
+		m.naming.setLock(22, "name", true) -- 003 in Santa Cruz
+		m.naming.setLock(23, "name", true) -- 004 in Neuquén
+		mock.world.addLine(24, "e", { 200, 202 }, M.BUS, { 0 })
+		mock.world.addLine(25, "f", { 200, 202 }, M.BUS, { 0 })
+		m.store.setLine(24, { role = "LC" }); m.store.setLine(25, { role = "LC" })
+		save(m, perTown(m))
+		assert.same({ 1, 1, 3, 4 }, numbers(m))
+		assert.truthy(mock.world.names[24]:find("^LC%-B%-002"), mock.world.names[24])
+		assert.truthy(mock.world.names[25]:find("^LC%-B%-004"), mock.world.names[25])
+	end)
+	it("go to the town a shuttle serves, not to its hub", function()
+		local m = load()
+		local f = { kind = "pax", typeCode = "B", stops = { stop("Salta", "Airport", 1), stop("Jujuy", nil, 2) } }
+		f.stops[1].hub = true
+		local route = { m.blocks.new("route") }
+		assert.equal("Jujuy", m.engine.homeStop(route, f, "SH").town)
+		assert.equal("Salta", m.engine.homeStop(route, f, "RG").town)
+		assert.equal("Salta", m.engine.homeStop({ m.blocks.new("first_town") }, f, "SH").town)
+	end)
+	it("need the town in line and vehicle names", function()
+		local m = load()
+		local n, v = m.blocks.new("number"), m.blocks.defaultPattern("pax", "vehicle")
+		n.count = "town"
+		assert.falsy(m.blocks.showsTown({ n }))
+		assert.truthy(m.blocks.showsTown({ n, m.blocks.new("route") }))
+		assert.truthy(m.blocks.showsTown({ m.blocks.new("number") }))
+		assert.falsy(m.blocks.showsTown(v, { n }))
+		v[#v + 1] = m.blocks.new("town", "vehicle")
+		assert.truthy(m.blocks.showsTown(v, { n }))
+	end)
+	it("write the town in vehicle names", function()
+		local m = world()
+		local s = perTown(m)
+		s.vehicle.on = true
+		s.vehicle.pax = { { b = "town", as = "code" }, { b = "sep", text = "-" }, { b = "line_number", width = 1 }, { b = "sep", text = "." }, { b = "vehicle_number", width = 1 } }
+		save(m, s)
+		assert.equal("SC-2.1", mock.world.names[1022])
+		assert.equal("NEU-2.2", mock.world.names[1024])
+	end)
+end)

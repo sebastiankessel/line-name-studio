@@ -4,7 +4,7 @@
 --
 -- Save data: { v = 1, started = true once the player pressed Save, settings = {...},
 --   lines = { [lineKey] = { role, guessed (the mod guessed the role: the sig it guessed from), t (type
---   code), n (number), nameLock, colorLock, name (last name the mod wrote), prev (the name before it),
+--   code), n (number), g (the town the number counts in, nil: the whole map), nick (nickname), nameLock, colorLock, name (last name the mod wrote), prev (the name before it),
 --   sig (stops and cargo when last named), vsig (its vehicles when they were last named), vcol (the
 --   line color they were last painted in, with Follow the line), planned (the Auto-Rename dialog asked for name; true until the line has it), load (what its vehicles are for:
 --   pax, freight or both), ran (what its vehicles are: a type code) } }, sharedAt,
@@ -108,20 +108,26 @@ function store.prune(alive)
 	return removed
 end
 
---- The number a line gets in its role and type: the one it has if nobody else in the group has it,
--- else the smallest free one.
-function store.numberFor(entity, role, typeCode)
+--- Does a record's number stand in a role, type and town? A locked name keeps showing its number, so that one stays
+-- its own when the way of counting changes.
+function store.holds(rec, role, typeCode, town)
+	return rec ~= nil and rec.n ~= nil and rec.role == role and rec.t == typeCode and (rec.g == town or rec.nameLock == true)
+end
+
+--- The number a line gets in its role and type (and town, when they count in each town): the one it has if nobody
+-- else in the group has it, else the smallest free one.
+function store.numberFor(entity, role, typeCode, town)
 	local key = store.key(entity)
 	local rec = store.data().lines[key] or {}
-	local group = numbering.group(role, typeCode)
+	local group = numbering.group(role, typeCode, town)
 	local used = {}
 	for k, r in pairs(store.data().lines) do
-		if k ~= key and r.n and numbering.group(r.role, r.t) == group then used[r.n] = true end
+		if k ~= key and r.n and numbering.group(r.role, r.t, r.g) == group then used[r.n] = true end
 	end
 	for k, p in pairs(pending) do
 		if k ~= key and store.data().lines[k] == nil and p.group == group then used[p.n] = true end
 	end
-	if rec.n and rec.role == role and rec.t == typeCode and not used[rec.n] then return rec.n end
+	if store.holds(rec, role, typeCode, town) and not used[rec.n] then return rec.n end
 	local mine = pending[key]
 	if store.data().lines[key] == nil and mine and mine.group == group and not used[mine.n] then return mine.n end
 	local n = numbering.nextFree(used)

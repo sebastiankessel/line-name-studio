@@ -9,7 +9,7 @@
 --   roleKey = "XF", roleCode = "XF", roleName = "Transfer", number = 2,
 --   short = { towns = { [townKey] = { short =, code = } }, words = { { from =, to = } }, cargo = { [key] = short } },
 --   limit = 60, nickname = "Southern Arrow" or nil, viaWord = "via" (the Via block's word in the game's language),
---   -- vehicle names only: lineName, vehicleNumber, model, year
+--   -- vehicle names only: lineName, vehicleNumber, model, year, home (engine.homeStop of the line)
 -- }
 local MOD = "kesso247_line_name_studio"
 local text = require(MOD .. "::/line_name_studio/text.lua")
@@ -166,6 +166,20 @@ local function hubEnd(facts, stops, ctx, b)
 	return nil
 end
 
+--- The stop a line's name starts with, for its town: the first one, or on a Shuttle line that ends at the hub the
+-- stop at its other end. nil for a line without stops.
+function engine.homeStop(pattern, facts, roleKey)
+	local stops = wayOut(facts)
+	for _i, b in ipairs(pattern or {}) do
+		if b.b == "first_town" or b.b == "first_stop" then break end
+		if b.b == "route" then
+			if #stops >= 2 and (b.source or "towns") == "towns" and hubEnd(facts, stops, { roleKey = roleKey }, b) == 1 then return stops[#stops] end
+			break
+		end
+	end
+	return stops[1]
+end
+
 --- The route items, before they are joined.
 local function routeItems(b, facts, short, over, ctx)
 	local stops = wayOut(facts)
@@ -274,6 +288,11 @@ local function value(b, facts, ctx, over)
 		return viaText(b, facts, ctx, b.short or over.short)
 	elseif id == "nickname" then
 		return ctx.nickname
+	elseif id == "town" then
+		local s = ctx.home
+		if s == nil or s.town == nil or s.town == "" then return nil end
+		if b.as == "name" then return stopTown(s, b.short or over.short, short) end
+		return engine.townCode(s.town, s.townKey, short)
 	elseif id == "first_stop" or id == "last_stop" then
 		if #stops == 0 or (id == "last_stop" and #stops < 2) then return nil end
 		local s = id == "first_stop" and stops[1] or stops[#stops]

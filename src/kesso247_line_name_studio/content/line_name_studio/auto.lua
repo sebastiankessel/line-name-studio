@@ -38,8 +38,15 @@ end
 -- settings changed (default: they didn't).
 function auto.renameAll(entities, onDone, was)
 	undo.begin(was)
+	facts.begin()
+	local ok, plan = pcall(naming.plan, store.settings())
+	facts.finish()
+	if not ok then
+		log.once("could not work out the numbers of all lines: " .. tostring(plan))
+		plan = nil
+	end
 	start("rename", entities, function(e)
-		return undo.record(e, function() return naming.update(e, { force = true }) end) == "renamed"
+		return undo.record(e, function() return naming.update(e, { force = true, plan = plan }) end) == "renamed"
 	end, undo.finish, onDone)
 end
 
