@@ -104,6 +104,7 @@ function mock.reset()
 		},
 		engine = {
 			getComponent = comp,
+			entityExists = function(e) return w.components[e] ~= nil end,
 			forEachEntityWithComponent = function(fn, ct)
 				local ids = {}
 				for e, c in pairs(w.components) do if c[ct] then ids[#ids + 1] = e end end
@@ -221,10 +222,11 @@ function mock.reset()
 			mock.step = fn -- the innermost recipe's
 			mock.steps[#mock.steps + 1] = fn -- all of them, the outermost recipe's first
 		end,
+		onStepTimer = function(fn) mock.timers[#mock.timers + 1] = fn end,
 		onEvent = function() end,
 	}
 	-- the Line Manager's pieces, and the game's table of replaced recipes
-	mock.recipeName, mock.time, mock.widths, mock.steps = nil, 0, {}, {}
+	mock.recipeName, mock.time, mock.widths, mock.steps, mock.timers = nil, 0, {}, {}, {}
 	local line_react_util = {}
 	_react = { recipeReplace = {}, originalRecipeFn = {} } -- luacheck: ignore 121
 	mock.recipeIds = {}
@@ -272,7 +274,7 @@ end
 
 --- Renders a recipe like the game: hooks start from the first slot on each call.
 function mock.render(fn, params)
-	mock.hooks.i, mock.steps = 0, {}
+	mock.hooks.i, mock.step, mock.steps, mock.timers = 0, nil, {}, {}
 	return fn(params)
 end
 

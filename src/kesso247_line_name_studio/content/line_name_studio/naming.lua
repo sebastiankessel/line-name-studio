@@ -46,8 +46,16 @@ end
 --- The facts of a line. Its record remembers what its vehicles were and what they were for, so a line
 -- that has none for a while (sold, to be replaced) keeps its type and stays passengers or freight.
 function naming.read(entity)
+	return naming.readWith(facts.line, entity)
+end
+
+--- Like naming.read, but only what the signature is made of (facts.outline): enough to see that a line changed.
+function naming.outline(entity) return naming.readWith(facts.outline, entity) end
+
+-- reader: facts.line or facts.outline.
+function naming.readWith(reader, entity)
 	local rec = store.line(entity)
-	local f = facts.line(entity, rec and rec.load, rec and rec.ran)
+	local f = reader(entity, rec and rec.load, rec and rec.ran)
 	if f and rec and ((f.load and rec.load ~= f.load) or (f.ran and rec.ran ~= f.ran)) then
 		noteVehicles(rec, f)
 		store.touch()
@@ -304,10 +312,20 @@ end
 -- stops and cargo didn't change; opts.plan: naming.plan, when all lines are named; opts.repick picks
 -- its role again. Returns "renamed", "same", "locked" or nil (unreadable, or no role yet).
 function naming.update(entity, opts)
+	if facts.running() then return naming.updateNow(entity, opts) end
+	facts.begin() -- a name is written once and stays: read everything it is made of now
+	local ok, result = pcall(naming.updateNow, entity, opts)
+	facts.finish()
+	if not ok then error(result, 0) end
+	return result
+end
+
+-- naming.update inside a batch (facts.begin).
+function naming.updateNow(entity, opts)
 	opts = opts or {}
 	local s = store.settings()
 	local lang = i18n.lang()
-	local f = opts.facts or naming.read(entity)
+	local f = naming.read(entity)
 	if f == nil then return nil end
 	cache[entity] = f
 	local rec = store.line(entity) or {}
@@ -384,6 +402,8 @@ end
 
 -- What each vehicle was made of at the last look (facts.partsKey), to find replaced ones.
 local parts = {}
+naming.PARTS_PER_LOOK = 5 -- vehicles of a line checked for it per look: the parts are the most there is to read
+local partsAt = {} -- by line: the vehicle checked last
 
 -- Paints vehicles; the ones that have the color already get no command.
 local function paint(vehicles, hex)
@@ -441,11 +461,15 @@ local function followColor(entity, rec, vehicles)
 	if rec.colorLock or store.settings().colors.vehicle ~= "line" then return false end
 	local now = currentColor(entity)
 	local replaced = {}
-	for _i, v in ipairs(vehicles) do
+	local at = partsAt[entity] or 0
+	for _k = 1, math.min(naming.PARTS_PER_LOOK, #vehicles) do
+		at = at % #vehicles + 1
+		local v = vehicles[at]
 		local key = facts.partsKey(v)
 		if key and parts[v] and parts[v] ~= key then replaced[#replaced + 1] = v end
 		parts[v] = key or parts[v]
 	end
+	partsAt[entity] = at
 	paint(replaced, now)
 	if now == nil or now == rec.vcol then newColor[entity] = nil; return false end
 	if rec.vcol == nil then -- not painted by the mod yet: that waits for the next Save
@@ -461,6 +485,23 @@ local function followColor(entity, rec, vehicles)
 	return true
 end
 
+-- facts.vehicleSignature of a line's vehicles. While the game lists the same ones in the same order, the last
+-- answer stands.
+local listed = {}
+local function signatureOf(entity, vehicles)
+	local last = listed[entity]
+	if last and #last.vehicles == #vehicles then
+		local same = true
+		for i = 1, #vehicles do
+			if last.vehicles[i] ~= vehicles[i] then same = false; break end
+		end
+		if same then return last.sig end
+	end
+	local sig = facts.vehicleSignature(vehicles)
+	listed[entity] = { vehicles = vehicles, sig = sig }
+	return sig
+end
+
 --- Names and colors a line's vehicles again when one joined or left since the last time, or when the
 -- Auto-Rename dialog renamed the line. When only the line's color changed, it paints them. The line
 -- itself stays as it is. Returns true when it did.
@@ -469,10 +510,9 @@ function naming.followVehicles(entity)
 	if rec == nil or rec.n == nil or rec.sig == nil then return false end -- the mod has not named the line yet
 	local vehicles = facts.vehicles(entity)
 	if vehicles == nil then return false end
-	local current = facts.name(entity)
-	local applied = rec.planned and current == rec.name
+	local applied = rec.planned and facts.name(entity) == rec.name
 	if not applied then
-		local now = facts.vehicleSignature(vehicles)
+		local now = signatureOf(entity, vehicles)
 		if now == rec.vsig then return followColor(entity, rec, vehicles) end
 		if rec.vsig == nil then
 			-- a dialog that was canceled (or is still open) names nothing; a record from revision 1 starts
@@ -485,7 +525,7 @@ function naming.followVehicles(entity)
 	if f == nil then return false end
 	-- the line's number belongs to the type it was named with
 	if rec.t then f.typeCode = rec.t end
-	naming.updateVehicles(entity, f, rec, store.settings(), i18n.lang(), current, nil, true)
+	naming.updateVehicles(entity, f, rec, store.settings(), i18n.lang(), facts.name(entity), nil, true)
 	if applied then rec.planned = nil end
 	store.touch()
 	return true

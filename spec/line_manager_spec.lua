@@ -278,6 +278,30 @@ describe("the name in a row", function()
 			mock.mouse({ type = 1 })
 		end
 	end)
+	it("runs nothing on each frame once it is drawn, and still follows the switches", function()
+		local w = mock.reset()
+		local Name = mod("name_cell").Name
+		mock.render(Name, PARAMS)
+		assert.equal(0, #mock.steps) -- a name without an arrow: most rows
+		loop(w, "LC-B-001 | CW | X", true)
+		mod("store").saveSettings(withDirection())
+		local p = { entity = 20, name = "LC-B-001 | CW | X", class = "" }
+		mock.hooks.list = {}
+		mock.widths = { TextView = 0.3, ruler = 0.032, view = 0.3, strip = 0.232 }
+		mock.render(Name, p)
+		for _i = 1, 3 do mock.step() end
+		mock.render(Name, p)
+		for _i = 1, 3 do mock.step() end
+		assert.same({ "LC-B-001 |", "loop_cw", "| X" }, flat(mock.render(Name, p)))
+		assert.equal(0, #mock.steps) -- measured and at rest
+		mod("store").setSwitch("manager", "arrows", false)
+		for _i, fn in ipairs(mock.timers) do fn() end
+		assert.same({ "LC-B-001 | CW | X" }, flat(mock.render(Name, p)))
+		mod("store").setSwitch("manager", "arrows", true)
+		for _i, fn in ipairs(mock.timers) do fn() end
+		mock.render(Name, p)
+		assert.equal(1, #mock.steps) -- its room is measured again
+	end)
 	it("stays plain text when nothing can be measured", function()
 		local w = mock.reset()
 		loop(w, "X | CW", true)
