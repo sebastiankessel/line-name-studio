@@ -46,6 +46,29 @@ describe("modinfo.json", function()
 			end
 		end
 	end)
+	-- 2026-12-25: v2.0.0 went out with a list that never closed
+	it("closes every HTML tag, and puts lists and headings side by side", function()
+		for lang, e in pairs(entries) do
+			local open = {}
+			for close, tag in e.description:gmatch("<(/?)(%w+)[^>]*>") do
+				local top = open[#open]
+				if close == "/" then
+					assert.equal(top, tag, lang .. " closing tag")
+					open[#open] = nil
+				else
+					if tag == "p" or tag == "h4" or tag == "ul" then assert.equal(nil, top, lang .. " <" .. tag .. "> inside another tag") end
+					if tag == "li" then assert.equal("ul", top, lang .. " <li> outside a list") end
+					open[#open + 1] = tag
+				end
+			end
+			assert.equal(0, #open, lang .. " tags left open")
+		end
+	end)
+	-- mod.io shows the singular as "vehí****"; the plural is fine
+	it("avoids the Spanish word that mod.io censors", function()
+		local es = info.localization.es
+		for _, t in ipairs({ es.name, es.summary, es.description }) do assert.falsy((t:lower() .. " "):find("vehículo[^s]")) end
+	end)
 	-- Seb's rules (2026-12-21): the name shows only X.Y (2026-12-25: no "v", no parentheses), the full vX.Y.Z is only in the changelogs,
 	-- and the first release (vX.0.0) has no changelog entry, so no changelog until a later version.
 	-- 2026-12-24: only the latest version, with its type: vX.Y.Z (patch).
