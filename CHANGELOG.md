@@ -3,14 +3,17 @@
 Newest first. The first release has no entry; entries start with the first version after it. The
 mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's changelog.
 
-## v1.3.0 (revision 5)
+## v1.3.1 (revision 6)
+
+- Vehicle colors, Follow the line now works: vehicles get their line's color when you save, when they join a line and when the line's color changes. This also replaces colors you gave them yourself, except on lines with a locked color.
+
+## v1.3.0 (revision 5, uploaded 2026-12-24)
 
 - The Roles list on the Short names tab can now show how the mod picks each role: press How the mod picks a role. The Types list says how a line's type is found.
 - Only lines with the Local role now show a direction (CW, CCW or the arrow). Regional and other lines between towns no longer do.
 - Regional or Intercity now depends on distance, for every kind of vehicle. A line is Intercity when its two farthest towns are 4 km or more apart, so a long bus line can be Intercity.
 - A freight line now gets the Distribution role only when it delivers to a stop that reaches town buildings. A line from a warehouse to any other stop without an industry is Transfer.
 - Roles you set yourself stay as they are. To update the roles the mod picked, press Rename and recolor all lines now on the Settings tab. Lines with a locked name don't change.
-- Vehicle colors, Follow the line now works: vehicles get their line's color when you save, when they join a line and when the line's color changes. This also replaces colors you gave them yourself, except on lines with a locked color.
 
 ## v1.2.0 (revision 4, uploaded 2026-12-23)
 
