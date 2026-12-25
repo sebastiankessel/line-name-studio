@@ -31,3 +31,14 @@ print = function(...) -- luacheck: ignore 121
 		real_print(...)
 	end
 end
+
+-- for spec/loop_spec.lua, which is the same file in Platform Picker
+function unload_mod()
+	for name in pairs(package.loaded) do
+		if type(name) == "string" and name:find("^" .. MOD_ID .. "::") then package.loaded[name] = nil end
+	end
+end
+
+function load_mod(file) return require(MOD_ID .. "::/line_name_studio/" .. file .. ".lua") end
+
+mock = require("mock_game")

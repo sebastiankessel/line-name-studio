@@ -281,3 +281,29 @@ before and after.
 - [ ] W7. A line renamed by hand shows Name locked within about ten seconds.
 - [ ] W8. Save and rename all lines, then Undo: both finish, and the names are right.
 - [ ] W9. Turning the arrow switch off and on in K247 Control Panel changes the open Line Manager within a second.
+
+## P. Version 2.0: the level of a stop, and the Rules button of a role
+
+Levels come from the game's bridge and tunnel edges, else from the height of the stop above the ground (3 m counts as
+on the ground, `levels.NEAR`). The first time a rule asks, `stdout.txt` gets a `level of <stop>` line for every stop
+that is not on the ground or is close to the limit.
+
+- [ ] P1. A rule with Level of a stop, Any stop, Underground counts the subway lines; Elevated counts the lines on
+      bridges and raised stations. A stop on a hillside or an embankment is On the ground.
+- [ ] P1b. All stops: only lines whose every stop fits count. "Any stop is not" means at least one stop isn't, "All
+      stops is not" means none is. The same for Words in a stop's name.
+- [ ] P2. Ports and airports are On the ground.
+- [ ] P3. Short names, Roles, Rules in the row of a new role: the Rules list opens with a first rule for that role.
+      Again: the same rule is selected, no second one.
+
+## Q. The loop rule shared with Platform Picker
+
+`k247_loop.lua` and `spec/loop_spec.lua` are exact copies of Platform Picker's files. Change them in both mods, never in
+one. A line is a loop only when the straight way from its last stop to its first is at most 0.75 of the way out.
+
+- [ ] Q1. A Local line round a block still shows its arrow. A Local line along a bent street gets no CW or CCW.
+- [ ] Q2. Save and rename: a Local line that is no longer a loop loses CW or CCW in its name.
+- [ ] Q3. With Platform Picker: a line with a direction in its name has the opposite-loop button, one without has not.
+- [ ] Q4. A new bus or tram loop inside one town is Local, also when it stops at a station. A shuttle out and back to the
+      station, and a loop to a station in another town, are still Shuttle.
+- [ ] Q5. Save and rename: a town loop the mod called a Shuttle becomes Local. One whose role you clicked stays.

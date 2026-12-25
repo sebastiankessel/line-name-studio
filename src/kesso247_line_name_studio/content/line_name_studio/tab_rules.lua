@@ -25,6 +25,8 @@ local function choicesOf(k)
 		for _i, t in ipairs(settings.TYPES) do out[#out + 1] = { value = t.code, label = tr(t.name) } end
 	elseif k == "kind" then
 		out = { { value = "pax", label = tr("Passenger") }, { value = "freight", label = tr("Freight") } }
+	elseif k == "level" then
+		out = { { value = "under", label = tr("Underground") }, { value = "ground", label = tr("On the ground") }, { value = "over", label = tr("Elevated") } }
 	elseif k == "cargo" then
 		for _i, c in ipairs(facts.freightCargos()) do out[#out + 1] = { value = c.key, label = c.name } end
 	end
@@ -44,7 +46,7 @@ local function opText(op)
 end
 local function atText(at)
 	if at == "first" then return tr("First stop") elseif at == "last" then return tr("Last stop") end
-	return tr("Any stop")
+	return at == "all" and tr("All stops") or tr("Any stop")
 end
 
 --- A condition in words: "Vehicle type: Tram".
@@ -56,6 +58,7 @@ local function describe(c)
 	if def.form == "words" then
 		return atText(c.at) .. ": " .. (c.no and tr("does not contain") or tr("contains")) .. " “" .. tostring(c.v) .. "”"
 	end
+	if def.at then name = atText(c.at) end
 	return name .. ": " .. (c.no and tr("is not") .. " " or "") .. labelOf(choicesOf(c.k), c.v)
 end
 
@@ -93,6 +96,12 @@ local function conditionRow(ctx, i, k)
 	local function yesNo(yes, no)
 		return ui.choices({ { value = false, label = yes }, { value = true, label = no } }, c.no == true, function(v) set("no", v or nil) end)
 	end
+	local function atChoice()
+		local list = {}
+		for i, at in ipairs({ "any", "all", "first", "last" }) do list[i] = { value = at, label = atText(at) } end
+		return ui.choices(list, c.at, function(v) set("at", v) end)
+	end
+	if def.at then rows[#rows + 1] = atChoice(); rows[#rows + 1] = ui.gap(1, 4) end
 	if def.form == "number" then
 		rows[#rows + 1] = ui.hbox({
 			ui.choices({ { value = "min", label = opText("min") }, { value = "max", label = opText("max") }, { value = "is", label = opText("is") } },
@@ -104,11 +113,7 @@ local function conditionRow(ctx, i, k)
 	elseif def.form == "yesno" then
 		rows[#rows + 1] = yesNo(tr("Yes"), tr("No"))
 	elseif def.form == "words" then
-		rows[#rows + 1] = ui.hbox({
-			ui.choices({ { value = "any", label = atText("any") }, { value = "first", label = atText("first") }, { value = "last", label = atText("last") } },
-				c.at, function(v) set("at", v) end),
-			ui.gap(16, 1), yesNo(tr("contains"), tr("does not contain")),
-		})
+		rows[#rows + 1] = yesNo(tr("contains"), tr("does not contain"))
 		rows[#rows + 1] = ui.gap(1, 4)
 		rows[#rows + 1] = ui.field(c.v, function(v) set("v", v) end, { width = 260, maxLength = 40, live = true })
 	else
@@ -221,6 +226,23 @@ local function ruleList(ctx, at)
 	return ui.block({ size = { LIST_W, -1 } }, ui.vbox(rows))
 end
 
+--- Can the list show a rule of this role? Not when it has none and the list is full.
+function M.canShow(d, role)
+	for _i, r in ipairs(d.rules) do if r.to == role then return true end end
+	return #d.rules < rules.MAX
+end
+
+--- Opens the list at the first rule of a role, and starts one when the role has none.
+function M.show(ctx, role)
+	local d = ctx.d
+	ctx.st.shortTab:set("rules")
+	ctx.st.repick:set(false)
+	for i, r in ipairs(d.rules) do if r.to == role then ctx.st.rule:set(i); return end end
+	if #d.rules >= rules.MAX then return end
+	ctx.st.rule:set(#d.rules + 1)
+	ctx.update(function(x) x.rules[#x.rules + 1] = { to = role, when = {} } end)
+end
+
 function M.render(ctx)
 	local d = ctx.d
 	local at = math.max(1, math.min(#d.rules, ctx.st.rule:old() or 1))
@@ -237,7 +259,9 @@ function M.render(ctx)
 	local rows = {
 		ui.hbox({
 			ui.button(tr("+ Add a rule"), function()
-				ctx.update(function(x) x.rules[#x.rules + 1] = { to = x.ownRoles[1] and x.ownRoles[1].key or "LC", when = {} } end)
+				-- for the role of the selected rule: after the Rules button of a role, that role
+				local to = d.rules[at] and d.rules[at].to
+				ctx.update(function(x) x.rules[#x.rules + 1] = { to = to or x.ownRoles[1] and x.ownRoles[1].key or "LC", when = {} } end)
 				ctx.st.rule:set(#d.rules + 1)
 			end, { enabled = #d.rules < rules.MAX }),
 			ui.gap(16, 1),

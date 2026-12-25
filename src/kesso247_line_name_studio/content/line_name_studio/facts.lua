@@ -7,6 +7,8 @@ local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
 local roles = require(MOD .. "::/line_name_studio/roles.lua")
 local guess = require(MOD .. "::/line_name_studio/guess.lua")
+local levels = require(MOD .. "::/line_name_studio/levels.lua")
+local loops = require(MOD .. "::/line_name_studio/k247_loop.lua")
 
 local facts = {}
 
@@ -196,6 +198,7 @@ facts.HUBS_FRESH = 3 -- seconds the hubs stay good for single reads outside a ba
 --- Starts a batch: what lines share is read once. Call facts.finish() after.
 function facts.begin()
 	run = { industries = {}, centers = {}, towns = {} }
+	levels.forget()
 end
 
 function facts.finish() run = nil end
@@ -359,27 +362,9 @@ local function hubNear(group, x, y)
 	return best and best.name or nil
 end
 
---- "cw" or "ccw" for a loop, nil for anything else. A loop has at least three stops and visits no
--- station twice (a line that goes out and back, A B C B, is no loop). The turn comes from the
--- signed area of the stops on the map: positive is counterclockwise (x east, y north).
-function facts.direction(points)
-	if #points < 3 then return nil end
-	local seen = {}
-	for _i, p in ipairs(points) do
-		if p.group ~= nil then
-			if seen[p.group] then return nil end
-			seen[p.group] = true
-		end
-		if p.x == nil then return nil end
-	end
-	local area = 0
-	for i = 1, #points do
-		local a, b = points[i], points[i % #points + 1]
-		area = area + a.x * b.y - b.x * a.y
-	end
-	if math.abs(area) < 1 then return nil end
-	return area > 0 and "ccw" or "cw"
-end
+--- "cw" or "ccw" for a loop, nil for anything else. points = { { group, x, y } }. The rule is the one Platform Picker
+-- uses too (k247_loop.lua).
+function facts.direction(points) return loops.of_points(points) end
 
 --- The game language's texts for a direction.
 local function directionText(direction)
@@ -392,15 +377,7 @@ end
 --- Only a line's direction: { direction, text = { code, word } }, or nil when it is no loop. Much less
 -- to read than facts.line.
 function facts.loop(entity)
-	local line = try(api.engine.getComponent, entity, ct().LINE)
-	if line == nil or line.stops == nil then return nil end
-	local points = {}
-	for i = 1, #line.stops do
-		local stop = line.stops[i]
-		local x, y = positionOf(stationOf(stop))
-		points[i] = { group = stop.stationGroup, x = x, y = y }
-	end
-	local direction = facts.direction(points)
+	local direction = loops.of_line(entity)
 	return direction and { direction = direction, text = directionText(direction) } or nil
 end
 
@@ -521,6 +498,12 @@ function facts.readLine(entity, lastLoad, lastType)
 		s.x, s.y = positionOf(r.station)
 		s.hubName = hubNear(s.group, s.x, s.y)
 		s.hub = s.hubName ~= nil
+		-- read when a rule asks: most players have none that does. Ships and aircraft have no such level, and the
+		-- ground under a port is the bottom of the sea.
+		if o.typeCode ~= "S" and o.typeCode ~= "A" and o.typeCode ~= "H" then
+			local terminal = r.stop.terminal
+			s.level = function() return levels.of(r.station, terminal, s.name) end
+		else s.level = function() return "ground" end end
 		stops[i] = s
 	end
 	local typeCode = o.typeCode

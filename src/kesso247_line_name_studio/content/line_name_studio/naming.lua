@@ -65,10 +65,12 @@ end
 
 -- What a guess was made from. The 2 is for the rules of the version after 1.2: a role that older rules
 -- guessed is guessed again the next time its line is named. So is a freight role when a town grew around
--- the line's far end, or left it.
+-- the line's far end, or left it, and the role of a loop inside one town that passes a hub: 1.x called it a Shuttle.
 local function guessKey(f)
 	local far = f.stops[guess.farEnd(f.stops)]
-	return "2," .. facts.signature(f) .. (far and far.townGoods and ",town" or "")
+	local loop = false
+	if guess.townLoop(f) then for _i, s in ipairs(f.stops) do loop = loop or s.hub or false end end
+	return "2," .. facts.signature(f) .. (far and far.townGoods and ",town" or "") .. (loop and ",loop" or "")
 end
 
 --- Did a line change since the mod guessed its role? A guess made while the line was being built can

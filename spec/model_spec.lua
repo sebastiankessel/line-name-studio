@@ -90,6 +90,18 @@ describe("guess", function()
 		assert.equal("RG", role("TM", hub("A"), hub("B")))
 		assert.equal("RG", role("R", s("A"), hub("B")))
 	end)
+	it("calls a loop inside one town Local, also past a hub", function()
+		local hub = { hub = true }
+		local function role(typeCode, direction, ...) return guess.role({ kind = "pax", typeCode = typeCode, direction = direction, stops = { ... } }) end
+		for _i, code in ipairs({ "B", "TM" }) do
+			assert.equal("LC", role(code, "cw", s("A"), s("A", nil, hub), s("A"))) -- the hub on the way
+			assert.equal("LC", role(code, "ccw", s("A", nil, hub), s("A"), s("A"))) -- the hub at the first stop
+			assert.equal("LC", role(code, "ccw", s("A"), s("A"), s("A", nil, hub))) -- and at the last
+			assert.equal("SH", role(code, nil, s("A"), s("A", nil, hub), s("A"))) -- no loop
+			assert.equal("SH", role(code, "cw", s("A"), s("A"), s("B", nil, hub))) -- across towns
+			assert.equal("WK", role(code, "cw", s("A"), s("A", nil, hub), s("A", nil, { workplace = true }))) -- Workers goes first
+		end
+	end)
 	it("guesses freight roles", function()
 		assert.equal("FR", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mine"), s(nil, "Mill") } }))
 		assert.equal("DL", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mill"), s("A") } }))

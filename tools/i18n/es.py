@@ -236,7 +236,7 @@ T.update({
 # how the mod picks a role and a type (Short names)
 T.update({
 "All stops are in one town, and neither Shuttle nor Workers fits.": "Todas las paradas están en una ciudad, y no corresponde ni Traslado ni Trabajadores.",
-"A bus or tram line with one end at a station, airport or port, or a stop at one within a single town.": "Autobús o tranvía con un extremo en una estación, aeropuerto o puerto, o con una parada allí si no sale de la ciudad.",
+"A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. Not a loop inside one town.": "Autobús o tranvía con un extremo en una estación, aeropuerto o puerto, o con una parada allí si no sale de la ciudad. No un circuito dentro de una sola ciudad.",
 "Any other line between towns, when its two farthest towns are less than {km} km apart. The vehicle does not matter.": "Cualquier otra línea entre ciudades, si sus dos ciudades más alejadas están a menos de {km} km. El vehículo no importa.",
 "Any other line between towns, when its two farthest towns are {km} km or more apart. The vehicle does not matter.": "Cualquier otra línea entre ciudades, si sus dos ciudades más alejadas están a {km} km o más. El vehículo no importa.",
 "A train through three or more towns, with no more than one stop for each town.": "Un tren por tres o más ciudades, con no más de una parada por ciudad.",
@@ -285,6 +285,7 @@ T.update({
 "at most": "como máximo",
 "exactly": "exactamente",
 "at least": "al menos",
+"All stops": "Todas las paradas",
 "Any stop": "Cualquier parada",
 "No": "No",
 "Yes": "Sí",
@@ -324,4 +325,9 @@ T.update({
 "Rules": "Reglas",
 "Gives lines and vehicles the names, colors, roles and numbers from before, and brings the old settings back. The settings you undo stay in this window as unsaved changes. Lines you built, renamed or locked since then stay as they are.": "Devuelve a las líneas y a los vehículos los nombres, colores, roles y números de antes, y vuelve a la configuración anterior. La configuración que deshaces queda en esta ventana como cambios sin guardar. Las líneas que construiste, renombraste o bloqueaste después quedan como están.",
     "Passenger roles": "Roles de pasajeros", "Freight roles": "Roles de carga",
+    "Level of a stop": "Nivel de una parada",
+    "Underground": "Subterránea",
+    "On the ground": "A nivel del suelo",
+    "Elevated": "Elevada",
+    "Shows this role's rules. If it has none yet, this starts one.": "Muestra las reglas de este rol. Si aún no tiene ninguna, empieza una.",
 })
