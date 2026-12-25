@@ -77,12 +77,12 @@ function mock.reset()
 	end
 
 	-- setParts(vehicle, { x or { x, modelId } ... }): its parts, painted gray x (-1 = not painted)
-	w.setParts = function(v, parts)
+	w.setParts = function(v, parts, bought)
 		local list = {}
 		for i, p in ipairs(parts) do
 			local x, model = p, 1
 			if type(p) == "table" then x, model = p[1], p[2] end
-			list[i] = { part = { modelId = model, color = { x = x, y = x, z = x } }, purchaseTime = 0 }
+			list[i] = { part = { modelId = model, color = { x = x, y = x, z = x } }, purchaseTime = bought or 0 }
 		end
 		add(v, CT.TRANSPORT_VEHICLE, { config = { allCaps = {} }, transportVehicleConfig = { vehicles = list } })
 	end

@@ -48,16 +48,27 @@ describe("modinfo.json", function()
 	end)
 	-- Seb's rules (2026-12-21): the name shows only vX.Y, the full vX.Y.Z is only in the changelogs,
 	-- and the first release (vX.0.0) has no changelog entry, so no changelog until a later version.
-	it("shows vX.Y in the name, and lists only versions after the first release in the changelogs", function()
+	-- 2026-12-24: only the latest version, with its type: vX.Y.Z (patch).
+	it("shows vX.Y in the name, and only the latest version with its type in the changelogs", function()
 		local headings = { en = "CHANGELOG", es = "REGISTRO DE CAMBIOS", de = "ÄNDERUNGEN", zh_CN = "更新日志" }
+		local types = { -- major, minor, patch
+			en = { "major", "minor", "patch" }, es = { "mayor", "menor", "parche" },
+			de = { "Major", "Minor", "Patch" }, zh_CN = { "主版本", "次版本", "补丁" },
+		}
 		local shown = info.name:match("%((v%d+%.%d+)%)$")
 		local newest = read_file("CHANGELOG.md"):match("\n## (v[1-9]%d*%.%d+%.%d+)")
 		assert.truthy(newest or shown == "v1.0", "CHANGELOG.md lacks an entry for " .. tostring(shown))
+		local kind = newest and (newest:match("%.0%.0$") and 1 or newest:match("%.0$") and 2 or 3)
+		local _s, count = read_file("CHANGELOG.md"):gsub("\n## ", "")
+		assert.equal(newest and 1 or 0, count, "versions in CHANGELOG.md")
+		if newest then assert.truthy(read_file("CHANGELOG.md"):find("## " .. newest .. " (" .. types.en[kind] .. ")", 1, true)) end
 		for lang, e in pairs(entries) do
 			assert.equal(shown, e.name:match("%((v[%d%.]+)%)$"), lang .. " name")
 			assert.falsy(e.description:find("<strong>v1.0.0</strong>", 1, true), lang .. " lists the first release")
-			local listed = e.description:match("<h4>" .. headings[lang] .. "</h4><p><strong>(v[%d%.]+)</strong></p><ul>")
-			assert.equal(newest, listed, lang .. " changelog")
+			local listed = e.description:match("<h4>" .. headings[lang] .. "</h4><p><strong>(v[^<]+)</strong></p><ul>")
+			assert.equal(newest and newest .. " (" .. types[lang][kind] .. ")", listed, lang .. " changelog")
+			local _d, versions = e.description:gsub("<strong>v%d", "")
+			assert.equal(newest and 1 or 0, versions, lang .. " versions listed")
 			if newest then assert.equal(shown, newest:match("^v%d+%.%d+")) end
 		end
 	end)

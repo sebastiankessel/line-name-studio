@@ -516,6 +516,19 @@ function facts.vehicleSignature(vehicles)
 	return table.concat(ids, ",")
 end
 
+--- What a vehicle is made of, to see that the player replaced it: the game keeps its id then. nil when
+-- the game does not say.
+function facts.partsKey(vehicle)
+	local ok, key = pcall(function()
+		local out = {}
+		for i, p in ipairs(api.engine.getComponent(vehicle, ct().TRANSPORT_VEHICLE).transportVehicleConfig.vehicles) do
+			out[i] = tostring(p.part.modelId) .. ":" .. tostring(p.purchaseTime)
+		end
+		return table.concat(out, ",")
+	end)
+	return ok and key or nil
+end
+
 --- What a vehicle is: { model = the model's name (first car or engine), year = the year the
 -- oldest part was bought }. Either can be nil when the game does not say.
 function facts.vehicleInfo(vehicle)
