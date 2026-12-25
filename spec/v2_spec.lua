@@ -1,0 +1,151 @@
+-- What version 2.0 adds: undo, nicknames, via, numbers per town, own roles and rules.
+local mock = require("mock_game")
+
+local function load()
+	mock.reset()
+	local m = {}
+	for _i, n in ipairs({ "store", "naming", "facts", "auto", "studio", "panel", "undo", "settings", "blocks", "engine", "roles", "guess" }) do
+		m[n] = require(MOD_ID .. "::/line_name_studio/" .. n .. ".lua")
+	end
+	return m
+end
+
+local function run(m, n) for _i = 1, n or 5 do m.auto.tick() end end
+local function scan(m, n) run(m, m.auto.SCAN_EVERY * (n or 4)) end
+local function names() return { mock.world.names[10], mock.world.names[11], mock.world.names[12] } end
+local function show(m) return mock.render(m.studio.Window, {}).content.children[1] end
+local function press(m, label)
+	local b = mock.find(show(m), label)
+	assert.truthy(b, label .. " not in: " .. mock.texts(show(m)))
+	b.onClick()
+end
+
+describe("undo of the last rename", function()
+	it("gives names, colors, roles and settings back after the first save", function()
+		local m = load()
+		local before = names()
+		m.studio.open()
+		press(m, "Save and rename")
+		run(m)
+		assert.truthy(mock.world.names[11] ~= before[2])
+		press(m, "Settings")
+		press(m, "Undo the last rename")
+		run(m)
+		assert.same(before, names())
+		assert.falsy(m.store.started())
+		assert.is_nil(m.store.line(11))
+		assert.is_nil(m.undo.available())
+		local c = mock.world.components[11][6].color
+		assert.truthy(math.abs(c.x - 0.5) < 0.01 and math.abs(c.z - 0.5) < 0.01)
+		scan(m)
+		assert.same(before, names())
+	end)
+
+	local function named()
+		local m = load()
+		m.store.saveSettings(m.store.settings())
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		return m
+	end
+	local function shorter(m)
+		local was = m.undo.capture()
+		local s = m.settings.copy(m.store.settings())
+		s.patterns.pax = { { b = "role", as = "code" }, { b = "number", width = 2 } }
+		s.patterns.freight = m.blocks.copy(s.patterns.pax)
+		m.store.saveSettings(s)
+		m.auto.renameAll(m.facts.lines(), nil, was)
+		run(m)
+	end
+
+	it("leaves lines that were renamed, locked or built since", function()
+		local m = named()
+		local before = names()
+		shorter(m)
+		assert.equal("XF01", mock.world.names[10])
+		mock.world.names[11] = "Mine"
+		m.naming.setLock(12, "name", true)
+		local locked = mock.world.names[12]
+		mock.world.addLine(13, "Line 13", { 205, 206 }, mock.world.MODES.BUS, { 0 })
+		scan(m)
+		local built = mock.world.names[13]
+		m.auto.undoLast()
+		run(m)
+		assert.equal(before[1], mock.world.names[10])
+		assert.equal("Mine", mock.world.names[11])
+		assert.equal(locked, mock.world.names[12])
+		assert.equal(built, mock.world.names[13])
+		scan(m)
+		assert.equal(before[1], mock.world.names[10])
+		assert.falsy(m.store.line(10).nameLock)
+	end)
+
+	it("does not take the undone name, still shown for a moment, for a rename by hand", function()
+		local m = named()
+		shorter(m)
+		m.auto.undoLast()
+		run(m)
+		mock.world.names[10] = "XF01"
+		scan(m, 3)
+		assert.falsy(m.store.line(10).nameLock)
+	end)
+
+	it("gives vehicles their names and paint back, also none at all", function()
+		local m = named()
+		api.res.modelRep = { get = function() return {} end }
+		mock.world.setParts(1010, { -1, -1 })
+		mock.world.setParts(1011, { 0.2, 0.6 })
+		mock.world.setParts(1012, { 0.2, 0.2 })
+		local was = m.undo.capture()
+		local s = m.settings.copy(m.store.settings())
+		s.vehicle.on = true
+		m.store.saveSettings(s)
+		m.auto.renameAll(m.facts.lines(), nil, was)
+		run(m)
+		assert.truthy(mock.world.names[1010] ~= "Vehicle A")
+		m.auto.undoLast()
+		run(m)
+		assert.equal("Vehicle A", mock.world.names[1010])
+		assert.equal("none", m.facts.paintOf(1010))
+		assert.truthy(m.facts.paintOf(1011) ~= "none") -- two colors: the new one stays
+		assert.falsy(m.store.settings().vehicle.on)
+	end)
+
+	it("goes on after the save is loaded again", function()
+		local m = named()
+		local before = names()
+		shorter(m)
+		m.store.write()
+		m.store.reset()
+		assert.equal(3, m.undo.available())
+		m.auto.undoLast()
+		run(m)
+		assert.same(before, names())
+	end)
+
+	it("keeps the step before a rename that changed nothing", function()
+		local m = named()
+		shorter(m)
+		m.auto.renameAll(m.facts.lines())
+		run(m)
+		assert.equal(3, m.undo.available())
+	end)
+
+	it("offers itself in the message after a rename and keeps the undone settings as edits", function()
+		local m = named()
+		m.studio.open()
+		local d = m.settings.copy(m.store.settings())
+		d.limit = 25
+		m.store.saveDraft(d)
+		mock.hooks.list = {}
+		press(m, "Save and rename")
+		show(m)
+		run(m)
+		for _i, step in ipairs(mock.steps) do step() end
+		press(m, "Undo")
+		run(m)
+		assert.equal(60, m.store.settings().limit)
+		local text = mock.texts(show(m))
+		assert.truthy(text:find("You have unsaved changes", 1, true), text)
+		assert.truthy(text:find("of 25 characters", 1, true), text)
+	end)
+end)

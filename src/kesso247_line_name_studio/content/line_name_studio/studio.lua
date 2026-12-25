@@ -20,6 +20,7 @@ local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local auto = require(MOD .. "::/line_name_studio/auto.lua")
+local undo = require(MOD .. "::/line_name_studio/undo.lua")
 local tabNames = require(MOD .. "::/line_name_studio/tab_names.lua")
 local tabShort = require(MOD .. "::/line_name_studio/tab_short.lua")
 local tabColors = require(MOD .. "::/line_name_studio/tab_colors.lua")
@@ -88,6 +89,7 @@ end
 
 local function save(draft, note, draftState)
 	local first = not store.started()
+	local was = undo.capture()
 	store.saveSettings(draft)
 	session.draft = nil
 	draftState:set(settings.copy(store.settings()))
@@ -97,8 +99,17 @@ local function save(draft, note, draftState)
 	counted.draft = nil
 	auto.renameAll(facts.lines() or {}, function(n)
 		log.info("save done: " .. n .. " line(s) looked at")
-	end)
+	end, was)
 	note:set({ text = tr("Saved. Renaming your lines, a few at a time."), color = ui.GREEN })
+end
+
+--- Takes the last rename back. Its settings stay in the window as edits, unless there are other edits already.
+local function undoRename(note, draftState)
+	local undone = auto.undoLast()
+	if session.draft == nil and store.draft() == nil then session.draft = undone end
+	draftState:set(settings.copy(session.draft or store.draft() or store.settings()))
+	counted.draft = nil
+	note:set({ text = tr("Undoing the last rename, a few lines at a time."), color = ui.GREEN })
 end
 
 --- Keeps the draft in the save; lines and the settings they follow stay as they are.
@@ -165,7 +176,11 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			elseif busy:get() then
 				-- a few lines are done within one step: without this the button stays at "Renaming 0 of 3"
 				busy:set(false)
-				note:set({ text = tr("Done. New names: {n}.", { n = auto.renamed() }), color = ui.GREEN })
+				if auto.what() == "undo" then
+					note:set({ text = tr("Undone. Names that changed back: {n}.", { n = auto.renamed() }), color = ui.GREEN })
+				else
+					note:set({ text = tr("Done. New names: {n}.", { n = auto.renamed() }), color = ui.GREEN, undo = true })
+				end
 				tick:set(tick:old() + 1)
 			end
 		end)
@@ -178,6 +193,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		local ctx = {
 			d = d, lang = lang, st = st,
 			note = function(m) note:set(m) end,
+			undo = function() undoRename(note, draft) end,
 			update = function(fn)
 				local copy = settings.copy(session.draft or draft:old())
 				fn(copy)
@@ -256,7 +272,11 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		rows[#rows + 1] = ui.gap(1, 12)
 		local msg = note:old()
 		if msg then
-			rows[#rows + 1] = ui.text(msg.text, msg.color)
+			local line = ui.text(msg.text, msg.color)
+			if msg.undo and undo.available() and total == 0 then
+				line = ui.hbox({ line, ui.gap(12, 1), ui.button(tr("Undo"), ctx.undo, { tooltip = ui.wrap(undo.help(), 80) }) })
+			end
+			rows[#rows + 1] = line
 			rows[#rows + 1] = ui.gap(1, 6)
 		end
 		rows[#rows + 1] = footer
