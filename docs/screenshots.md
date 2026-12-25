@@ -24,8 +24,8 @@ a new crop. Taken 2026-12-23 on the v1.2.0 build, unless it says otherwise.
 
 1. `manager.png`: the Line Manager with arrows. Only the names are used: the icons beside them come
    from other mods. The crop stops above LC-B-004, which stood one space further right in this shot.
-2. `studio.png`: Line names tab, RG Regional. The crop leaves out the preview, whose old names have a
-   double dash from an earlier test pattern.
+2. `studio.png`: Line names tab, SW Subway, with the Nickname block. Taken 2026-12-25 on the v2.0.0 build.
+   The crop leaves out the preview, which says "no change" for every line.
 3. `preview.png`: the preview from the shot of 2026-12-21 (LC Local). It looks the same in v1.2.0.
 4. `short.png`: Short names tab, Roles, with the own role SW Subway. Taken 2026-12-25 on the v2.0.0 build.
 5. `vehicles.png`: Vehicle names tab, switched on, with Year in the pattern. Taken 2026-12-21, with

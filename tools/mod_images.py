@@ -33,10 +33,10 @@ SHOTS = {
     # lines of an own role; the crop stops before the tooltip on the right
     "names":    ("own_role.png", (408, 354, 1162, 784), "Line Manager: lines of an own role, one with a nickname"),
     "nickname": ("own_role.png", (408, 642, 1162, 712), "The row with the nickname"),
-    # without the preview: its old names have a double dash in this shot
-    "studio":   ("studio.png", (28, 140, 2446, 1292), "Studio, Line names tab, below the title"),
-    "roles":    ("studio.png", (44, 484, 828, 900), "Role list on the left"),
-    "blocks":   ("studio.png", (892, 390, 2190, 516), "Pattern strip"),
+    # without the preview: it says "no change" for every line in this shot
+    "studio":   ("studio.png", (177, 248, 2590, 1480), "Studio, Line names tab, below the title"),
+    "roles":    ("studio.png", (190, 580, 968, 1296), "Role list on the left"),
+    "blocks":   ("studio.png", (1044, 490, 2350, 686), "Pattern strip"),
     "preview":  ("preview.png", None, "Preview: old name, new name with changes in yellow"),
     "short":    ("short.png", (136, 26, 2982, 1526), "Studio, Short names tab, Roles"),
     "rule":     ("rules.png", (1424, 796, 3330, 1845), "Studio, Short names tab, Rules: the rule being edited"),
@@ -202,8 +202,8 @@ def feature(title, body, panel, tiles):
 
 CARDS = [
     ("Line names",
-     "Every line has a role, and each role has a pattern made of blocks. The preview shows your own "
-     "lines with their new names before anything is renamed.",
+     "Every line has a role, and each role has a pattern made of blocks, such as number, route and nickname. "
+     "The preview shows your own lines with their new names before anything is renamed.",
      ("studio", 16 / 9),
      [("roles", 0.6, "Roles"), ("blocks", 2.4, "Blocks"), ("preview", 2.4, "Before and after")]),
     ("Your own roles and rules",
