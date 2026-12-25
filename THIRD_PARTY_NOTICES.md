@@ -1,6 +1,6 @@
 # Third-party notices
 
-The spec tooling of Line Names comes from **UI Overhaul** by maxblan:
+The spec tooling of Line Name Studio comes from **UI Overhaul** by maxblan:
 https://github.com/maxblan/ui-overhaul (commit `fad37645c118ca1289fc86528469d81781d929df`), by way of
 Line Insights. Files with code from it say so in their header:
 

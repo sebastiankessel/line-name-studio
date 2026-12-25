@@ -64,7 +64,7 @@ local function buttonFn()
 			orientation = builtin.type.Orientation.Horizontal,
 			children = {
 				builtin.Button{
-					meta = { class = "lns-toolbar", tooltip = i18n.tr("Line Names: names and colors for your lines.") },
+					meta = { class = "lns-toolbar", tooltip = i18n.tr("Line Name Studio: names and colors for your lines.") },
 					content = icon(),
 					onClick = function()
 						local okOpen, err = pcall(function() require(MOD .. "::/line_name_studio/studio.lua").open() end)

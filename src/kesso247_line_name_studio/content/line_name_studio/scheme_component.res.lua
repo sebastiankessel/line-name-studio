@@ -3,7 +3,7 @@ function data()
 		type = "rename_scheme_component",
 		data = {
 			schemeComponentNameRaw = "kesso247_line_name_studio",
-			schemeComponentNameTranslated = _("Line Names"),
+			schemeComponentNameTranslated = _("Line Name Studio"),
 			renameFnDefinition = {
 				fileName = resolve("scheme_component.script@renameFn"),
 				params = {},

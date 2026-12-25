@@ -31,7 +31,7 @@ end
 
 M.PAGE = {
 	modId = MOD,
-	name = "Line Names",
+	name = "Line Name Studio",
 	problem = function()
 		store.data()
 		return store.readFailed and tr("The game could not read this mod's data from the save, so nothing can be changed here. Load the save again.") or nil

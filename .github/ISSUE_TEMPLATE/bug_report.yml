@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Line Names doesn't work as it should.
+description: Something in Line Name Studio doesn't work as it should.
 labels: ["bug"]
 body:
   - type: markdown
@@ -46,7 +46,7 @@ body:
       label: Steps to reproduce
       description: What you did, one step per line.
       placeholder: |
-        1. Open the Line Names window from the button at the top
+        1. Open the Line Name Studio window from the button at the top
         2. Change a pattern and press Save
         3. ...
     validations:

@@ -6,7 +6,7 @@ placeholder with its file name.
 
 | Card | Title | Views (names in `SHOTS`) |
 | --- | --- | --- |
-| `0.png`, `1.png` | Line Names (cover) | `studio`, `names` |
+| `0.png`, `1.png` | Line Name Studio (cover) | `studio`, `names` |
 | `2.png` | Line names | `studio`; tiles `blocks`, `via`, `preview` |
 | `3.png` | Your own roles and rules | `rule`; below it `rulelist` |
 | `4.png` | Arrows and long names | `manager`; below it `switches` |

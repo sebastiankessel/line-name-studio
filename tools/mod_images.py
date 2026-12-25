@@ -24,7 +24,7 @@ YELLOW = (240, 184, 64)
 SUB = (214, 226, 242)
 WHITE = (255, 255, 255)
 UI_BG = (33, 38, 46)
-KICKER = "LINE NAMES"
+KICKER = "LINE NAME STUDIO"
 
 # view -> (file in assets/screenshots, crop, what it shows: the placeholder text)
 SHOTS = {
@@ -144,8 +144,8 @@ def cover():
     bg = background()
     d = ImageDraw.Draw(bg)
     big = font("Bold", 124)
-    d.text((118, 250), "Line", font=big, fill=WHITE)
-    d.text((118, 390), "Names", font=big, fill=WHITE)
+    d.text((118, 250), "Line Name", font=big, fill=WHITE)
+    d.text((118, 390), "Studio", font=big, fill=WHITE)
     d.rectangle((122, 572, 252, 580), fill=YELLOW)
     text_block(d, 120, 630, "Name and color your lines by role, with patterns you build from blocks.",
                font("Light", 44), SUB, 720)

@@ -671,7 +671,7 @@ describe("the languages", function()
 			for _i, tab in ipairs({ "Settings", "Colors", "Vehicle names", "Short names", "Line names" }) do
 				press(m, t[tab])
 				local texts = mock.texts(show(m))
-				assert.falsy(texts:find(t["Line Names hit an error. See stdout.txt."], 1, true), lang .. " " .. tab .. texts)
+				assert.falsy(texts:find(t["Line Name Studio hit an error. See stdout.txt."], 1, true), lang .. " " .. tab .. texts)
 			end
 		end
 		mock.reset()

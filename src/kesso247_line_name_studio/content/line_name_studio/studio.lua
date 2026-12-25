@@ -1,4 +1,4 @@
---- The Line Names window: four tabs (Line names, Vehicle names, Short names, Colors) over one
+--- The Line Name Studio window: four tabs (Line names, Vehicle names, Short names, Colors) over one
 -- draft of the settings, and the footer with Save. Nothing changes in the game until Save and rename.
 -- The draft outlives the window: right-click and Esc close it, and the next opening goes on from there.
 -- Save without renaming keeps the draft in the save too (store.saveDraft).
@@ -304,13 +304,13 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	-- a recipe must return a layout; blockOf() is a Component
 	if ok then return ui.hbox({ node }) end
 	log.info("window failed: " .. tostring(node))
-	return ui.vbox({ ui.text(tr("Line Names hit an error. See stdout.txt."), ui.RED), ui.text(ui.wrap(tostring(node), 100), ui.MUTED) })
+	return ui.vbox({ ui.text(tr("Line Name Studio hit an error. See stdout.txt."), ui.RED), ui.text(ui.wrap(tostring(node), 100), ui.MUTED) })
 end)
 
 Window = react.RegisterWrapperRecipe("Kesso247LineNameStudioWindow", builtin.Window, function()
 	return builtin.Window{
 		id = studio.WINDOW_ID,
-		title = tr("Line Names"),
+		title = tr("Line Name Studio"),
 		closable = true,
 		movable = true,
 		pinnable = true,
