@@ -466,12 +466,21 @@ describe("the player's rules", function()
 		f = at({ 50, TYPES.BRIDGE }, { 50, TYPES.TUNNEL }) -- a street that is a bridge or a tunnel says it by itself
 		assert.truthy(fits(m, level("over", "first"), f))
 		assert.truthy(fits(m, level("under", "last"), f))
+		f = at({ 50, TYPES.NORMAL, false, TYPES.TUNNEL }, { 50, nil, false, TYPES.BRIDGE }) -- a platform that ends at a tunnel, at a bridge
+		assert.truthy(fits(m, level("ground", "first"), f))
+		assert.truthy(fits(m, level("ground", "last"), f))
 	end)
 	it("fit no level when the game can't say, and a ship is always on the ground", function()
 		local m = load()
 		require(MOD_ID .. "::/line_name_studio/levels.lua").forget()
 		local f = m.facts.line(12) -- its stations have no terminals here
-		for _i, v in ipairs({ "under", "ground", "over" }) do assert.falsy(fits(m, { { k = "level", v = v, at = "any" } }, f)) end
+		for _i, v in ipairs({ "under", "ground", "over" }) do
+			assert.falsy(fits(m, { { k = "level", v = v, at = "any" } }, f))
+			assert.falsy(fits(m, { { k = "level", v = v, at = "any", no = true } }, f))
+		end
+		mock.world.setLevel(206, 50, 0) -- the other end is known now, asked again at once
+		assert.truthy(fits(m, { { k = "level", v = "ground", at = "any" } }, f))
+		assert.falsy(fits(m, { { k = "level", v = "under", at = "any", no = true } }, f))
 		mock.world.setLevel(205, 90, 0)
 		mock.world.setType(12, mock.world.MODES.SHIP)
 		assert.truthy(fits(m, { { k = "level", v = "ground", at = "first" } }, m.facts.line(12)))
@@ -514,6 +523,27 @@ describe("the player's rules", function()
 		assert.truthy(mock.texts(show(m)):find("Rule 1 of 1", 1, true)) -- it has a rule now: no second one
 		press(m, "+ Add a rule")
 		assert.truthy(mock.texts(show(m)):find("2. R1 New role", 1, true))
+	end)
+	it("read a level again for every batch", function()
+		local m = load()
+		mock.world.setLevel(205, 40, 0)
+		local f = m.facts.line(12)
+		local when = { { k = "level", v = "under", at = "first" } }
+		assert.truthy(fits(m, when, f))
+		mock.world.setLevel(205, 50, 0)
+		m.facts.begin()
+		assert.falsy(fits(m, when, f))
+		m.facts.finish()
+	end)
+	it("can't be opened from a role without one when the list is full", function()
+		load()
+		local tab = require(MOD_ID .. "::/line_name_studio/tab_rules.lua")
+		local d = { rules = {} }
+		for i = 1, 20 do d.rules[i] = { to = "LC", when = {} } end
+		assert.falsy(tab.canShow(d, "own1"))
+		assert.truthy(tab.canShow(d, "LC"))
+		d.rules[20] = nil
+		assert.truthy(tab.canShow(d, "own1"))
 	end)
 	it("keep where a level is asked for", function()
 		local m = load()

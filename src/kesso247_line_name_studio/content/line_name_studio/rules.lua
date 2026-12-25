@@ -64,12 +64,18 @@ local function compare(n, c)
 	return n >= v
 end
 
--- does has(stop) hold for the stops a condition is about?
+-- does has(stop) hold for the stops a condition is about? has may say nil, for "the game can't tell": the answer is nil
+-- then too, unless another stop settles it
 local function atStops(c, f, has)
 	local first, last = ends(f)
 	if c.at == "first" then return first ~= nil and has(first) elseif c.at == "last" then return last ~= nil and has(last) end
-	for _i, s in ipairs(f.stops or {}) do if has(s) then return true end end
-	return false
+	local answer = false
+	for _i, s in ipairs(f.stops or {}) do
+		local yes = has(s)
+		if yes then return true end
+		if yes == nil then answer = nil end
+	end
+	return answer
 end
 
 local TEST = {
@@ -86,7 +92,13 @@ local TEST = {
 		local words = key(text.trim(c.v))
 		return atStops(c, f, function(s) return s.name ~= nil and key(s.name):find(words, 1, true) ~= nil end)
 	end,
-	level = function(c, f) return atStops(c, f, function(s) return s.level ~= nil and s.level() == c.v end) end,
+	level = function(c, f)
+		return atStops(c, f, function(s)
+			local level = s.level and s.level()
+			if level == nil then return nil end
+			return level == c.v
+		end)
+	end,
 	hub = function(_c, f)
 		local first, last = ends(f)
 		return first ~= nil and (first.hub or last.hub) and true or false
@@ -113,6 +125,7 @@ function rules.fits(rule, f, own)
 	for _i, c in ipairs(rule.when) do
 		if not rules.complete(c) then return false end
 		local yes = TEST[c.k](c, f)
+		if yes == nil then return false end -- unknown: neither "is" nor "is not"
 		if c.no then yes = not yes end
 		if not yes then return false end
 	end

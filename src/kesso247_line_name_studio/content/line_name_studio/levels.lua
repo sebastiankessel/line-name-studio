@@ -1,6 +1,6 @@
 --- Is a stop underground, on the ground or elevated? The game has no such field. What it does say: whether the street
 -- or track at the stop is a bridge or a tunnel, how high the vehicles stop there, and how high the ground is.
--- Only read when a rule asks for it (rules.lua), and kept for a while: stops hardly ever move.
+-- Only read when a rule asks for it (rules.lua), and kept for a while, at most until the next batch (facts.begin).
 local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 
@@ -25,7 +25,8 @@ local function pointOf(edge, last)
 end
 
 --- Where vehicles stop at a terminal: { x, y, z }, and the street or track there. As in Easy Platform Choices: the
--- station's own network has it, or else (rail, street stops) the network of the whole map.
+-- station's own network has it, or else (rail, street stops) the network of the whole map. The bridge or tunnel type
+-- only when everything at the stop has it: a platform can end where a tunnel begins.
 local function stopPoint(terminal)
 	local node = terminal.vehicleNodeId
 	if node == nil or not api.engine.entityExists(node.entity) then return nil end
@@ -36,17 +37,20 @@ local function stopPoint(terminal)
 	end
 	local net = api.engine.system.transportNetworkSystem.getTpNetData()
 	local data = net and net:getNodeData(node)
-	local way = nil
+	local way, mixed = nil, false
 	for _i, port in ipairs(data and data.ports or {}) do
 		local id = port.edgeId
 		local tn = id and component(id.entity, "TRANSPORT_NETWORK")
 		local e = tn and tn.edges and tn.edges[id.index + 1]
 		if e then
 			point = point or pointOf(e, not isNode(e.conns[1], node))
-			way = way or component(id.entity, "BASE_EDGE")
+			local edge = component(id.entity, "BASE_EDGE")
+			local kind = edge and edge.type or "none"
+			if way ~= nil and way ~= kind then mixed = true end
+			way = kind
 		end
 	end
-	return point, way
+	return point, not mixed and way or nil
 end
 
 local function read(station, terminalIndex)
@@ -55,8 +59,8 @@ local function read(station, terminalIndex)
 	if terminal == nil then return nil end
 	local point, way = stopPoint(terminal)
 	local kinds = api.type.enum.BaseEdgeType
-	if way and kinds and way.type == kinds.TUNNEL then return "under", nil, "tunnel" end
-	if way and kinds and way.type == kinds.BRIDGE then return "over", nil, "bridge" end
+	if way and kinds and way == kinds.TUNNEL then return "under", nil, "tunnel" end
+	if way and kinds and way == kinds.BRIDGE then return "over", nil, "bridge" end
 	if point == nil then return nil end
 	local above = point.z - api.engine.terrain.getHeightAt(api.type.Vec2f.new(point.x, point.y))
 	return above > levels.NEAR and "over" or above < -levels.NEAR and "under" or "ground", above
@@ -78,7 +82,7 @@ function levels.of(station, terminalIndex, name)
 		-- the ones a player could disagree with
 		log.once(("level of %s: %s (%s)"):format(tostring(name), tostring(level), way or above and ("%.1f m"):format(above) or "no position"))
 	end
-	known[key] = { level = level, at = os.clock() }
+	if level then known[key] = { level = level, at = os.clock() } end -- one the game could not give is asked again
 	return level
 end
 

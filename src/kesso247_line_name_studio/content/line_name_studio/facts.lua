@@ -197,6 +197,7 @@ facts.HUBS_FRESH = 3 -- seconds the hubs stay good for single reads outside a ba
 --- Starts a batch: what lines share is read once. Call facts.finish() after.
 function facts.begin()
 	run = { industries = {}, centers = {}, towns = {} }
+	levels.forget()
 end
 
 function facts.finish() run = nil end

@@ -90,7 +90,7 @@ function mock.reset()
 	-- setLevel(stationGroup, z, edgeType, own): its vehicles stop at height z (the ground is at w.ground, 50), on an edge
 	-- of that type; own: the station's own network has that edge, as for trams
 	w.ground, w.nodes = 50, {}
-	w.setLevel = function(g, z, edgeType, own)
+	w.setLevel = function(g, z, edgeType, own, nextType) -- nextType: another edge there, of that type
 		local node, edge = { entity = g + 5000, index = 0 }, g + 6000
 		w.components[g + 100][CT.STATION].terminals = { { vehicleNodeId = node } }
 		local e = { conns = { { entity = 1, index = 0 }, node }, geometry = { params = { pos = { { x = 0, y = 0 }, { x = 9, y = 9 } } }, height = { x = -500, y = z } } }
@@ -99,6 +99,11 @@ function mock.reset()
 			add(edge, CT.TRANSPORT_NETWORK, { edges = { e } })
 			add(edge, CT.BASE_EDGE, { type = edgeType })
 			w.nodes[node.entity] = { ports = { { edgeId = { entity = edge, index = 0 } } } }
+			if nextType then
+				add(edge + 1000, CT.TRANSPORT_NETWORK, { edges = { e } })
+				add(edge + 1000, CT.BASE_EDGE, { type = nextType })
+				table.insert(w.nodes[node.entity].ports, 1, { edgeId = { entity = edge + 1000, index = 0 } })
+			end
 		end
 	end
 

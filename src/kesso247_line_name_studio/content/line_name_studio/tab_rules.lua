@@ -227,6 +227,12 @@ local function ruleList(ctx, at)
 	return ui.block({ size = { LIST_W, -1 } }, ui.vbox(rows))
 end
 
+--- Can the list show a rule of this role? Not when it has none and the list is full.
+function M.canShow(d, role)
+	for _i, r in ipairs(d.rules) do if r.to == role then return true end end
+	return #d.rules < rules.MAX
+end
+
 --- Opens the list at the first rule of a role, and starts one when the role has none.
 function M.show(ctx, role)
 	local d = ctx.d
