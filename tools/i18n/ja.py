@@ -137,7 +137,7 @@ T.update({
     "your own role, works like {role}": "自分の役割、{role} と同じ動作",
     "One of your rules gives it to a line, or you click it in the line window.": "自分のルールが路線に割り当てるか、路線ウィンドウでクリックします。",
     "All stops are in one town, and neither Shuttle nor Workers fits.": "すべての停留所が 1 つの町にあり、シャトルにも通勤にも当てはまらない路線。",
-    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town.": "一方の端が駅・空港・港にあるバスまたは路面電車の路線、または 1 つの町の中でそこに停まる路線。",
+    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. Not a loop inside one town.": "一方の端が駅・空港・港にあるバスまたは路面電車の路線、または 1 つの町の中でそこに停まる路線。1 つの町の中を回る環状路線は除きます。",
     "Any other line between towns, when its two farthest towns are less than {km} km apart. The vehicle does not matter.": "町を結ぶその他の路線で、最も離れた 2 つの町の距離が {km} km 未満のもの。車両は問いません。",
     "Any other line between towns, when its two farthest towns are {km} km or more apart. The vehicle does not matter.": "町を結ぶその他の路線で、最も離れた 2 つの町の距離が {km} km 以上のもの。車両は問いません。",
     "A train through three or more towns, with no more than one stop for each town.": "3 つ以上の町を通り、停留所が各町 1 か所までの列車。",

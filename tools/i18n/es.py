@@ -236,7 +236,7 @@ T.update({
 # how the mod picks a role and a type (Short names)
 T.update({
 "All stops are in one town, and neither Shuttle nor Workers fits.": "Todas las paradas están en una ciudad, y no corresponde ni Traslado ni Trabajadores.",
-"A bus or tram line with one end at a station, airport or port, or a stop at one within a single town.": "Autobús o tranvía con un extremo en una estación, aeropuerto o puerto, o con una parada allí si no sale de la ciudad.",
+"A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. Not a loop inside one town.": "Autobús o tranvía con un extremo en una estación, aeropuerto o puerto, o con una parada allí si no sale de la ciudad. No un circuito dentro de una sola ciudad.",
 "Any other line between towns, when its two farthest towns are less than {km} km apart. The vehicle does not matter.": "Cualquier otra línea entre ciudades, si sus dos ciudades más alejadas están a menos de {km} km. El vehículo no importa.",
 "Any other line between towns, when its two farthest towns are {km} km or more apart. The vehicle does not matter.": "Cualquier otra línea entre ciudades, si sus dos ciudades más alejadas están a {km} km o más. El vehículo no importa.",
 "A train through three or more towns, with no more than one stop for each town.": "Un tren por tres o más ciudades, con no más de una parada por ciudad.",

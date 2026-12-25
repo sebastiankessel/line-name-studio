@@ -43,6 +43,46 @@ describe("facts", function()
 		assert.is_nil(m.facts.direction(pts({ { 0, 0, 1 }, { 100, 0, 2 }, { 100, 100, 3 }, { 100, 0, 2 } })))
 		assert.is_nil(m.facts.direction({ { group = 1, x = 0, y = 0 }, { group = 2 }, { group = 3, x = 5, y = 5 } }))
 	end)
+	it("calls a town loop past a station Local, and a station shuttle or a loop to another town's station Shuttle", function()
+		local m = load()
+		local w = mock.world
+		local function place(group, x, y)
+			local p = w.components[group + 100][8].catchmentAreas[1].position
+			p.x, p.y = x, y
+		end
+		local function role(...)
+			w.addLine(20, "Line", { ... }, w.MODES.BUS, { 0 })
+			local f = m.facts.line(20)
+			return m.guess.role(f), f
+		end
+		w.addLine(30, "Train", { 200, 204 }, w.MODES.TRAIN, { 0 }) -- makes 200 a station in Santa Cruz
+		place(200, 0, 0); place(201, 1000, 0); place(202, 500, 900)
+		local got, f = role(200, 201, 202)
+		assert.truthy(f.stops[1].hub)
+		assert.equal("ccw", f.direction)
+		assert.equal("LC", got)
+		assert.equal("SH", (role(200, 201, 202, 201))) -- out and back
+		assert.equal("SH", (role(200, 201)))
+		place(206, 500, 900) -- a stop in Neuquén
+		got, f = role(206, 201, 200) -- round, to the station of another town
+		assert.equal("ccw", m.facts.direction({ f.stops[3], f.stops[2], f.stops[1] }))
+		assert.equal("cw", f.direction)
+		assert.equal("SH", got)
+	end)
+	it("makes a town loop an older version called a Shuttle Local when it is named again", function()
+		local m = load()
+		local w = mock.world
+		w.addLine(30, "Train", { 200, 204 }, w.MODES.TRAIN, { 0 })
+		local p = w.components[302][8].catchmentAreas[1].position
+		p.x, p.y = 500, 900
+		w.addLine(20, "Line", { 200, 201, 202 }, w.MODES.BUS, { 0 })
+		m.store.setLine(20, { role = "SH", t = "B", n = 1, guessed = "2," .. m.facts.signature(m.facts.line(20)) })
+		m.naming.update(20)
+		assert.equal("LC", m.store.line(20).role)
+		m.naming.setRole(20, "SH") -- the player's own choice stays
+		m.naming.update(20)
+		assert.equal("SH", m.store.line(20).role)
+	end)
 	it("gives a line along a bent street no direction, in its name as in the Line Manager", function()
 		local m = load()
 		local w = mock.world

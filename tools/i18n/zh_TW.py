@@ -137,7 +137,7 @@ T.update({
     "your own role, works like {role}": "你自己的角色，用法與「{role}」相同",
     "One of your rules gives it to a line, or you click it in the line window.": "由你的某條規則指派給路線，或由你在路線視窗中點選。",
     "All stops are in one town, and neither Shuttle nor Workers fits.": "所有停靠站都在同一城鎮內，且「接駁」和「通勤」都不適用。",
-    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town.": "一端位於車站、機場或港口的公車或電車路線，或在單一城鎮內停靠這類地點的路線。",
+    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. Not a loop inside one town.": "一端位於車站、機場或港口的公車或電車路線，或在單一城鎮內停靠這類地點的路線。單一城鎮內的環狀路線除外。",
     "Any other line between towns, when its two farthest towns are less than {km} km apart. The vehicle does not matter.": "其他城鎮間路線，其中相距最遠的兩個城鎮不到 {km} 公里。與車輛無關。",
     "Any other line between towns, when its two farthest towns are {km} km or more apart. The vehicle does not matter.": "其他城鎮間路線，其中相距最遠的兩個城鎮達到或超過 {km} 公里。與車輛無關。",
     "A train through three or more towns, with no more than one stop for each town.": "經過三個以上城鎮、每個城鎮最多停一站的列車。",

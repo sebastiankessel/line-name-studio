@@ -137,7 +137,7 @@ T.update({
     "your own role, works like {role}": "ваша собственная роль, работает как {role}",
     "One of your rules gives it to a line, or you click it in the line window.": "Её даёт маршруту одно из ваших правил, или вы выбираете её в окне маршрута.",
     "All stops are in one town, and neither Shuttle nor Workers fits.": "Все остановки в одном городе, и не подходят ни «Шаттл», ни «Рабочая».",
-    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town.": "Автобусный или трамвайный маршрут, один конец которого у вокзала, аэропорта или порта, либо с остановкой там в пределах одного города.",
+    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. Not a loop inside one town.": "Автобусный или трамвайный маршрут, один конец которого у вокзала, аэропорта или порта, либо с остановкой там в пределах одного города. Но не кольцевой маршрут внутри одного города.",
     "Any other line between towns, when its two farthest towns are less than {km} km apart. The vehicle does not matter.": "Любой другой маршрут между городами, если между двумя самыми дальними его городами меньше {km} км. Вид транспорта не важен.",
     "Any other line between towns, when its two farthest towns are {km} km or more apart. The vehicle does not matter.": "Любой другой маршрут между городами, если между двумя самыми дальними его городами {km} км или больше. Вид транспорта не важен.",
     "A train through three or more towns, with no more than one stop for each town.": "Поезд через три города или больше, не более одной остановки в каждом.",

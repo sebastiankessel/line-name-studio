@@ -302,3 +302,6 @@ one. A line is a loop only when the straight way from its last stop to its first
 - [ ] Q1. A Local line round a block still shows its arrow. A Local line along a bent street gets no CW or CCW.
 - [ ] Q2. Save and rename: a Local line that is no longer a loop loses CW or CCW in its name.
 - [ ] Q3. With Platform Picker: a line with a direction in its name has the opposite-loop button, one without has not.
+- [ ] Q4. A new bus or tram loop inside one town is Local, also when it stops at a station. A shuttle out and back to the
+      station, and a loop to a station in another town, are still Shuttle.
+- [ ] Q5. Save and rename: a town loop the mod called a Shuttle becomes Local. One whose role you clicked stays.

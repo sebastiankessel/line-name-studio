@@ -137,7 +137,7 @@ T.update({
     "your own role, works like {role}": "votre propre rôle, fonctionne comme {role}",
     "One of your rules gives it to a line, or you click it in the line window.": "Une de vos règles le donne à une ligne, ou vous cliquez dessus dans la fenêtre de la ligne.",
     "All stops are in one town, and neither Shuttle nor Workers fits.": "Tous les arrêts sont dans une seule ville, et ni Navette ni Ouvriers ne convient.",
-    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town.": "Une ligne de bus ou de tramway dont une extrémité est à une gare, un aéroport ou un port, ou qui y a un arrêt sans sortir d'une seule ville.",
+    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. Not a loop inside one town.": "Une ligne de bus ou de tramway dont une extrémité est à une gare, un aéroport ou un port, ou qui y a un arrêt sans sortir d'une seule ville. Pas une boucle dans une seule ville.",
     "Any other line between towns, when its two farthest towns are less than {km} km apart. The vehicle does not matter.": "Toute autre ligne entre villes, quand ses deux villes les plus éloignées sont à moins de {km} km. Le véhicule n'a pas d'importance.",
     "Any other line between towns, when its two farthest towns are {km} km or more apart. The vehicle does not matter.": "Toute autre ligne entre villes, quand ses deux villes les plus éloignées sont à {km} km ou plus. Le véhicule n'a pas d'importance.",
     "A train through three or more towns, with no more than one stop for each town.": "Un train qui traverse trois villes ou plus, avec un seul arrêt au maximum par ville.",

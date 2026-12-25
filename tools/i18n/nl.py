@@ -137,7 +137,7 @@ T.update({
     "your own role, works like {role}": "je eigen rol, werkt als {role}",
     "One of your rules gives it to a line, or you click it in the line window.": "Een van je regels geeft hem aan een lijn, of je klikt hem aan in het lijnvenster.",
     "All stops are in one town, and neither Shuttle nor Workers fits.": "Alle haltes liggen in één stad, en Pendel en Werkvervoer passen niet.",
-    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town.": "Een bus- of tramlijn met één uiteinde bij een station, luchthaven of haven, of met een halte daar binnen één enkele stad.",
+    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. Not a loop inside one town.": "Een bus- of tramlijn met één uiteinde bij een station, luchthaven of haven, of met een halte daar binnen één enkele stad. Geen rondrit binnen één stad.",
     "Any other line between towns, when its two farthest towns are less than {km} km apart. The vehicle does not matter.": "Elke andere lijn tussen steden, als de twee verst uiteenliggende steden minder dan {km} km van elkaar liggen. Het voertuig maakt niet uit.",
     "Any other line between towns, when its two farthest towns are {km} km or more apart. The vehicle does not matter.": "Elke andere lijn tussen steden, als de twee verst uiteenliggende steden {km} km of meer van elkaar liggen. Het voertuig maakt niet uit.",
     "A train through three or more towns, with no more than one stop for each town.": "Een trein door drie of meer steden, met hoogstens één halte per stad.",

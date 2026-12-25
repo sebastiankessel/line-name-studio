@@ -1,5 +1,5 @@
 --- The automatic role guess for a line nobody gave a role yet. Plain Lua: it reads the facts that
--- facts.lua collects (engine.lua describes them), plus per stop: hub (a station, airport or port of
+-- facts.lua collects (engine.lua describes them; direction is set for a loop, by k247_loop.lua), plus per stop: hub (a station, airport or port of
 -- another kind of transport), warehouse (the stop serves a warehouse), workplace (passenger lines:
 -- the stop is there for an industry's workers), workplaceNamed (it carries the industry's name),
 -- townGoods (freight lines, the stop at guess.farEnd: it reaches town buildings that take goods; nil when unknown),
@@ -94,6 +94,13 @@ local function feedsHub(stops)
 	return far.hub or last.hub or false
 end
 
+--- A bus or tram line that goes round inside one town: Local, also when it passes a station, airport or port.
+function guess.townLoop(facts)
+	if facts.kind ~= "pax" or facts.direction == nil or (facts.typeCode ~= "B" and facts.typeCode ~= "TM") then return false end
+	for _i, s in ipairs(facts.stops) do if not (s.townKey or s.town) then return false end end
+	return guess.townCount(facts.stops) == 1
+end
+
 --- The role key for a line's facts. intercity: the distance to use instead of guess.INTERCITY.
 function guess.role(facts, intercity)
 	local stops = facts.stops or {}
@@ -118,6 +125,7 @@ function guess.role(facts, intercity)
 	last = stops[guess.farEnd(stops)] or last
 	if (last.industry and not last.town) or (first.industry and not first.town) then return "WK" end
 	if (forWorkers(last) or forWorkers(first)) and (towns <= 1 or not FAST[facts.typeCode]) then return "WK" end
+	if guess.townLoop(facts) then return "LC" end
 	local street = facts.typeCode == "B" or facts.typeCode == "TM"
 	if street and feedsHub(stops) then return "SH" end
 	if towns <= 1 then
