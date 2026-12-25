@@ -115,10 +115,7 @@ local function loads(stop)
 end
 
 
--- Light rail as the game's own windows tell it: a tram that also runs on train track, or a train that also runs on
--- tram track.
 local TYPE_MODES = {
-	{ "TRAM_TRACK", "LR" }, { "ELECTRIC_TRAM_TRACK", "LR" },
 	{ "TRAM", "TM" }, { "ELECTRIC_TRAM", "TM" }, { "TRAIN", "R" }, { "ELECTRIC_TRAIN", "R" },
 	{ "BUS", "B" }, { "TRUCK", "T" }, { "SHIP", "S" }, { "SMALL_SHIP", "S" },
 	{ "HELICOPTER", "H" }, { "AIRCRAFT", "A" }, { "SMALL_AIRCRAFT", "A" },
@@ -136,14 +133,6 @@ local function codeOfModes(modes, skip)
 	return nil
 end
 
--- The type code of a vehicle.
-local function codeOfVehicle(tv)
-	local code = codeOfModes(tv.config.transportModes)
-	local rail = try(function() return api.type.enum.Carrier.RAIL end)
-	if code == "TM" and rail ~= nil and tv.carrier == rail then return "LR" end
-	return code
-end
-
 -- The TRANSPORT_VEHICLE components of a line's vehicles, for lineType and lineLoad (use them within the step).
 local function components(entity)
 	local out = {}
@@ -151,11 +140,27 @@ local function components(entity)
 	return out
 end
 
+-- Is a vehicle light rail, as the game's own windows tell it: a tram that also runs on train track, or a train that also
+-- runs on tram track?
+local function isLightRail(tv)
+	local modes, enum = tv.config.transportModes, api.type.enum.TransportMode
+	local function has(name) return enum[name] ~= nil and modes[enum[name]] and true or false end
+	if has("TRAM_TRACK") or has("ELECTRIC_TRAM_TRACK") then return true end
+	return tv.carrier ~= nil and tv.carrier == api.type.enum.Carrier.RAIL and (has("TRAM") or has("ELECTRIC_TRAM"))
+end
+
+--- Are most of a line's vehicles light rail? Only the player's rules ask; in names, numbers and colors it is a tram.
+function facts.lightRail(list)
+	local n = 0
+	for _i, tv in ipairs(list) do if try(isLightRail, tv) then n = n + 1 end end
+	return n * 2 > #list
+end
+
 --- What runs on a line: the type code most of its vehicles have, nil when it has none that say so.
 function facts.lineType(entity, list)
 	local count, best = {}, nil
 	for _i, tv in ipairs(list or components(entity)) do
-		local code = try(codeOfVehicle, tv)
+		local code = try(function() return codeOfModes(tv.config.transportModes) end)
 		if code then count[code] = (count[code] or 0) + 1 end
 	end
 	for _i, m in ipairs(TYPE_MODES) do -- in a fixed order, so a tie never flips
@@ -189,8 +194,7 @@ end
 local function typeCodeOf(entity, kind, lastType)
 	if lastType then return lastType end
 	local modes = try(api.engine.util.line.getLineTransportModesUnion, entity)
-	-- a road stop takes buses and trucks; stops alone don't tell light rail from trams and trains
-	local skip = { LR = true, [kind == "freight" and "B" or "T"] = true }
+	local skip = { [kind == "freight" and "B" or "T"] = true } -- a road stop takes buses and trucks
 	local code = codeOfModes(modes, skip)
 	if code == "TM" and not tramAtEveryStop(entity) then
 		skip.TM = true
@@ -339,8 +343,8 @@ local function hubs()
 	if not batch and hubCache and os.clock() - hubCache.at < facts.HUBS_FRESH then return hubCache.list end
 	local out, seen = {}, {}
 	for _i, e in ipairs(facts.lines() or {}) do
-		-- its stops say enough here, and quicker than its vehicles. The game's train stations offer tram track too.
-		local code = codeOfModes(try(api.engine.util.line.getLineTransportModesUnion, e), { LR = true })
+		-- its stops say enough here, and quicker than its vehicles
+		local code = codeOfModes(try(api.engine.util.line.getLineTransportModesUnion, e))
 		local reach = code and HUB_REACH[code]
 		local line = reach and try(api.engine.getComponent, e, ct().LINE)
 		if line and line.stops then
@@ -472,7 +476,7 @@ function facts.outline(entity, lastLoad, lastType)
 	local path = {}
 	for i, r in ipairs(raw) do path[i] = { group = r.stop.stationGroup } end
 	local ran = facts.lineType(entity, list)
-	return { entity = entity, kind = kind, load = load, ran = ran, typeCode = ran or typeCodeOf(entity, kind, lastType),
+	return { entity = entity, kind = kind, load = load, ran = ran, light = ran ~= nil and facts.lightRail(list) or nil, typeCode = ran or typeCodeOf(entity, kind, lastType),
 		stops = path, cargos = cargos, raw = raw }
 end
 
@@ -528,6 +532,7 @@ function facts.readLine(entity, lastLoad, lastType)
 		kind = kind,
 		load = o.load,
 		ran = o.ran,
+		light = o.light,
 		typeCode = typeCode,
 		typeName = typeDef and i18n.tr(typeDef.name) or typeCode,
 		stops = stops,
@@ -536,10 +541,9 @@ function facts.readLine(entity, lastLoad, lastType)
 end
 
 --- A short fingerprint of what a name depends on: stops and cargo. A change means "rename".
--- typeCode: the type to use instead of the line's own.
-function facts.signature(f, typeCode)
+function facts.signature(f)
 	if f == nil then return "" end
-	local parts = { f.kind, typeCode or f.typeCode }
+	local parts = { f.kind, f.typeCode }
 	for _i, s in ipairs(f.stops) do parts[#parts + 1] = tostring(s.group) end
 	parts[#parts + 1] = "|"
 	for _i, c in ipairs(f.cargos) do parts[#parts + 1] = c.key end

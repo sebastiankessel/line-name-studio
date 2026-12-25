@@ -310,10 +310,10 @@ one. A line is a loop only when the straight way from its last stop to its first
 
 ## R. Version 2.1
 
-- [ ] R1. Load a save with light rail lines and wait a minute: no line changed its name. The preview on Line names and the
-      count on Save and rename all lines show their new code, LR.
-- [ ] R2. Save and rename all lines: lines with light rail vehicles (Citylink, Urbos 3, K4000 and so on) get LR, lines with
-      other trams keep TM. The vehicle store's Light Rail filter shows the same vehicles.
+- [ ] R1. Load a save with light rail lines and wait a minute: no line changed its name. Light rail lines keep TM, their
+      number and their color, also after Save and rename all lines.
+- [ ] R2. Roles and names, Rules, Vehicle type: Light rail fits the lines with light rail vehicles (Citylink, Urbos 3, K4000
+      and so on), Tram fits the others. The vehicle store's Light Rail filter shows the same vehicles.
 - [ ] R3. Roles and names, Rules: a rule from before that said Tram now says Tram or light rail and counts the same lines.
 - [ ] R4. Pick every role again opens the list of lines with the role now and the new role. Uncheck two and press
       Change these roles: those two keep their role, the others change, and Undo takes it back.

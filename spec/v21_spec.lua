@@ -27,118 +27,99 @@ local function all(node, kind, out)
 	return out
 end
 
-describe("light rail", function()
-	local function named()
+describe("light rail in the rules", function()
+	local function rule(m, v, no)
+		local s = m.settings.copy(m.store.settings())
+		s.rules = { { to = "EX", when = { { k = "type", v = v, no = no } } } }
+		m.store.saveSettings(s)
+		m.naming.clearCache()
+	end
+	local function begin()
 		local m = load()
 		m.store.saveSettings(m.store.settings())
-		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
 		return m, mock.world.MODES, mock.world.CARRIER
+	end
+	local function named()
+		local m, M, C = begin()
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		return m, M, C
 	end
 	it("is a tram that also runs on train track, or a train that also runs on tram track", function()
 		local m, M, C = named()
-		local function code(...) mock.world.setType(12, ...); return m.facts.line(12).typeCode end
-		assert.equal("TM", code(M.TRAM, nil, C.TRAM))
-		assert.equal("LR", code(M.TRAM, M.TRAM_TRACK, C.TRAM))
-		assert.equal("LR", code(M.TRAM, M.ELECTRIC_TRAM_TRACK, C.TRAM))
-		assert.equal("LR", code(M.TRAIN, M.TRAM, C.RAIL))
-		assert.equal("R", code(M.TRAIN, nil, C.RAIL))
-		assert.equal("Light rail", (function() code(M.TRAM, M.TRAM_TRACK); return m.facts.line(12).typeName end)())
+		local function light(...) mock.world.setType(12, ...); return m.facts.line(12).light == true end
+		assert.is_false(light(M.TRAM, nil, C.TRAM))
+		assert.is_true(light(M.TRAM, M.TRAM_TRACK, C.TRAM))
+		assert.is_true(light(M.TRAM, M.ELECTRIC_TRAM_TRACK, C.TRAM))
+		assert.is_true(light(M.TRAIN, M.TRAM, C.RAIL))
+		assert.is_false(light(M.TRAIN, nil, C.RAIL))
 	end)
-	it("gets its role as a tram does", function()
-		local m = load()
-		for _i, code in ipairs({ "TM", "LR" }) do
-			assert.equal("SH", m.guess.role({ kind = "pax", typeCode = code, stops = { { town = "A" }, { town = "B", hub = true } } }))
-		end
+	it("is a tram everywhere else: the same code, number and color", function()
+		local m, M = named()
+		mock.world.setType(12, M.TRAM)
+		m.naming.update(12)
+		local before, number = mock.world.names[12], m.store.line(12).n
+		assert.truthy(before:find("TM", 1, true), before)
+		mock.world.setType(12, M.TRAM, M.TRAM_TRACK)
+		scan(m, 8)
+		assert.equal(before, mock.world.names[12])
+		assert.equal(number, m.store.line(12).n)
+		assert.is_nil(m.settings.TYPE_BY_CODE.LR)
+	end)
+	it("fits its own rule, and not the one for trams", function()
+		local m, M = begin()
+		local function picks(v, no) rule(m, v, no); return m.naming.pick(m.naming.read(12), m.store.settings()) == "EX" end
+		mock.world.setType(12, M.TRAM, M.TRAM_TRACK)
+		assert.is_true(picks("LR")); assert.is_false(picks("TM")); assert.is_true(picks("TM+LR"))
+		assert.is_false(picks("LR", true)); assert.is_true(picks("TM", true))
+		mock.world.setType(12, M.TRAM)
+		assert.is_false(picks("LR")); assert.is_true(picks("TM")); assert.is_true(picks("TM+LR"))
+		mock.world.setType(12, M.BUS)
+		assert.is_false(picks("LR")); assert.is_false(picks("TM")); assert.is_false(picks("TM+LR"))
+	end)
+	it("gives a new line its role when the first light rail is bought", function()
+		local m, M = begin()
+		rule(m, "LR")
+		mock.world.vehicles[12] = {}
+		mock.world.modes[12] = { [M.TRAM] = true }
+		m.naming.update(12)
+		assert.falsy(m.store.line(12).role == "EX")
+		mock.world.setType(12, M.TRAM, M.TRAM_TRACK)
+		scan(m, 6)
+		assert.equal("EX", m.store.line(12).role)
+		mock.world.vehicles[12] = {} -- sold, to be replaced
+		scan(m, 6)
+		assert.equal("EX", m.store.line(12).role)
 	end)
 
-	-- a save of version 2.0: line 12 runs light rail and is named as a tram
+	-- a save of version 2.0, in which line 12 is light rail
 	local function older(change)
 		local m, M = named()
-		mock.world.setType(12, M.TRAM, nil)
+		mock.world.setType(12, M.TRAM, M.TRAM_TRACK)
 		m.naming.update(12)
 		local d = m.store.data()
-		assert.equal("TM", d.lines["12"].t)
-		d.v = 1
+		local rec = d.lines["12"]
+		for _k, r in pairs(d.lines) do r.light = nil end
+		rec.sig, rec.guessed = rec.sig:gsub(",light", ""), rec.guessed:gsub(",light", "")
 		d.settings.v = 1
-		if change then change(d) end
+		if change then change(d, rec) end
 		m.store.write()
-		mock.world.setType(12, M.TRAM, M.TRAM_TRACK)
 		m.store.reset()
 		return m
 	end
-	it("keeps the names of an older save until the next rename", function()
+	it("changes no line of an older save by itself, also when a rule for it is added", function()
 		local m = older()
-		local before = mock.world.names[12]
-		assert.truthy(before:find("TM", 1, true))
-		local role = m.store.line(12).role
-		scan(m, 8)
-		assert.equal(before, mock.world.names[12])
-		m.auto.renameAll(m.facts.lines()); run(m)
-		assert.truthy(mock.world.names[12]:find("LR", 1, true), mock.world.names[12])
-		assert.equal(role, m.store.line(12).role)
-		assert.is_nil(m.store.line(12).old)
-		local after = mock.world.names[12]
-		scan(m, 8)
-		assert.equal(after, mock.world.names[12])
-	end)
-	it("does not hide a train station that also offers tram track", function()
-		local m, M = named()
-		local train = mock.world.components[11][1].stops[1].stationGroup
-		mock.world.addLine(14, "Bus to the train", { 205, train }, M.BUS, { 0 })
-		mock.world.modes[11] = { [M.TRAIN] = true, [M.TRAM_TRACK] = true }
-		m.naming.clearCache()
-		m.facts.begin()
-		assert.truthy(m.facts.line(14).stops[2].hub)
-		m.facts.finish()
-	end)
-	it("keeps the old name after an undo of a rename made in the older version", function()
-		local m = older(function(d)
-			local rec = {}
-			for k, v in pairs(d.lines["12"]) do rec[k] = v end
-			d.undo = { n = 1, started = true, lines = { ["12"] = { rec = rec, role = rec.role, was = mock.world.names[12], now = mock.world.names[12] } } }
-		end)
-		local before = mock.world.names[12]
-		m.auto.undoLast(); run(m)
-		assert.is_true(m.store.line(12).old)
-		scan(m, 8)
-		assert.equal(before, mock.world.names[12])
-	end)
-	it("keeps the name of a modded train of an older save that also runs on tram track", function()
-		local m, M, C = named()
-		mock.world.setType(12, M.TRAIN, nil, C.RAIL)
-		m.naming.update(12)
-		local d, before = m.store.data(), mock.world.names[12]
-		assert.equal("R", d.lines["12"].t)
-		d.v = 1
-		m.store.write()
-		mock.world.setType(12, M.TRAIN, M.TRAM_TRACK, C.RAIL)
-		m.store.reset()
-		scan(m, 8)
-		assert.equal(before, mock.world.names[12])
-		m.auto.renameAll(m.facts.lines()); run(m)
-		assert.truthy(mock.world.names[12]:find("LR", 1, true), mock.world.names[12])
-	end)
-	it("keeps the number of a locked older name taken until it is unlocked", function()
-		local m, M = older(), mock.world.MODES
 		local before, role = mock.world.names[12], m.store.line(12).role
-		m.naming.setLock(12, "name", true)
-		m.auto.renameAll(m.facts.lines()); run(m)
+		scan(m, 8)
 		assert.equal(before, mock.world.names[12])
-		assert.equal("TM", m.store.line(12).t)
-		mock.world.addLine(14, "Tram", { 205, 206 }, M.TRAM, { 0 })
-		mock.world.setType(14, M.TRAM)
-		m.naming.setRole(14, role)
-		assert.falsy(mock.world.names[14] == before)
+		rule(m, "LR")
 		m.auto.renameAll(m.facts.lines()); run(m)
-		assert.falsy(m.store.line(14).n == m.store.line(12).n)
-		m.naming.setLock(12, "name", false)
-		assert.truthy(mock.world.names[12]:find("LR", 1, true), mock.world.names[12])
-		assert.is_nil(m.store.line(12).old)
+		scan(m, 8)
+		assert.equal(role, m.store.line(12).role) -- Pick every role again changes it
+		assert.is_true(m.store.line(12).light)
+		assert.equal(12, m.naming.listRepicked(m.store.settings())[1].entity)
 	end)
 	it("guesses a role again after an unlock when the line changed while it was locked", function()
-		local m = older(function(d)
-			d.lines["12"].guessed, d.lines["12"].role, d.lines["12"].nameLock = "2,outdated", "RG", true
-		end)
+		local m = older(function(_d, rec) rec.guessed, rec.role, rec.nameLock = "2,outdated", "RG", true end)
 		local right = m.naming.pick(m.facts.line(12), m.store.settings())
 		assert.falsy(right == "RG")
 		m.auto.renameAll(m.facts.lines()); run(m)
@@ -147,28 +128,11 @@ describe("light rail", function()
 		m.auto.renameAll(m.facts.lines()); run(m)
 		assert.equal(right, m.store.line(12).role)
 	end)
-	it("renames a line of an older save when its stops change", function()
-		local m = older()
-		scan(m)
-		table.remove(mock.world.components[12][1].stops)
-		table.insert(mock.world.components[12][1].stops, { stationGroup = 204, station = 0, stopConfig = { load = { true } } })
-		scan(m, 8)
-		assert.truthy(mock.world.names[12]:find("LR", 1, true), mock.world.names[12])
-	end)
-	it("renames a line whose trams are replaced by light rail", function()
-		local m, M = named()
-		mock.world.setType(12, M.TRAM)
-		scan(m, 6)
-		assert.truthy(mock.world.names[12]:find("TM", 1, true), mock.world.names[12])
-		mock.world.setType(12, M.TRAM, M.TRAM_TRACK)
-		scan(m, 6)
-		assert.truthy(mock.world.names[12]:find("LR", 1, true), mock.world.names[12])
-	end)
-	it("still fits the tram rules of an older version, in the save and in the shared settings", function()
+	it("is still in the tram rules of an older version, in the save and in the shared settings", function()
 		local function tramRule() return { { to = "EX", when = { { k = "type", v = "TM" } } } } end
 		local m = older(function(d) d.settings.rules = tramRule() end)
 		assert.equal("TM+LR", m.store.settings().rules[1].when[1].v)
-		assert.equal("EX", m.naming.pick(m.facts.line(12), m.store.settings()))
+		assert.equal("EX", m.naming.pick(m.naming.read(12), m.store.settings()))
 		-- a rule made since then is about trams only
 		local s = m.settings.copy(m.store.settings())
 		s.rules = tramRule()
@@ -176,8 +140,14 @@ describe("light rail", function()
 		assert.equal("TM+LR", m.settings.adopt(s, { rules = tramRule() }, 1).rules[1].when[1].v)
 		assert.equal("TM", m.settings.adopt(s, { rules = tramRule() }, 2).rules[1].when[1].v)
 		m.store.saveSettings(s)
-		local file = app.loadUserdata(m.store.SHARED_DIR, m.store.SHARED_FILE)
-		assert.equal(2, file.v)
+		assert.equal(2, app.loadUserdata(m.store.SHARED_DIR, m.store.SHARED_FILE).v)
+	end)
+	it("is a choice next to Tram in the window", function()
+		local m = begin()
+		rule(m, "TM")
+		m.studio.open()
+		press(m, "Roles and names"); press(m, "Rules"); press(m, "Light rail"); press(m, "Save and rename")
+		assert.equal("LR", m.store.settings().rules[1].when[1].v)
 	end)
 end)
 

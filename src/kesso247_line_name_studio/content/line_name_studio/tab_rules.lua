@@ -26,7 +26,10 @@ local function choicesOf(k)
 	if k == "type" then
 		for _i, t in ipairs(settings.TYPES) do
 			out[#out + 1] = { value = t.code, label = tr(t.name) }
-			if t.code == "LR" then out[#out + 1] = { value = rules.TRAM_OR_LIGHT_RAIL, label = tr("Tram or light rail") } end
+			if t.code == "TM" then
+				out[#out + 1] = { value = rules.LIGHT_RAIL, label = tr("Light rail") }
+				out[#out + 1] = { value = rules.TRAM_OR_LIGHT_RAIL, label = tr("Tram or light rail") }
+			end
 		end
 	elseif k == "kind" then
 		out = { { value = "pax", label = tr("Passenger") }, { value = "freight", label = tr("Freight") } }

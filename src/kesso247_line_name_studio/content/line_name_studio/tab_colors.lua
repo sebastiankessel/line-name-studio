@@ -15,7 +15,7 @@ M.WIDTH, M.BODY_H = 1260, 560
 
 local LINE_CHOICES = {
 	{ value = "role", label = "By role", tooltip = "Each role has its own color. Pick them below." },
-	{ value = "type", label = "By vehicle type", tooltip = "Rail, bus, tram, light rail, truck, ship, air and helicopter each get a color." },
+	{ value = "type", label = "By vehicle type", tooltip = "Rail, bus, tram, truck, ship, air and helicopter each get a color." },
 	{ value = "cargo", label = "By cargo", tooltip = "The color of the first good the line loads." },
 	{ value = "game", label = "Game colors", tooltip = "The mod leaves line colors alone." },
 }

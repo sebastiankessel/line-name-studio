@@ -16,7 +16,9 @@ local rules = {}
 
 rules.MAX, rules.MAX_CONDITIONS = 20, 6
 
-rules.TRAM_OR_LIGHT_RAIL = "TM+LR" -- a value of the type condition that stands for both
+-- Values of the type condition besides the type codes: a rule can tell light rail from other trams (type TM).
+rules.LIGHT_RAIL = "LR"
+rules.TRAM_OR_LIGHT_RAIL = "TM+LR"
 
 rules.CONDITIONS = {
 	{ k = "type", form = "choice", name = "Vehicle type", first = "B" },
@@ -90,8 +92,9 @@ end
 
 local TEST = {
 	type = function(c, f)
-		if c.v == rules.TRAM_OR_LIGHT_RAIL then return f.typeCode == "TM" or f.typeCode == "LR" end
-		return f.typeCode == c.v
+		if c.v == rules.LIGHT_RAIL then return f.light == true end
+		if c.v == rules.TRAM_OR_LIGHT_RAIL then return f.typeCode == "TM" or f.light == true end
+		return f.typeCode == c.v and not (c.v == "TM" and f.light)
 	end,
 	kind = function(c, f) return f.kind == c.v end,
 	cargo = function(c, f)

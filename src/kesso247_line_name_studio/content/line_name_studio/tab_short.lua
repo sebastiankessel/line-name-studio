@@ -144,7 +144,7 @@ local function typesView(ctx)
 		},
 		foot = {
 			ui.gap(1, 8),
-			ui.small(tr("The type is the one most of the line's vehicles have. Light rail is a tram that can also run on train tracks. For a line that never had vehicles, the mod goes by its stops.")),
+			ui.small(tr("The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.")),
 			same and ui.small(tr("Two types have the same code or name, so two lines can get the same name."), ui.AMBER) or nil,
 		},
 	}

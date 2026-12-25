@@ -2,13 +2,13 @@
 -- line; in the TF3 userdata folder (app.saveUserdata, mod_presets/<modid>) the settings every
 -- game shares.
 --
--- Save data: { v = 2 (1: before 2.1, when light rail was a tram), started = true once the player pressed Save, settings = {...},
+-- Save data: { v = 1, started = true once the player pressed Save, settings = {...},
 --   lines = { [lineKey] = { role, guessed (the mod guessed the role: the sig it guessed from), t (type
 --   code), n (number), g (the town the number counts in, nil: the whole map), nick (nickname), nameLock, colorLock, name (last name the mod wrote), prev (the name before it),
 --   sig (stops and cargo when last named), vsig (its vehicles when they were last named), vcol (the
 --   line color they were last painted in, with Follow the line), planned (the Auto-Rename dialog asked for name; true until the line has it), load (what its vehicles are for:
 --   pax, freight or both), ran (what its vehicles are: a type code),
---   old (named as a tram before light rail had a type of its own; until it is named again) } }, sharedAt,
+--   light (was it light rail when it was named; nil: named before 2.1, which did not look) } }, sharedAt,
 --   draft = settings the player saved without renaming (nil when there are none). Only the window reads
 --   them: lines, new ones too, keep following settings until Save and rename.
 --   undo = what the last rename of all lines changed (undo.lua) }
@@ -27,7 +27,7 @@ local data = nil
 local dirty = false
 
 local function fresh()
-	return { v = 2, started = false, settings = settings.normalize(nil), lines = {}, sharedAt = 0 }
+	return { v = 1, started = false, settings = settings.normalize(nil), lines = {}, sharedAt = 0 }
 end
 
 --- The save data, read once per game session.
@@ -42,14 +42,6 @@ function store.data()
 		data.draft = type(data.draft) == "table" and settings.normalize(data.draft) or nil
 		data.lines = type(data.lines) == "table" and data.lines or {}
 		data.sharedAt = tonumber(data.sharedAt) or 0
-		if (tonumber(data.v) or 1) < 2 then
-			-- a light rail line keeps its name and number until the player renames, or it changes (naming.signature)
-			local function mark(rec) if type(rec) == "table" and (rec.t == "TM" or rec.t == "R") then rec.old = true end end
-			for _k, rec in pairs(data.lines) do mark(rec) end
-			local steps = type(data.undo) == "table" and data.undo.lines
-			for _k, entry in pairs(type(steps) == "table" and steps or {}) do mark(entry.rec) end
-			data.v = 2
-		end
 		if type(data.undo) == "table" and type(data.undo.lines) == "table" then
 			data.undo.n = tonumber(data.undo.n) or 0
 			data.undo.settings = data.undo.settings and settings.normalize(data.undo.settings) or nil

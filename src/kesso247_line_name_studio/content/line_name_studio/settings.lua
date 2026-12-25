@@ -8,14 +8,13 @@ local guess = require(MOD .. "::/line_name_studio/guess.lua")
 
 local settings = {}
 
-settings.VERSION = 2 -- 2: light rail is a type of its own (before, it was a tram)
+settings.VERSION = 2 -- 2: rules tell light rail from trams (before, "Tram" was both)
 
 --- Vehicle types: code, name (English key) and the color used when lines are colored by type.
 settings.TYPES = {
 	{ code = "R", name = "Rail", color = "c4423a" },
 	{ code = "B", name = "Bus", color = "3f9a5c" },
 	{ code = "TM", name = "Tram", color = "e7c13a" },
-	{ code = "LR", name = "Light rail", color = "d9772b" },
 	{ code = "T", name = "Truck", color = "8a5a3c" },
 	{ code = "S", name = "Ship", color = "1aa3a8" },
 	{ code = "A", name = "Air", color = "7a34b8" },

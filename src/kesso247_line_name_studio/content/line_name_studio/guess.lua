@@ -6,8 +6,6 @@
 -- townX, townY (where its town's center is; the stop's own x, y stand in when the game can't say).
 local guess = {}
 
--- types that stop in streets, inside a town
-local STREET = { B = true, TM = true, LR = true }
 local FAST = { R = true, A = true, H = true }
 
 --- From this distance between a line's two farthest towns (meters on the map) it is Intercity, else Regional.
@@ -98,7 +96,7 @@ end
 
 --- A bus or tram line that goes round inside one town: Local, also when it passes a station, airport or port.
 function guess.townLoop(facts)
-	if facts.kind ~= "pax" or facts.direction == nil or not STREET[facts.typeCode] then return false end
+	if facts.kind ~= "pax" or facts.direction == nil or (facts.typeCode ~= "B" and facts.typeCode ~= "TM") then return false end
 	for _i, s in ipairs(facts.stops) do if not (s.townKey or s.town) then return false end end
 	return guess.townCount(facts.stops) == 1
 end
@@ -128,7 +126,7 @@ function guess.role(facts, intercity)
 	if (last.industry and not last.town) or (first.industry and not first.town) then return "WK" end
 	if (forWorkers(last) or forWorkers(first)) and (towns <= 1 or not FAST[facts.typeCode]) then return "WK" end
 	if guess.townLoop(facts) then return "LC" end
-	local street = STREET[facts.typeCode]
+	local street = facts.typeCode == "B" or facts.typeCode == "TM"
 	if street and feedsHub(stops) then return "SH" end
 	if towns <= 1 then
 		if hub and street then return "SH" end
