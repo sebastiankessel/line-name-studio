@@ -13,12 +13,13 @@ local undo = require(MOD .. "::/line_name_studio/undo.lua")
 local auto = {}
 
 auto.QUEUE_PER_STEP = 4 -- lines renamed per step while the queue runs
+auto.QUEUE_FRESH = 15 -- steps of the queue that share one reading of the towns, industries and hubs (facts.begin)
 auto.SCAN_EVERY = 45 -- steps one scan takes: its work is spread over them (see scan)
 auto.LOOK_STEPS = 30 -- of them, the steps that look at names, stops and vehicles; the ones after it name and follow lines
 auto.SCAN_LINES = 6 -- lines looked at per scan
 auto.SCAN_VEHICLES = 30 -- lines whose vehicles are checked per scan (a list, a color and a few vehicles each)
 auto.SCAN_STOPS = 60 -- lines whose stop list is compared per scan (only a component read each)
-auto.SCAN_NAMES = 20 -- lines whose name is compared per scan; naming.update looks itself, so nothing waits for this
+auto.SCAN_NAMES = 60 -- lines whose name is compared per scan (only the name read each)
 auto.WATCHED = 3 -- lines being built or edited: looked at on every scan
 auto.LIST_EVERY = 900 -- steps between two clean-ups of records of removed lines
 
@@ -30,6 +31,7 @@ local function start(what, entities, job, done, onDone)
 	state.queue = {}
 	for _i, e in ipairs(entities) do state.queue[#state.queue + 1] = e end
 	state.what, state.job, state.after = what, job, done
+	state.batch = 0
 	state.scan = nil -- a scan that was under way starts over after the queue
 	state.queued, state.done, state.renamed, state.onDone = #state.queue, 0, 0, onDone
 	log.info(what .. ": " .. #state.queue .. " line(s)")
@@ -44,7 +46,7 @@ end
 -- settings changed (default: they didn't). repick: pick every role again too.
 function auto.renameAll(entities, onDone, was, repick)
 	undo.begin(was)
-	facts.begin() -- one batch until the queue is empty (runQueue): what the lines share is read once
+	facts.begin() -- the batch stays open for the queue (runQueue)
 	local ok, plan = pcall(naming.plan, store.settings(), repick)
 	if not ok then
 		log.once("could not work out the numbers of all lines: " .. tostring(plan))
@@ -82,6 +84,9 @@ local function try(what, e, fn, ...)
 end
 
 local function runQueue()
+	state.batch = (state.batch or 0) + 1
+	-- a station the player builds meanwhile must not stay unknown
+	if state.batch > auto.QUEUE_FRESH then state.batch = 1; facts.begin() end
 	local n = 0
 	while n < auto.QUEUE_PER_STEP and #state.queue > 0 do
 		local e = table.remove(state.queue, 1)
@@ -180,6 +185,7 @@ local function followVehicles(list, n)
 end
 
 local function nameNew(e)
+	if (facts.stopCount(e) or 2) < 2 then return end -- a stop was removed since: it is being built again
 	local result = nil
 	try("name", e, function() result = naming.update(e) end)
 	if result == nil then state.skip[e] = true -- not a line the mod can name

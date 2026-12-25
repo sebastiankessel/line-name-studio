@@ -168,6 +168,7 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 	local rest = react.useState(nil) -- { name, width, looks }: the room this name has, measured on the plain text
 	local steps = react.useRef(nil)
 	local looks = react.useState(store.looks) -- the Line Manager switches this name was drawn with
+	local drawn = store.looks -- what is measured belongs to these switches, not to ones changed since
 	local function measure()
 		local wide, ruled = widthOf(textRef), widthOf(rulerRef)
 		return wide and ruled and wide / ruled * RULER or nil
@@ -191,15 +192,15 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 	end
 	if arrow and not room() then react.onStep(function()
 		local ok, err = pcall(function()
-			if room() then return end
+			if room() or drawn ~= store.looks then return end -- the timer draws it again
 			local s = steps:get()
-			if s == nil or s.name ~= params.name or s.looks ~= store.looks then s = { name = params.name, looks = store.looks, n = 0 } end
+			if s == nil or s.name ~= params.name or s.looks ~= drawn then s = { name = params.name, looks = drawn, n = 0 } end
 			if s.n > 120 then return end
 			s.n = s.n + 1
 			steps:set(s)
 			if s.n < SETTLE then return end
 			local w = measure()
-			if w then rest:set({ name = params.name, width = w, looks = store.looks })
+			if w then rest:set({ name = params.name, width = w, looks = drawn })
 			elseif s.n == 120 then log.once("could not measure a name; names stay as the game draws them") end
 		end)
 		if not ok then log.once("could not measure a name: " .. tostring(err)) end
@@ -210,7 +211,7 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 			if evt.type == T.Entered then
 				-- the row can have changed since: measure again while the plain text is there
 				local ok, w = pcall(measure)
-				if ok and w then rest:set({ name = params.name, width = w, looks = store.looks }) end
+				if ok and w then rest:set({ name = params.name, width = w, looks = drawn }) end
 				hovered:set(true)
 			elseif evt.type == T.Exited then
 				hovered:set(false)

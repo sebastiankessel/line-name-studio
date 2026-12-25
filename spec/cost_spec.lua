@@ -85,16 +85,57 @@ describe("the cost of the background work", function()
 		end
 	end)
 
-	it("reads the station map once for a whole rename, and once for a single line", function()
+	it("reads the station map a few times for a whole rename, and once for a single line", function()
 		local w, m = big()
 		local count = counted()
 		m.auto.renameAll(m.facts.lines())
 		while m.auto.progress() < select(2, m.auto.progress()) do m.auto.tick() end
-		assert.equal(1, count.by.getStation2TownMap)
+		assert.truthy(count.by.getStation2TownMap <= 5, count.by.getStation2TownMap) -- 50 steps
+		count.by.getStation2TownMap = 0
 		assert.falsy(m.facts.running())
 		m.facts.line(2001)
-		assert.equal(2, count.by.getStation2TownMap)
+		assert.equal(1, count.by.getStation2TownMap)
 		assert.truthy(w)
+	end)
+
+	it("paints a vehicle that was replaced before its turn came", function()
+		local w, m = big()
+		local e = 2300
+		w.addLine(e, "Long line", { 205, 206 }, w.MODES.BUS, { 0 })
+		w.vehicles[e] = {}
+		for k = 1, 30 do
+			w.vehicles[e][k] = 500000 + k
+			w.names[500000 + k] = "V"
+			w.setParts(500000 + k, { -1 })
+		end
+		m.naming.update(e)
+		m.naming.followVehicles(e) -- one look: only a few of them had their turn
+		for _i, v in ipairs(w.vehicles[e]) do w.setParts(v, { -1 }, 5) end
+		for _i = 1, 7 do m.naming.followVehicles(e) end
+		for _i, v in ipairs(w.vehicles[e]) do
+			assert.truthy(w.components[v][7].transportVehicleConfig.vehicles[1].part.color.x ~= -1, v)
+		end
+	end)
+
+	it("names a line whose second stop was gone for a moment", function()
+		local w, m = big()
+		local e = 2301
+		w.addLine(e, "New line", { 205, 206 }, w.MODES.BUS, { 0 })
+		local stops = w.components[e][1].stops
+		local real = m.facts.stopCount
+		local asked = 0
+		m.facts.stopCount = function(x)
+			if x ~= e then return real(x) end
+			asked = asked + 1
+			return asked == 1 and 2 or #w.components[e][1].stops -- removed between the look and the job
+		end
+		local second = table.remove(stops)
+		for _i = 1, m.auto.SCAN_EVERY do m.auto.tick() end
+		m.facts.stopCount = real
+		stops[2] = second
+		for _i = 1, m.auto.SCAN_EVERY * 2 do m.auto.tick() end
+		assert.truthy(asked > 1)
+		assert.truthy(w.names[e] ~= "New line")
 	end)
 
 	it("leaves a line alone that was removed during a scan", function()

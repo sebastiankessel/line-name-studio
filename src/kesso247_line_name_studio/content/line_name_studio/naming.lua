@@ -461,6 +461,10 @@ local function followColor(entity, rec, vehicles)
 	if rec.colorLock or store.settings().colors.vehicle ~= "line" then return false end
 	local now = currentColor(entity)
 	local replaced = {}
+	-- every new vehicle is noted at once, so one that is replaced before its turn is still found
+	for _i, v in ipairs(vehicles) do
+		if parts[v] == nil then parts[v] = facts.partsKey(v) or false end
+	end
 	local at = partsAt[entity] or 0
 	for _k = 1, math.min(naming.PARTS_PER_LOOK, #vehicles) do
 		at = at % #vehicles + 1

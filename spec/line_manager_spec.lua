@@ -301,6 +301,10 @@ describe("the name in a row", function()
 		for _i, fn in ipairs(mock.timers) do fn() end
 		mock.render(Name, p)
 		assert.equal(1, #mock.steps) -- its room is measured again
+		mod("store").setSwitch("manager", "scroll", false)
+		mock.mouse({ type = 1 }) -- before the timer: this width is the old look's
+		mock.render(Name, p)
+		assert.equal(1, #mock.steps)
 	end)
 	it("stays plain text when nothing can be measured", function()
 		local w = mock.reset()

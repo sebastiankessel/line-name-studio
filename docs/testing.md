@@ -276,6 +276,6 @@ before and after.
 - [ ] W4. A stop added to an old line renames it within a few seconds.
 - [ ] W5. A bought vehicle gets its name and color within about five seconds.
 - [ ] W6. A replaced vehicle gets the line's color again (on a line with many vehicles this can take half a minute).
-- [ ] W7. A line renamed by hand shows Name locked after a while (up to half a minute in a big save).
+- [ ] W7. A line renamed by hand shows Name locked within about ten seconds.
 - [ ] W8. Save and rename all lines, then Undo: both finish, and the names are right.
 - [ ] W9. Turning the arrow switch off and on in K247 Control Panel changes the open Line Manager within a second.
