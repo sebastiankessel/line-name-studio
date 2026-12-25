@@ -175,7 +175,7 @@ function store.restoreSettings(s, started)
 	d.settings = settings.normalize(s)
 	d.started = started == true
 	store.looks = store.looks + 1
-	if d.started then share(d) end
+	share(d) -- also after the first save: it had shared the settings that are undone now
 	store.write()
 end
 
@@ -217,6 +217,7 @@ function store.addBlock(roleKey, kind, id)
 	end
 	add(d.settings)
 	if d.draft then add(d.draft) end
+	if d.undo and d.undo.settings then add(d.undo.settings) end
 	if store.onEdit then store.onEdit(add) end
 	if d.started then share(d) end
 	store.write()
@@ -278,6 +279,7 @@ function store.adoptShared()
 		for _i, k in ipairs(settings.SHARED) do
 			if settings.same(d.draft[k], old[k]) then d.draft[k] = settings.copy(d.settings[k]) end
 		end
+		d.draft = settings.normalize(d.draft) -- a rule can point to an own role that is gone now
 	end
 	if d.undo then d.undo.settings = nil end -- the settings of the other game stay when the last rename is undone
 	d.sharedAt = at

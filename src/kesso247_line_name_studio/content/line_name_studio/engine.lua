@@ -245,10 +245,13 @@ local function viaText(b, facts, ctx, useShort)
 	local out = {}
 	for i = 1, n do
 		local s = places[math.floor(i * (#places + 1) / (n + 1) + 0.5)]
-		if b.source == "stops" then out[i] = nameOf(s.name, useShort, short)
-		elseif b.source == "codes" then out[i] = engine.townCode(s.town, s.townKey, short)
-		else out[i] = stopTown(s, useShort, short) end
+		local v
+		if b.source == "stops" then v = nameOf(s.name, useShort, short)
+		elseif b.source == "codes" then v = engine.townCode(s.town, s.townKey, short)
+		else v = stopTown(s, useShort, short) end
+		if v and v ~= "" then out[#out + 1] = v end -- a town name without letters has no code
 	end
+	if #out == 0 then return nil end
 	local word = b.word and b.word ~= "" and b.word or ctx.viaWord or "via"
 	return word .. " " .. table.concat(out, ", ")
 end

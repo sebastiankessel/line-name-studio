@@ -509,7 +509,7 @@ function naming.setNickname(entity, value)
 	value = text.trim(value or "")
 	rec.nick = value ~= "" and text.cut(value, naming.NICKNAME) or nil
 	store.setLine(entity, rec)
-	naming.update(entity, { force = true })
+	if rec.role then naming.update(entity, { force = true }) end -- a line the mod never named keeps its name
 	store.flush()
 end
 

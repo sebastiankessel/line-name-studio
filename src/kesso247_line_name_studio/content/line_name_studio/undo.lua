@@ -69,12 +69,16 @@ function undo.record(entity, fn)
 	return result
 end
 
+--- Did the last rename leave a step of its own?
+undo.fresh = false
+
 --- The rename is done. One that changed nothing leaves the step before it.
 function undo.finish()
 	if step and step.n == 0 and not settings.same(step.settings, store.settings()) then
 		store.data().undo = step
 		store.touch()
 	end
+	undo.fresh = store.data().undo == step
 	step, before = nil, nil
 end
 
@@ -148,6 +152,7 @@ function undo.restore(entity)
 		facts.setName(entity, entry.was)
 		if back.name then back.name, back.prev = entry.was, entry.now end -- the game can show the undone name for a moment
 	end
+	if old.nameLock and not rec.nameLock then back.name, back.prev = rec.name, rec.prev end -- unlocked since: no new lock
 	local colors = not (rec.colorLock and not old.colorLock)
 	if colors and entry.color and entry.color.was and untouched(currentHex(entity), entry.color) then
 		paint(entity, entry.color.was)
@@ -156,7 +161,16 @@ function undo.restore(entity)
 		back.vcol = rec.vcol
 	end
 	restoreVehicles(entry, colors)
+	-- a line built since then can have the number: this one gets a free one, and the name that goes with it
+	local taken = false
+	for k, r in pairs(store.data().lines) do
+		if k ~= key and back.n and r.n == back.n and r.role == back.role and r.t == back.t and r.g == back.g then taken = true end
+	end
+	if taken then back.n = nil end
 	store.setLine(entity, next(back) and back or nil)
+	if taken and entry.now and not back.nameLock then
+		require(MOD .. "::/line_name_studio/naming.lua").update(entity, { force = true })
+	end
 	return entry.now ~= nil
 end
 

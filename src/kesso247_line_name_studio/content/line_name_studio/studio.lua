@@ -292,7 +292,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		local msg = note:old()
 		if msg then
 			local line = ui.text(msg.text, msg.color)
-			if msg.undo and undo.available() and total == 0 then
+			if msg.undo and undo.fresh and undo.available() and total == 0 then
 				line = ui.hbox({ line, ui.gap(12, 1), ui.button(tr("Undo"), ctx.undo, { tooltip = ui.wrap(undo.help(), 80) }) })
 			end
 			rows[#rows + 1] = line
