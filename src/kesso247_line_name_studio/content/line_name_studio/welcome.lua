@@ -80,7 +80,7 @@ welcome.Content = react.RegisterRecipe("Kesso247LineNameStudioWelcomeContent", f
 		local function line(s) return ui.text(ui.wrap(s, WRAP), ui.WHITE) end
 		if mode == "changed" then return ui.blockOf({ size = { WIDTH, -1 }, padding = { 10, 14, 14, 14 } }, changedRows(line), true) end
 		return ui.blockOf({ size = { WIDTH, -1 }, padding = { 10, 14, 14, 14 } }, {
-			ui.text(tr("Line Name Studio is new in this game"), ui.AMBER),
+			ui.text(tr("Line Names is new in this game"), ui.AMBER),
 			ui.gap(1, 10),
 			line(tr("Your lines are locked ({n}). The mod won't change their names or colors.", { n = count })),
 			ui.gap(1, 8),
@@ -99,13 +99,13 @@ welcome.Content = react.RegisterRecipe("Kesso247LineNameStudioWelcomeContent", f
 	end)
 	if ok then return ui.hbox({ node }) end
 	log.info("message window failed: " .. tostring(node))
-	return ui.vbox({ ui.text(tr("Line Name Studio hit an error. See stdout.txt."), ui.RED) })
+	return ui.vbox({ ui.text(tr("Line Names hit an error. See stdout.txt."), ui.RED) })
 end)
 
 Window = react.RegisterWrapperRecipe("Kesso247LineNameStudioWelcome", builtin.Window, function()
 	return builtin.Window{
 		id = "kesso247-lns-welcome",
-		title = tr("Line Name Studio"),
+		title = tr("Line Names"),
 		closable = true,
 		movable = true,
 		initialX = 0.5,

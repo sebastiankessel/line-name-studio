@@ -2,7 +2,7 @@
 """Builds the mod.io cards, 1920x1080, in src/kesso247_line_name_studio/_metadata/:
 0.png (cover) and 1.png (first gallery image, the same card), then one feature card each for
 Line names, arrows and long names, Short names, vehicles and colors, and roles and locks.
-Same look as Line Manager Stats and Warehouse Transfer: blue gradient, Lato, amber bar, Kesso247
+Same look as Line Insights and Warehouse Transfer: blue gradient, Lato, amber bar, Kesso247
 logo bottom-left (24 px in). The cover has no line of facts.
 
 Screenshots go in assets/screenshots/ under the file names in SHOTS (see docs/screenshots.md). A shot
@@ -24,7 +24,7 @@ YELLOW = (240, 184, 64)
 SUB = (214, 226, 242)
 WHITE = (255, 255, 255)
 UI_BG = (33, 38, 46)
-KICKER = "LINE NAME STUDIO"
+KICKER = "LINE NAMES"
 
 # view -> (file in assets/screenshots, crop, what it shows: the placeholder text)
 SHOTS = {
@@ -32,7 +32,7 @@ SHOTS = {
     "manager":  ("manager.png", (266, 26, 1150, 313), "Line Manager: Local loop lines with their arrows"),
     "names":    ("manager.png", (266, 26, 886, 313), "The same rows, for the cover"),
     # without the preview: its old names have a double dash in this shot
-    "studio":   ("studio.png", (28, 18, 2446, 1292), "Studio, Line names tab"),
+    "studio":   ("studio.png", (28, 140, 2446, 1292), "Studio, Line names tab, below the title"),
     "roles":    ("studio.png", (44, 484, 828, 900), "Role list on the left"),
     "blocks":   ("studio.png", (892, 390, 2190, 516), "Pattern strip"),
     "preview":  ("preview.png", None, "Preview: old name, new name with changes in yellow"),
@@ -141,8 +141,8 @@ def cover():
     bg = background()
     d = ImageDraw.Draw(bg)
     big = font("Bold", 124)
-    d.text((118, 250), "Line Name", font=big, fill=WHITE)
-    d.text((118, 390), "Studio", font=big, fill=WHITE)
+    d.text((118, 250), "Line", font=big, fill=WHITE)
+    d.text((118, 390), "Names", font=big, fill=WHITE)
     d.rectangle((122, 572, 252, 580), fill=YELLOW)
     text_block(d, 120, 630, "Name and color your lines by role, with patterns you build from blocks.",
                font("Light", 44), SUB, 720)

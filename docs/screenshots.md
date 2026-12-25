@@ -1,12 +1,12 @@
 # Mod images
 
 `tools/mod_images.py` builds the cards in `src/kesso247_line_name_studio/_metadata/` (Pillow, dev
-only). Same look as Line Manager Stats and Warehouse Transfer. A missing shot shows as a dark
+only). Same look as Line Insights and Warehouse Transfer. A missing shot shows as a dark
 placeholder with its file name.
 
 | Card | Title | Views (names in `SHOTS`) |
 | --- | --- | --- |
-| `0.png`, `1.png` | Line Name Studio (cover) | `studio`, `names` |
+| `0.png`, `1.png` | Line Names (cover) | `studio`, `names` |
 | `2.png` | Line names | `studio`; tiles `roles`, `blocks`, `preview` |
 | `3.png` | Arrows and long names | `manager`; below it `switches` |
 | `4.png` | Short names | `short` |
