@@ -164,6 +164,7 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 	local rest = react.useState(nil) -- { name, width }: the room this name has, measured on the plain text
 	local steps = react.useRef(nil)
 	local waiting = react.useRef(false) -- an arrow waits for the room to be measured
+	local looks = react.useState(store.looks) -- the Line Manager switches this name was drawn with
 	local function measure()
 		local wide, ruled = widthOf(textRef), widthOf(rulerRef)
 		return wide and ruled and wide / ruled * RULER or nil
@@ -174,6 +175,7 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 	end
 	react.onStep(function()
 		local ok, err = pcall(function()
+			if looks:old() ~= store.looks then looks:set(store.looks) end
 			if not waiting:get() or room() then return end
 			local s = steps:get()
 			if s == nil or s.name ~= params.name then s = { name = params.name, n = 0 } end

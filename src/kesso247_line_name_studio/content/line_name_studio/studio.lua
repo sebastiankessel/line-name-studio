@@ -35,6 +35,16 @@ local COUNT_LIMIT = 600 -- lines counted for "Save and rename N lines"; more sho
 
 -- draft: the player's edits that no save button has taken yet, nil when there are none
 local session = { open = false, nonce = 0, draft = nil }
+
+-- a switch set in K247 Control Panel also goes into the edits, so a later Save doesn't turn it back
+store.onSwitch = function(section, key, on)
+	if session.draft then
+		local copy = settings.copy(session.draft)
+		copy[section][key] = on
+		session.draft = copy
+	end
+end
+
 local Window
 
 -- the count of lines a Save renames, worked out once per draft
@@ -139,11 +149,16 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local how = react.useState(false) -- Short names, Roles: how the mod picks a role
 	local steps = react.useRef and react.useRef(0) or nil
 	local busy = react.useRef and react.useRef(false) or nil -- the window shows "Renaming ..."
+	local switches = react.useState(store.switches) -- the switches of K247 Control Panel this window has
 
 	if react.onStep and steps then
 		react.onStep(function()
 			local n = (steps:get() or 0) + 1
 			steps:set(n)
+			if switches:old() ~= store.switches then
+				switches:set(store.switches)
+				draft:set(settings.copy(session.draft or store.draft() or store.settings()))
+			end
 			local done, total = auto.progress()
 			if total > 0 then
 				if n % 20 == 0 then tick:set(tick:old() + 1) end

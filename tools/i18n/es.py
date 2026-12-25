@@ -1,6 +1,7 @@
 # Spanish texts for strings.json (dev only). Keys are the English texts.
 T = {
 "LNS_LANGUAGE_CODE": "es", "LNS_LANGUAGE_NAME": "Español",
+"Open these switches in K247 Control Panel. There they take effect at once.": "Abre estos interruptores en K247 Control Panel. Allí se aplican al instante.",
 "Use short names": "Usar nombres cortos", "Role": "Rol",
 "The role's code or visible name, as set on the Short names tab.": "El código o el nombre visible del rol, como en la pestaña Nombres cortos.",
 "Empty when the line has no role.": "Vacío cuando la línea no tiene rol.", "Write as": "Escribir como", "Type": "Tipo",

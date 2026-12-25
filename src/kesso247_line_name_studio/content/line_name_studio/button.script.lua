@@ -10,6 +10,10 @@ local styleutil = req("::/gui/main/styleutil.tl")
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 
+-- the switches of the Settings tab, for K247 Control Panel
+local okPage, pageErr = pcall(function() require(MOD .. "::/line_name_studio/panel_page.lua").register() end)
+if not okPage then log.once("no page in K247 Control Panel: " .. tostring(pageErr)) end
+
 local okArea, modButtonArea = pcall(req, "::/gui/main/main_mod_button_area.tl")
 if not okArea or type(modButtonArea) ~= "table" then modButtonArea = nil end
 

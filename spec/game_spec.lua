@@ -1365,3 +1365,75 @@ describe("the type of a line", function()
 		assert.equal("T", m.facts.line(20).typeCode)
 	end)
 end)
+
+describe("K247 Control Panel", function()
+	local function start()
+		local m = load()
+		api.engine.config = { getModParams = function() return { kesso247_control_panel = {} } end }
+		require(MOD_ID .. "::/line_name_studio/panel_page.lua").register()
+		m.hub = ug_require("::/gui/main/react.lua").k247ControlPanel
+		return m
+	end
+	local function setting(m, key)
+		for _i, group in ipairs(m.hub.pages[MOD_ID].groups()) do
+			for _j, s in ipairs(group.settings) do if s.key == key then return s end end
+		end
+	end
+	local function show(m) return mock.render(m.studio.Window, {}).content.children[1] end
+
+	it("sets a switch at once, without a first Save and without renaming", function()
+		local m = start()
+		for _i, key in ipairs({ "auto.nameNew", "auto.follow", "auto.shared", "manager.arrows", "manager.scroll" }) do
+			local s = setting(m, key)
+			assert.is_true(s.get())
+			s.set(false)
+			assert.is_false(s.get())
+		end
+		assert.falsy(m.store.started())
+		assert.equal("Line 11", mock.world.names[11])
+		assert.is_false(mock.world.save[MOD_ID].settings.auto.follow)
+		assert.is_nil(next(mock.world.userdata)) -- not shared with other games before the first Save
+	end)
+	it("keeps the edits that are not applied yet, with the same switch", function()
+		local m = start()
+		local draft = m.store.settings()
+		draft = require(MOD_ID .. "::/line_name_studio/settings.lua").copy(draft)
+		draft.limit = 65
+		m.store.saveDraft(draft)
+		setting(m, "auto.follow").set(false)
+		assert.equal(65, m.store.draft().limit)
+		assert.is_false(m.store.draft().auto.follow)
+		assert.equal(60, m.store.settings().limit)
+	end)
+	it("shows the switch in the open window, which then has nothing unsaved", function()
+		local m = start()
+		m.studio.open()
+		show(m)
+		setting(m, "auto.follow").set(false)
+		for _i, fn in ipairs(mock.steps) do fn() end
+		local texts = mock.texts(show(m))
+		assert.falsy(texts:find("You have unsaved changes.", 1, true), texts)
+	end)
+	it("has a button on the Settings tab only while the panel runs, and it opens this mod's page", function()
+		local m = start()
+		m.studio.open()
+		mock.find(show(m), "Settings").onClick()
+		assert.falsy(mock.texts(show(m)):find("K247 Control Panel", 1, true))
+		local asked
+		m.hub.panel = { api = 1, ready = true, hide_icons = function() return true end, open = function(id) asked = id return true end }
+		local node = show(m)
+		assert.truthy(mock.texts(node):find("K247 Control Panel", 1, true))
+		local icon = require(MOD_ID .. "::/line_name_studio/tab_settings.lua").ICON_WINDOW
+		local function walk(n)
+			if type(n) ~= "table" then return nil end
+			if n.__kind == "Button" and n.content and n.content.path == icon then return n end
+			for k, v in pairs(n) do
+				local f = type(v) == "table" and k ~= "meta" and walk(v)
+				if f then return f end
+			end
+		end
+		walk(node).onClick()
+		assert.equal(MOD_ID, asked)
+		read_file("src/" .. MOD_ID .. "/content/line_name_studio/new_window@2x.tga")
+	end)
+end)

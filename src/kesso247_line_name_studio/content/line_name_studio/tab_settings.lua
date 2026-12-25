@@ -7,6 +7,8 @@ local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local auto = require(MOD .. "::/line_name_studio/auto.lua")
+local log = require(MOD .. "::/line_name_studio/log.lua")
+local client = require(MOD .. "::/line_name_studio/k247_client.lua")
 
 local tr = i18n.tr
 local M = {}
@@ -20,10 +22,26 @@ local function section(title, rows)
 	return out
 end
 
+M.ICON_WINDOW = MOD .. "::/line_name_studio/new_window.tga"
+
+-- opens K247 Control Panel on this mod's page; nothing without the panel
+local function panelButton()
+	if not client.ready() then return nil end
+	return ui.button(ui.icon(M.ICON_WINDOW, 16, nil, ui.WHITE), function()
+		if not client.open() then log.info("K247 Control Panel did not open") end
+	end, { tooltip = tr("Open these switches in K247 Control Panel. There they take effect at once.") })
+end
+
 function M.render(ctx)
 	local d = ctx.d
 	local rows = {}
 	local function add(list) for _i, r in ipairs(list) do rows[#rows + 1] = r end end
+
+	local panel = panelButton()
+	if panel then
+		rows[1] = ui.hbox({ panel, ui.gap(8, 1), ui.small("K247 Control Panel", ui.MUTED) })
+		rows[2] = ui.gap(1, 14)
+	end
 
 	add(section(tr("Automatic"), {
 		ui.toggle(tr("Name new lines by themselves"), d.auto.nameNew, function(on) ctx.update(function(x) x.auto.nameNew = on end) end,

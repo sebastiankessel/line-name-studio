@@ -121,12 +121,15 @@ function store.numberFor(entity, role, typeCode)
 	return n
 end
 
---- Saves new settings. With "Same settings in every game" on, they go to the shared file too.
-function store.saveSettings(s)
-	local d = store.data()
-	d.settings = settings.normalize(s)
-	d.draft = nil
-	d.started = true
+-- bumped when the Line Manager switches change, so the names there draw anew (name_cell.lua)
+store.looks = 0
+-- bumped by setSwitch, so an open window takes the switch (studio.lua)
+store.switches = 0
+-- studio.lua: function(section, key, on) that puts a switch into the edits no save button has taken yet
+store.onSwitch = nil
+
+-- With "Same settings in every game" on, the settings go to the shared file too.
+local function share(d)
 	if d.settings.auto.shared then
 		local now = tonumber(os.time()) or 0
 		local ok, err = pcall(function()
@@ -139,6 +142,33 @@ function store.saveSettings(s)
 			log.once("could not share the settings: " .. tostring(err))
 		end
 	end
+end
+
+--- Saves new settings.
+function store.saveSettings(s)
+	local d = store.data()
+	d.settings = settings.normalize(s)
+	d.draft = nil
+	d.started = true
+	store.looks = store.looks + 1
+	share(d)
+	store.write()
+end
+
+--- Sets one switch of the Settings tab at once, from K247 Control Panel. Everything else stays: the edits not
+-- applied yet get the same switch, and a game without a first Save still has none.
+function store.setSwitch(section, key, on)
+	local d = store.data()
+	if type(on) ~= "boolean" or type(d.settings[section]) ~= "table" or type(d.settings[section][key]) ~= "boolean" then return end
+	d.settings[section][key] = on
+	if d.draft then
+		d.draft[section][key] = on
+		if settings.same(d.draft, d.settings) then d.draft = nil end
+	end
+	if store.onSwitch then store.onSwitch(section, key, on) end
+	store.switches = store.switches + 1
+	if section == "manager" then store.looks = store.looks + 1 end
+	if d.started then share(d) end
 	store.write()
 end
 
