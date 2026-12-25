@@ -10,3 +10,4 @@ mod's name shows only X.Y; the full vX.Y.Z goes here and in each description's c
 - Pick every role again shows the lines that would get another role, and you choose which ones change.
 - A list of your locked lines, where you can unlock them one by one.
 - The Short names tab is now called Roles and names.
+- Less work per frame in the background. In big saves, it can take a little longer until the mod notices a line you renamed by hand, an edit to an older line, or a new vehicle.

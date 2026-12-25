@@ -37,6 +37,41 @@ function facts.lines()
 	return out
 end
 
+facts.LINES_PER_STEP = 120 -- lines read or looked through per step when the work on the whole list is spread
+facts.LIST_STEPS = 3 -- in a save with more lines than fit in that many steps, each step takes more
+
+--- How many lines of n one step takes.
+function facts.listShare(n) return math.max(facts.LINES_PER_STEP, math.ceil(n / facts.LIST_STEPS)) end
+
+--- facts.lines, spread over several steps. part: what the last step returned (nil at first). Returns the part, and
+-- whether it is complete: then part.lines is the list. nil when the game could not list the lines.
+-- The game's own list is asked for again in each step. When a line was built or removed since, reading starts over, so
+-- the result is never a mix of two lists.
+function facts.linesStep(part)
+	local list = try(function() return api.engine.system.lineSystem.getLinesForPlayer(api.engine.util.getPlayer()) end)
+	if list == nil then return nil end
+	local n = #list
+	if part == nil or part.n ~= n or (part.at > 0 and list[part.at] ~= part.last) then
+		part = { n = n, at = 0, lines = {} }
+	end
+	local new = {}
+	for i = part.at + 1, math.min(part.at + facts.listShare(n), n) do new[#new + 1] = list[i] end
+	part.at = part.at + #new
+	part.last = new[#new]
+	table.sort(new)
+	local old = part.lines
+	if #old == 0 then part.lines = new
+	elseif #new > 0 then -- both are sorted
+		local out, i, k = {}, 1, 1
+		while old[i] or new[k] do
+			if new[k] == nil or (old[i] and old[i] < new[k]) then out[#out + 1] = old[i]; i = i + 1
+			else out[#out + 1] = new[k]; k = k + 1 end
+		end
+		part.lines = out
+	end
+	return part, part.at >= n
+end
+
 --- Is an entity still in the game? True when the game can't say.
 function facts.exists(entity) return try(api.engine.entityExists, entity) ~= false end
 
@@ -133,13 +168,6 @@ local function codeOfModes(modes, skip)
 	return nil
 end
 
--- The TRANSPORT_VEHICLE components of a line's vehicles, for lineType and lineLoad (use them within the step).
-local function components(entity)
-	local out = {}
-	for _i, v in ipairs(facts.vehicles(entity) or {}) do out[#out + 1] = try(api.engine.getComponent, v, ct().TRANSPORT_VEHICLE) end
-	return out
-end
-
 -- Is a vehicle light rail, as the game's own windows tell it: a tram that also runs on train track, or a train that also
 -- runs on tram track?
 local function isLightRail(tv)
@@ -147,27 +175,6 @@ local function isLightRail(tv)
 	local function has(name) return enum[name] ~= nil and modes[enum[name]] and true or false end
 	if has("TRAM_TRACK") or has("ELECTRIC_TRAM_TRACK") then return true end
 	return tv.carrier ~= nil and tv.carrier == api.type.enum.Carrier.RAIL and (has("TRAM") or has("ELECTRIC_TRAM"))
-end
-
---- Are most of a line's vehicles light rail? Only the player's rules ask; in names, numbers and colors it is a tram.
-function facts.lightRail(list)
-	local n = 0
-	for _i, tv in ipairs(list) do if try(isLightRail, tv) then n = n + 1 end end
-	return n * 2 > #list
-end
-
---- What runs on a line: the type code most of its vehicles have, nil when it has none that say so.
-function facts.lineType(entity, list)
-	local count, best = {}, nil
-	for _i, tv in ipairs(list or components(entity)) do
-		local code = try(function() return codeOfModes(tv.config.transportModes) end)
-		if code then count[code] = (count[code] or 0) + 1 end
-	end
-	for _i, m in ipairs(TYPE_MODES) do -- in a fixed order, so a tie never flips
-		local n = count[m[2]]
-		if n and (best == nil or n > count[best]) then best = m[2] end
-	end
-	return best
 end
 
 -- Does every stop of a line have tram tracks? The line's own modes are those of all its stops together,
@@ -417,27 +424,58 @@ local function anyOf(caps, list)
 	return false
 end
 
---- What a line's vehicles are for, in any of their load settings: "pax", "freight", "both", or nil when it has
--- none that say so (an engine carries neither).
-function facts.lineLoad(entity, list)
+facts.VEHICLES_PER_STEP = 20 -- vehicles of a line read per step when the background work checks it for changes
+
+--- What a line's vehicles are and what they are for. census: what the last call returned (nil at first); limit: how many
+-- vehicles this call reads (nil: all). Returns the census; its done says whether every vehicle was read. It keeps only
+-- what it found out, so it can go on in a later step.
+function facts.census(entity, census, limit)
+	local c = census or { vehicles = facts.vehicles(entity) or {}, at = 0, read = 0, light = 0, types = {}, pax = false, freight = false }
 	local at = capacityPlaces()
-	local pax, freight = false, false
-	for _i, tv in ipairs(list or components(entity)) do
-		try(function()
-			local caps = tv.config.allCaps
-			-- what another vehicle already said is not looked up again
-			local p, f = pax or anyOf(caps, at.pax), freight or anyOf(caps, at.freight)
-			pax, freight = p, f
-		end)
-		if pax and freight then return "both" end
+	local last = math.min(#c.vehicles, c.at + (limit or #c.vehicles))
+	for i = c.at + 1, last do
+		local tv = try(api.engine.getComponent, c.vehicles[i], ct().TRANSPORT_VEHICLE)
+		if tv then
+			c.read = c.read + 1
+			local code = try(function() return codeOfModes(tv.config.transportModes) end)
+			if code then c.types[code] = (c.types[code] or 0) + 1 end
+			if try(isLightRail, tv) then c.light = c.light + 1 end
+			if not (c.pax and c.freight) then
+				try(function()
+					local caps = tv.config.allCaps
+					-- what another vehicle already said is not looked up again
+					local p, f = c.pax or anyOf(caps, at.pax), c.freight or anyOf(caps, at.freight)
+					c.pax, c.freight = p, f
+				end)
+			end
+		end
 	end
-	return pax and "pax" or freight and "freight" or nil
+	c.at = last
+	c.done = last >= #c.vehicles
+	return c
 end
+
+-- What a census says. load: "pax", "freight", "both", or nil when no vehicle says so (an engine carries neither). ran:
+-- the type code most vehicles have, nil when none has one. light: are most of them light rail? Only the player's rules
+-- ask; in names, numbers and colors it is a tram.
+local function resultOf(c)
+	local load = c.pax and (c.freight and "both" or "pax") or c.freight and "freight" or nil
+	local ran = nil
+	for _i, m in ipairs(TYPE_MODES) do -- in a fixed order, so a tie never flips
+		local n = c.types[m[2]]
+		if n and (ran == nil or n > c.types[ran]) then ran = m[2] end
+	end
+	return load, ran, ran ~= nil and c.light * 2 > c.read or nil
+end
+
+--- What a line's vehicles are for, in any of their load settings (see resultOf).
+function facts.lineLoad(entity) return (resultOf(facts.census(entity))) end
 
 --- The part of a line's facts that its signature is made of: kind, load, ran, typeCode, cargos and stops with only
 -- their group, plus raw = { { stop, station } }. No towns, industries or hubs, so it is quick to read: the check
 -- for changed lines uses it all the time. nil when the line can't be read. lastLoad, lastType: see facts.line.
-function facts.outline(entity, lastLoad, lastType)
+-- census: a complete facts.census of the line, when there is one.
+function facts.outline(entity, lastLoad, lastType, census)
 	local line = try(api.engine.getComponent, entity, ct().LINE)
 	if line == nil or line.stops == nil then return nil end
 	local types = facts.cargoTypes()
@@ -467,16 +505,14 @@ function facts.outline(entity, lastLoad, lastType)
 	local kind = "pax"
 	-- the vehicles say what the line is for. The stops are only a guess: a road stop takes buses and trucks,
 	-- and the game can leave only passengers on at a truck line's stops after an edit.
-	local list = components(entity)
-	local load = facts.lineLoad(entity, list)
+	local load, ran, light = resultOf(census or facts.census(entity))
 	local by = load or lastLoad
 	if by == "freight" then kind = "freight"
 	elseif by == "pax" then cargos = {}
 	elseif freightLoads or (not paxLoads and cargoStation == true) then kind = "freight" end
 	local path = {}
 	for i, r in ipairs(raw) do path[i] = { group = r.stop.stationGroup } end
-	local ran = facts.lineType(entity, list)
-	return { entity = entity, kind = kind, load = load, ran = ran, light = ran ~= nil and facts.lightRail(list) or nil, typeCode = ran or typeCodeOf(entity, kind, lastType),
+	return { entity = entity, kind = kind, load = load, ran = ran, light = light, typeCode = ran or typeCodeOf(entity, kind, lastType),
 		stops = path, cargos = cargos, raw = raw }
 end
 
@@ -565,9 +601,17 @@ end
 -- vehicles ---------------------------------------------------------------------------------------
 
 --- The vehicles of a line; nil when the game could not list them this time.
-function facts.vehicles(lineEntity)
+-- last: an earlier answer; it is returned itself while the game lists the same vehicles in the same order.
+function facts.vehicles(lineEntity, last)
 	local list = try(api.engine.system.transportVehicleSystem.getLineVehicles, lineEntity)
 	if list == nil then return nil end
+	if last and #last == #list then
+		local same = true
+		for i = 1, #last do
+			if last[i] ~= list[i] then same = false; break end
+		end
+		if same then return last end
+	end
 	local out = {}
 	for i = 1, #list do out[#out + 1] = list[i] end
 	return out

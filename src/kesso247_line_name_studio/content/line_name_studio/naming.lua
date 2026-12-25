@@ -50,12 +50,13 @@ function naming.read(entity)
 end
 
 --- Like naming.read, but only what the signature is made of (facts.outline): enough to see that a line changed.
-function naming.outline(entity) return naming.readWith(facts.outline, entity) end
+-- census: see facts.outline.
+function naming.outline(entity, census) return naming.readWith(facts.outline, entity, census) end
 
 -- reader: facts.line or facts.outline.
-function naming.readWith(reader, entity)
+function naming.readWith(reader, entity, census)
 	local rec = store.line(entity)
-	local f = reader(entity, rec and rec.load, rec and rec.ran)
+	local f = reader(entity, rec and rec.load, rec and rec.ran, census)
 	if f and rec and ((f.load and rec.load ~= f.load) or (f.ran and rec.ran ~= f.ran)) then
 		noteVehicles(rec, f)
 		store.touch()
@@ -273,10 +274,11 @@ end
 
 --- Looks whether the player renamed a line since the mod named it, and then locks its name. unsure:
 -- only say so. Returns true for a name of the player's own that has no lock (yet).
-function naming.noticeRename(entity, unsure)
+-- current: the name the line has now, when it was just read.
+function naming.noticeRename(entity, unsure, current)
 	local rec = store.line(entity)
 	if rec == nil or rec.name == nil or rec.nameLock then return false end
-	local current = facts.name(entity)
+	current = current or facts.name(entity)
 	if current == rec.name and rec.prev ~= nil then
 		-- the game has taken the mod's name: from now on the name before it is the player's choice too
 		rec.prev = nil
@@ -466,6 +468,7 @@ end
 -- What each vehicle was made of at the last look (facts.partsKey), to find replaced ones.
 local parts = {}
 naming.PARTS_PER_LOOK = 5 -- vehicles of a line checked for it per look: the parts are the most there is to read
+naming.NOTES_PER_LOOK = 10 -- vehicles seen for the first time that are noted for it per look
 local partsAt = {} -- by line: the vehicle checked last
 
 -- Paints vehicles; the ones that have the color already get no command.
@@ -519,17 +522,25 @@ end
 
 -- Paints a line's vehicles when the line has another color than they got from it. A new color counts
 -- when two looks in a row find it: right after the mod colors a line, the game can still show the old one.
+-- Returns true when it did, and true as the second value while new vehicles are left to note: the line has another look
+-- in one of the next steps then.
 local newColor = {}
 local function followColor(entity, rec, vehicles)
 	if rec.colorLock or store.settings().colors.vehicle ~= "line" then return false end
 	local now = currentColor(entity)
 	local replaced = {}
-	-- every new vehicle is noted at once, so one that is replaced before its turn is still found
+	-- every new vehicle is noted before the checks go on, so one that is replaced before its turn is still found
+	local noted = 0
 	for _i, v in ipairs(vehicles) do
-		if parts[v] == nil then parts[v] = facts.partsKey(v) or false end
+		if parts[v] == nil then
+			if noted == naming.NOTES_PER_LOOK then return false, true end
+			parts[v] = facts.partsKey(v) or false
+			noted = noted + 1
+		end
 	end
 	local at = partsAt[entity] or 0
-	for _k = 1, math.min(naming.PARTS_PER_LOOK, #vehicles) do
+	-- (nothing to check right after they were noted)
+	for _k = 1, noted == 0 and math.min(naming.PARTS_PER_LOOK, #vehicles) or 0 do
 		at = at % #vehicles + 1
 		local v = vehicles[at]
 		local key = facts.partsKey(v)
@@ -552,34 +563,30 @@ local function followColor(entity, rec, vehicles)
 	return true
 end
 
--- facts.vehicleSignature of a line's vehicles. While the game lists the same ones in the same order, the last
--- answer stands.
+-- By line: the vehicles at the last look and their facts.vehicleSignature. While the game lists the same ones in the
+-- same order, neither is made again.
 local listed = {}
-local function signatureOf(entity, vehicles)
+local function listedVehicles(entity)
 	local last = listed[entity]
-	if last and #last.vehicles == #vehicles then
-		local same = true
-		for i = 1, #vehicles do
-			if last.vehicles[i] ~= vehicles[i] then same = false; break end
-		end
-		if same then return last.sig end
+	local vehicles = facts.vehicles(entity, last and last.vehicles)
+	if vehicles == nil then return nil end
+	if last == nil or last.vehicles ~= vehicles then
+		last = { vehicles = vehicles, sig = facts.vehicleSignature(vehicles) }
+		listed[entity] = last
 	end
-	local sig = facts.vehicleSignature(vehicles)
-	listed[entity] = { vehicles = vehicles, sig = sig }
-	return sig
+	return vehicles, last.sig
 end
 
 --- Names and colors a line's vehicles again when one joined or left since the last time, or when the
 -- Auto-Rename dialog renamed the line. When only the line's color changed, it paints them. The line
--- itself stays as it is. Returns true when it did.
+-- itself stays as it is. Returns true when it did, and whether the line needs another look soon (followColor).
 function naming.followVehicles(entity)
 	local rec = store.line(entity)
 	if rec == nil or rec.n == nil or rec.sig == nil then return false end -- the mod has not named the line yet
-	local vehicles = facts.vehicles(entity)
+	local vehicles, now = listedVehicles(entity)
 	if vehicles == nil then return false end
 	local applied = rec.planned and facts.name(entity) == rec.name
 	if not applied then
-		local now = signatureOf(entity, vehicles)
 		if now == rec.vsig then return followColor(entity, rec, vehicles) end
 		if rec.vsig == nil then
 			-- a dialog that was canceled (or is still open) names nothing; a record from revision 1 starts

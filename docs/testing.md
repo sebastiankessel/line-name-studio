@@ -265,20 +265,26 @@ Use a copy of a save. Nothing below changed a line when the save loaded.
 - [ ] O2. No button cuts off its text (Russian and German have the longest ones). Measured offline with the
       game's fonts: all of them fit.
 
-## Less work per frame (2.0, before the upload)
+## Less work per frame (2.0, and again in 2.1)
 
-Mod Performance Monitor, same save, same place and zoom, Line Manager closed: note Line Name Studio' ms and Peak
-before and after.
+Mod Performance Monitor, same save, same place and zoom, Line Manager closed, then open: note Line Name Studio's ms and
+Peak before and after. Before the second pass in 2.1 (345 lines, paused, 26 fps, Line Manager closed): 0.40 ms and
+3.05 ms.
+
+The waiting times are worked out for 345 lines at 26 fps, where a scan of 45 frames takes 1.7 seconds. They grow with
+the number of lines and shrink with more frames per second. They are the same while the game is paused.
 
 - [ ] W0. After loading a save, `stdout.txt` has no `could not load` line from this mod, and the Line names
       button opens its window.
 - [ ] W1. With the Line Manager closed, ms and Peak are lower than before.
 - [ ] W2. With the Line Manager open and the mouse elsewhere, they stay low; arrows and gliding names still work.
-- [ ] W3. A new line gets its name about a second after its second stop, and a new one after each further stop.
-- [ ] W4. A stop added to an old line renames it within a few seconds.
-- [ ] W5. A bought vehicle gets its name and color within about five seconds.
-- [ ] W6. A replaced vehicle gets the line's color again (on a line with many vehicles this can take half a minute).
-- [ ] W7. A line renamed by hand shows Name locked within about ten seconds.
+- [ ] W3. A new line gets its name within about 2 seconds after its second stop, and a new one after each further stop.
+      This is as fast as before.
+- [ ] W4. A stop added to an old line renames it within about 25 seconds (about 10 on average).
+- [ ] W5. A bought vehicle gets its name and color within about 40 seconds (about 20 on average).
+- [ ] W6. A replaced vehicle gets the line's color again within about 40 seconds on a line with up to 5 vehicles. Every 5
+      more vehicles can add 40 seconds.
+- [ ] W7. A line renamed by hand shows Name locked after 20 to 40 seconds: two looks in a row must find the new name.
 - [ ] W8. Save and rename all lines, then Undo: both finish, and the names are right.
 - [ ] W9. Turning the arrow switch off and on in K247 Control Panel changes the open Line Manager within a second.
 

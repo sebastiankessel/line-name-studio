@@ -299,7 +299,7 @@ describe("background work", function()
 		local sig = m.store.line(2150).sig
 		local stops = w.components[2150][1].stops
 		stops[#stops + 1] = { stationGroup = 200, station = 0, stopConfig = stops[1].stopConfig }
-		steps(m, m.auto.SCAN_EVERY * 4)
+		steps(m, m.auto.SCAN_EVERY * 8)
 		assert.truthy(m.store.line(2150).sig ~= sig)
 	end)
 
