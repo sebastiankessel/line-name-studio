@@ -8,6 +8,7 @@ local settings = require(MOD .. "::/line_name_studio/settings.lua")
 local roles = require(MOD .. "::/line_name_studio/roles.lua")
 local guess = require(MOD .. "::/line_name_studio/guess.lua")
 local levels = require(MOD .. "::/line_name_studio/levels.lua")
+local loops = require(MOD .. "::/line_name_studio/k247_loop.lua")
 
 local facts = {}
 
@@ -361,27 +362,9 @@ local function hubNear(group, x, y)
 	return best and best.name or nil
 end
 
---- "cw" or "ccw" for a loop, nil for anything else. A loop has at least three stops and visits no
--- station twice (a line that goes out and back, A B C B, is no loop). The turn comes from the
--- signed area of the stops on the map: positive is counterclockwise (x east, y north).
-function facts.direction(points)
-	if #points < 3 then return nil end
-	local seen = {}
-	for _i, p in ipairs(points) do
-		if p.group ~= nil then
-			if seen[p.group] then return nil end
-			seen[p.group] = true
-		end
-		if p.x == nil then return nil end
-	end
-	local area = 0
-	for i = 1, #points do
-		local a, b = points[i], points[i % #points + 1]
-		area = area + a.x * b.y - b.x * a.y
-	end
-	if math.abs(area) < 1 then return nil end
-	return area > 0 and "ccw" or "cw"
-end
+--- "cw" or "ccw" for a loop, nil for anything else. points = { { group, x, y } }. The rule is the one Platform Picker
+-- uses too (k247_loop.lua).
+function facts.direction(points) return loops.of_points(points) end
 
 --- The game language's texts for a direction.
 local function directionText(direction)
@@ -394,15 +377,7 @@ end
 --- Only a line's direction: { direction, text = { code, word } }, or nil when it is no loop. Much less
 -- to read than facts.line.
 function facts.loop(entity)
-	local line = try(api.engine.getComponent, entity, ct().LINE)
-	if line == nil or line.stops == nil then return nil end
-	local points = {}
-	for i = 1, #line.stops do
-		local stop = line.stops[i]
-		local x, y = positionOf(stationOf(stop))
-		points[i] = { group = stop.stationGroup, x = x, y = y }
-	end
-	local direction = facts.direction(points)
+	local direction = loops.of_line(entity)
 	return direction and { direction = direction, text = directionText(direction) } or nil
 end
 

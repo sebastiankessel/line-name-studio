@@ -325,4 +325,13 @@ function mock.find(node, label)
 	return nil
 end
 
+--- For spec/loop_spec.lua: an entity with components by name, a station group with these stations.
+function mock.entity(e, components)
+	local own = {}
+	for k, c in pairs(components) do own[CT[k]] = c end
+	mock.world.components[e] = own
+end
+
+function mock.station_group(e, stations) mock.entity(e, { STATION_GROUP = { stations = stations } }) end
+
 return mock

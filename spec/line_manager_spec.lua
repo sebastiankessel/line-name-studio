@@ -25,9 +25,10 @@ local function first(node, kind)
 	return first(node.content, kind) or first(node.layout, kind)
 end
 
--- line 20 is a loop: three stops that are not on one straight line. Turns clockwise when flipped.
+-- line 20 is a loop: three stops in a triangle. Turns clockwise when flipped.
 local function loop(w, name, flipped, mode)
-	w.components[302][8].catchmentAreas[1].position.y = flipped and -900 or 900
+	local p = w.components[302][8].catchmentAreas[1].position
+	p.x, p.y = 500, flipped and -900 or 900
 	w.addLine(20, name, { 200, 201, 202 }, mode or w.MODES.BUS, { 0 })
 end
 

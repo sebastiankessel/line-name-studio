@@ -43,6 +43,18 @@ describe("facts", function()
 		assert.is_nil(m.facts.direction(pts({ { 0, 0, 1 }, { 100, 0, 2 }, { 100, 100, 3 }, { 100, 0, 2 } })))
 		assert.is_nil(m.facts.direction({ { group = 1, x = 0, y = 0 }, { group = 2 }, { group = 3, x = 5, y = 5 } }))
 	end)
+	it("gives a line along a bent street no direction, in its name as in the Line Manager", function()
+		local m = load()
+		local w = mock.world
+		w.addLine(20, "Line", { 200, 201, 202 }, w.MODES.BUS, { 0 })
+		local p = w.components[302][8].catchmentAreas[1].position
+		p.x, p.y = 2000, 900 -- the straight way home is 0.93 of the way out
+		assert.is_nil(m.facts.loop(20))
+		assert.is_nil(m.facts.line(20).direction)
+		p.x = 500
+		assert.equal("ccw", m.facts.loop(20).direction)
+		assert.equal("ccw", m.facts.line(20).direction)
+	end)
 end)
 
 describe("the distance between a line's towns", function()

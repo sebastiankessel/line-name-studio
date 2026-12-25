@@ -293,3 +293,12 @@ that is not on the ground or is close to the limit.
 - [ ] P2. Ports and airports are On the ground.
 - [ ] P3. Short names, Roles, Rules in the row of a new role: the Rules list opens with a first rule for that role.
       Again: the same rule is selected, no second one.
+
+## Q. The loop rule shared with Platform Picker
+
+`k247_loop.lua` and `spec/loop_spec.lua` are exact copies of Platform Picker's files. Change them in both mods, never in
+one. A line is a loop only when the straight way from its last stop to its first is at most 0.75 of the way out.
+
+- [ ] Q1. A Local line round a block still shows its arrow. A Local line along a bent street gets no CW or CCW.
+- [ ] Q2. Save and rename: a Local line that is no longer a loop loses CW or CCW in its name.
+- [ ] Q3. With Platform Picker: a line with a direction in its name has the opposite-loop button, one without has not.
