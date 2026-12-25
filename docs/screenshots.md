@@ -8,13 +8,14 @@ placeholder with its file name.
 | --- | --- | --- |
 | `0.png`, `1.png` | Line Names (cover) | `studio`, `names` |
 | `2.png` | Line names | `studio`; tiles `roles`, `blocks`, `preview` |
-| `3.png` | Arrows and long names | `manager`; below it `switches` |
-| `4.png` | Short names | `short` |
-| `5.png` | Vehicles and colors | `vehicles`; below it `colors` |
-| `6.png` | Roles and locks | `settings`; below it `panel` |
+| `3.png` | Your own roles and rules | `rule`; below it `rulelist` |
+| `4.png` | Arrows and long names | `manager`; below it `switches` |
+| `5.png` | Short names | `short` |
+| `6.png` | Vehicles and colors | `vehicles`; below it `colors` |
+| `7.png` | The line window | `panel`; below it `nickname` |
 
-`names` and `manager` are crops of `manager.png`, `roles` and `blocks` of `studio.png`, `switches` of
-`settings.png`.
+`names` and `nickname` are crops of `own_role.png`, `rule` and `rulelist` of `rules.png`, `roles` and
+`blocks` of `studio.png`, `manager` of `manager.png`, `switches` of `settings.png`.
 
 ## Shots (Argentina save, English, medium font)
 
@@ -26,11 +27,14 @@ a new crop. Taken 2026-12-23 on the v1.2.0 build, unless it says otherwise.
 2. `studio.png`: Line names tab, RG Regional. The crop leaves out the preview, whose old names have a
    double dash from an earlier test pattern.
 3. `preview.png`: the preview from the shot of 2026-12-21 (LC Local). It looks the same in v1.2.0.
-4. `short.png`: Short names tab, Roles. Older than v1.3.0: the How the mod picks a role button is missing.
+4. `short.png`: Short names tab, Roles, with the own role SW Subway. Taken 2026-12-25 on the v2.0.0 build.
 5. `vehicles.png`: Vehicle names tab, switched on, with Year in the pattern. Taken 2026-12-21, with
    the older buttons.
 6. `colors.png`: Colors tab, By role. Taken 2026-12-21, with the older buttons.
 7. `settings.png`: Settings tab.
-8. `panel.png`: a line's window. The crop leaves out the name, an old one without its space.
+8. `panel.png`: a Subway line's window with a nickname. Taken 2026-12-25 on the v2.0.0 build.
+9. `rules.png`: Short names tab, Rules, with the rule for Subway. Same day and build.
+10. `own_role.png`: the Line Manager with the Subway lines. Same day and build. Only the names are used,
+    and the crop stops before the tooltip on the right.
 
 Rebuild with `python3 tools/mod_images.py`.

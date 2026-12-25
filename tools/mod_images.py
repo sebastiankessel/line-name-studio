@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the mod.io cards, 1920x1080, in src/kesso247_line_name_studio/_metadata/:
 0.png (cover) and 1.png (first gallery image, the same card), then one feature card each for
-Line names, arrows and long names, Short names, vehicles and colors, and roles and locks.
+Line names, own roles and rules, arrows and long names, Short names, vehicles and colors, and the line window.
 Same look as Line Insights and Warehouse Transfer: blue gradient, Lato, amber bar, Kesso247
 logo bottom-left (24 px in). The cover has no line of facts.
 
@@ -30,19 +30,22 @@ KICKER = "LINE NAMES"
 SHOTS = {
     # names and arrows only: the icons beside them come from other mods. Four rows; the rest is cut off
     "manager":  ("manager.png", (266, 26, 1150, 313), "Line Manager: Local loop lines with their arrows"),
-    "names":    ("manager.png", (266, 26, 886, 313), "The same rows, for the cover"),
+    # lines of an own role; the crop stops before the tooltip on the right
+    "names":    ("own_role.png", (408, 354, 1162, 784), "Line Manager: lines of an own role, one with a nickname"),
+    "nickname": ("own_role.png", (408, 642, 1162, 712), "The row with the nickname"),
     # without the preview: its old names have a double dash in this shot
     "studio":   ("studio.png", (28, 140, 2446, 1292), "Studio, Line names tab, below the title"),
     "roles":    ("studio.png", (44, 484, 828, 900), "Role list on the left"),
     "blocks":   ("studio.png", (892, 390, 2190, 516), "Pattern strip"),
     "preview":  ("preview.png", None, "Preview: old name, new name with changes in yellow"),
-    "short":    ("short.png", (30, 272, 1980, 1740), "Studio, Short names tab"),
+    "short":    ("short.png", (136, 26, 2982, 1526), "Studio, Short names tab, Roles"),
+    "rule":     ("rules.png", (1424, 796, 3330, 1845), "Studio, Short names tab, Rules: the rule being edited"),
+    "rulelist": ("rules.png", (178, 680, 1346, 868), "The same rule in the list on the left"),
     "vehicles": ("vehicles.png", (1132, 372, 3500, 1396), "Studio, Vehicle names tab"),
     "colors":   ("colors.png", (145, 440, 3040, 1500), "Studio, Colors tab"),
-    "settings": ("settings.png", (190, 340, 2440, 1494), "Studio, Settings tab"),
     "switches": ("settings.png", (190, 656, 1390, 940), "Settings tab, Line Manager switches"),
-    # below the line's name, down to the locks
-    "panel":    ("panel.png", (134, 160, 1268, 566), "Line window: roles and locks"),
+    # from the role buttons down to the nickname
+    "panel":    ("panel.png", (198, 343, 1085, 893), "Line window: roles, locks and nickname"),
 }
 
 
@@ -203,6 +206,10 @@ CARDS = [
      "lines with their new names before anything is renamed.",
      ("studio", 16 / 9),
      [("roles", 0.6, "Roles"), ("blocks", 2.4, "Blocks"), ("preview", 2.4, "Before and after")]),
+    ("Your own roles and rules",
+     "Add up to 12 roles of your own, such as Subway. Rules give lines their role, for example when every "
+     "stop of a tram line is underground. The first rule that fits decides.",
+     ("rule", 1.82), [("rulelist", 6.2, "The rule in your list")]),
     ("Arrows and long names",
      "In the Line Manager, Local loop lines show an arrow in place of CW or CCW. If a name is too long for "
      "its row, point at it and it scrolls. You can switch off both on the Settings tab.",
@@ -215,10 +222,11 @@ CARDS = [
      "Name vehicles after their line, and add the model or year. Color lines by role, vehicle type "
      "or cargo. Vehicles can use their line's color.",
      ("vehicles", 16 / 9), [("colors", 16 / 9, "Colors")]),
-    ("Roles and locks",
-     "Set a line's role in its own window. If you rename a line yourself, the mod locks its name. "
-     "In a save that's new to the mod, all your lines start locked, and you can unlock them with one click.",
-     ("settings", 16 / 9), [("panel", 2.2, "Line window")]),
+    ("The line window",
+     "Click a role to set it, and type a nickname that the mod can put in the line's name. If you rename a line "
+     "yourself, the mod locks its name. In a save that's new to the mod, all your lines start locked, and "
+     "you can unlock them all at once.",
+     ("panel", 1.6), [("nickname", 10.8, "In the Line Manager")]),
 ]
 
 img = cover()
