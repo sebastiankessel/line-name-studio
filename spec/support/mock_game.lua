@@ -76,6 +76,17 @@ function mock.reset()
 		for _i, v in ipairs(w.vehicles[e]) do add(v, CT.TRANSPORT_VEHICLE, { config = { allCaps = caps } }) end
 	end
 
+	-- setParts(vehicle, { x or { x, modelId } ... }): its parts, painted gray x (-1 = not painted)
+	w.setParts = function(v, parts)
+		local list = {}
+		for i, p in ipairs(parts) do
+			local x, model = p, 1
+			if type(p) == "table" then x, model = p[1], p[2] end
+			list[i] = { part = { modelId = model, color = { x = x, y = x, z = x } }, purchaseTime = 0 }
+		end
+		add(v, CT.TRANSPORT_VEHICLE, { config = { allCaps = {} }, transportVehicleConfig = { vehicles = list } })
+	end
+
 	-- setType(line, mode): what its two vehicles are
 	w.setType = function(e, mode)
 		w.vehicles[e] = { e + 1000, e + 1001 }
@@ -134,7 +145,14 @@ function mock.reset()
 			sendCommand = function(cmd)
 				w.sent[#w.sent + 1] = cmd
 				if cmd.kind == "name" then w.names[cmd.e] = cmd.name end
-				if cmd.kind == "color" then add(cmd.e, CT.COLOR, { color = cmd.color }) end
+				if cmd.kind == "color" then
+					local tv = w.components[cmd.e] and w.components[cmd.e][CT.TRANSPORT_VEHICLE]
+					if tv and tv.transportVehicleConfig then -- the game paints a vehicle's parts
+						for _i, p in ipairs(tv.transportVehicleConfig.vehicles) do p.part.color = cmd.color end
+					else
+						add(cmd.e, CT.COLOR, { color = cmd.color })
+					end
+				end
 			end,
 		},
 		gui = {

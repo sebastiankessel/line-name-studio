@@ -82,6 +82,11 @@ local function body(entity, version, bump)
 		-- the game squeezes buttons in entity windows, so these bring their own padding
 		return { primary = locked, padding = { 6, 10, 6, 10 }, icon = locked and ui.ICON_LOCK or ui.ICON_UNLOCK, iconColor = locked and ui.AMBER or ui.WHITE, tooltip = tooltip }
 	end
+	-- Game colors on the Colors tab: a role click changes no line color, and the window says so. The lock
+	-- button stays on a locked line and while the mod colors vehicles: it protects their colors.
+	local gameColors = s.colors.line == "game" and not colorLocked
+		and ui.text(tr("Line colors") .. ": " .. tr("Game colors"), ui.MUTED) or nil
+	local noButton = gameColors and s.colors.vehicle == "game"
 	local locks = ui.hbox({
 		ui.button(nameLocked and tr("Name locked") or tr("Name auto"), function()
 			naming.setLock(entity, "name", not nameLocked)
@@ -90,10 +95,7 @@ local function body(entity, version, bump)
 			and tr("Name locked: a role click keeps your own name. Click to let the mod name this line again.")
 			or tr("Name auto: the mod names this line. Click to keep its name as it is."))),
 		ui.gap(8, 1),
-		-- with Game colors on the Colors tab a role click changes no color, so no Color auto here.
-		-- A locked line keeps its button, and so do lines whose vehicles the mod colors.
-		s.colors.line == "game" and s.colors.vehicle ~= "cargo" and not colorLocked and ui.text(tr("Line colors") .. ": " .. tr("Game colors"), ui.MUTED)
-		or ui.button(colorLocked and tr("Color locked") or tr("Color auto"), function()
+		noButton and gameColors or ui.button(colorLocked and tr("Color locked") or tr("Color auto"), function()
 			naming.setLock(entity, "color", not colorLocked)
 			bump()
 		end, lockLook(colorLocked, colorLocked
@@ -101,7 +103,7 @@ local function body(entity, version, bump)
 			or tr("Color auto: the role sets the color. Click to keep the color as it is."))),
 	})
 
-	return ui.blockOf({ padding = { 6, 8, 8, 8 } }, {
+	local rows = {
 		paxRow,
 		ui.gap(1, 4),
 		freightRow,
@@ -109,7 +111,12 @@ local function body(entity, version, bump)
 		helpLine,
 		ui.gap(1, 6),
 		locks,
-	}, true)
+	}
+	if gameColors and not noButton then
+		rows[#rows + 1] = ui.gap(1, 4)
+		rows[#rows + 1] = gameColors
+	end
+	return ui.blockOf({ padding = { 6, 8, 8, 8 } }, rows, true)
 end
 
 function panel.render(params)

@@ -559,17 +559,38 @@ function facts.setName(entity, name)
 	return ok
 end
 
---- Sets an entity's color from a hex value; nil resets it (the vehicle follows its line again).
+--- Sets the color of a line or of a whole vehicle.
 function facts.setColor(entity, r, g, b)
 	local ok, err = pcall(function()
-		local c = r and api.type.Vec3f.new(r, g, b) or api.type.Vec3f.new(-1, -1, -1)
-		api.cmd.sendCommand(api.cmd.makeEntitySetColorCmd(entity, c))
+		api.cmd.sendCommand(api.cmd.makeEntitySetColorCmd(entity, api.type.Vec3f.new(r, g, b)))
 	end)
 	if not ok then log.once("color change failed: " .. tostring(err)) end
 	return ok
 end
 
---- The current color of an entity as r, g, b (nil when it has none).
+-- Can this model be painted? (The game's own color button asks the same.)
+local function takesPaint(modelId)
+	local desc = try(api.res.modelRep.get, modelId)
+	local tv = desc and desc.metadata and desc.metadata.transportVehicle
+	return not (tv and tv.noCblendMask == true)
+end
+
+--- Does a vehicle need paint to have this color? The game keeps a vehicle's paint on each of its parts
+-- (-1 = not painted), not on the vehicle. Parts that can't be painted don't count. True when the game
+-- does not say.
+function facts.needsPaint(vehicle, r, g, b)
+	local ok, needs = pcall(function()
+		for _i, p in ipairs(api.engine.getComponent(vehicle, ct().TRANSPORT_VEHICLE).transportVehicleConfig.vehicles) do
+			local c = p.part.color
+			local same = math.abs(c.x - r) < 0.004 and math.abs(c.y - g) < 0.004 and math.abs(c.z - b) < 0.004
+			if not same and takesPaint(p.part.modelId) then return true end
+		end
+		return false
+	end)
+	return not ok or needs
+end
+
+--- The current color of a line as r, g, b (nil when it has none; vehicles: see facts.needsPaint).
 function facts.color(entity)
 	local c = try(api.engine.getComponent, entity, ct().COLOR)
 	if c and c.color then return c.color.x, c.color.y, c.color.z end
