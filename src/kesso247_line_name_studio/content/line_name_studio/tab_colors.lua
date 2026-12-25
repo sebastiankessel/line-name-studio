@@ -61,10 +61,14 @@ local function lineList(ctx)
 	if mode == "role" then
 		for _k, kind in ipairs({ "pax", "freight" }) do
 			local cells = {}
-			for _i, r in ipairs(roles.ofKind(kind)) do
+			for _i, r in ipairs(roles.ofKind(kind, d.ownRoles)) do
 				local view = naming.role(r.key, d, lang)
 				cells[#cells + 1] = colorRow(view.code .. "  " .. view.name, view.color, function(hex)
 					ctx.update(function(x)
+						if r.own then
+							for _j, o in ipairs(x.ownRoles) do if o.key == r.key and hex then o.color = hex end end
+							return
+						end
 						x.roles[lang] = x.roles[lang] or {}
 						local e = x.roles[lang][r.key] or {}
 						e.color = hex

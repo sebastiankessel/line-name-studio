@@ -25,7 +25,7 @@ GAME_STRINGS = set()
 # fields of the data tables whose values are English keys the window translates
 TABLE_FIELDS = re.compile(r'\b(?:name|help|detect|empty|label|tooltip)\s*=\s*"((?:[^"\\]|\\.)*)"')
 CHOICE = re.compile(r'\{\s*(?:true|false|"[^"]*")\s*,\s*"((?:[^"\\]|\\.)*)"')
-TABLE_FILES = {"blocks.lua", "roles.lua", "settings.lua", "tab_colors.lua", "studio.lua", "tab_short.lua", "tab_names.lua"}
+TABLE_FILES = {"blocks.lua", "roles.lua", "settings.lua", "tab_colors.lua", "studio.lua", "tab_short.lua", "tab_names.lua", "rules.lua"}
 # texts in tables that aren't shown (ids, file names) and must not be asked for
 NOT_TEXT = {"|", "1934", "34", "pax", "freight", "kesso247_line_name_studio", " | ", "key", "type", "cargo", "vehicle", "“"}
 TEXT_SUFFIXES = {".lua", ".json", ".txt", ".md", ".html"}

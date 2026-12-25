@@ -8,6 +8,7 @@ local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
+local roles = require(MOD .. "::/line_name_studio/roles.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
 
 local arrows = {}
@@ -72,7 +73,7 @@ local function find(entity, name)
 	if f == nil or f.directionText == nil then return nil end
 	local s = store.settings()
 	local role = naming.roleOf(entity, f, store.line(entity), s)
-	if role ~= "LC" then return nil end -- the Direction block writes only on Local lines (engine.lua)
+	if roles.base(role, s.ownRoles) ~= "LC" then return nil end -- the Direction block writes only on Local lines (engine.lua)
 	local places = {}
 	for _i, b in ipairs(settings.patternFor(s, role, f.kind)) do
 		if b.b == "direction" then

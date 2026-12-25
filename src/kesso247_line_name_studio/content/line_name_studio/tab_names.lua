@@ -81,7 +81,7 @@ local function rail(ctx)
 	rows[#rows + 1] = ui.button(ui.text(defaultLabel, target == nil and ui.WHITE or ui.MUTED), function()
 		ctx.st.target:set(nil); ctx.st.sel:set(1)
 	end, { primary = target == nil, width = M.RAIL_W - 30 })
-	for _i, r in ipairs(roles.ofKind(kind)) do
+	for _i, r in ipairs(roles.ofKind(kind, d.ownRoles)) do
 		local view = naming.role(r.key, d, lang)
 		local custom = P.roles[r.key] ~= nil
 		rows[#rows + 1] = ui.gap(1, 4)
@@ -170,7 +170,7 @@ local function ctxFor(entity, f, d, lang, rolesKey, plan)
 	local r = rolesKey or naming.roleOf(entity, f, rec, d)
 	local c = naming.context(entity, d, lang, r, (naming.number(entity, f, d, r, plan)))
 	c.lineName, c.vehicleNumber = facts.name(entity), 1
-	c.home = engine.homeStop(settings.patternFor(d, r, f.kind), f, r)
+	c.home = engine.homeStop(settings.patternFor(d, r, f.kind), f, c.roleBase)
 	return c
 end
 

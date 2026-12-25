@@ -1,4 +1,6 @@
---- The nine line roles: passenger roles first, then freight. Each game language has its own
+--- The nine line roles: passenger roles first, then freight. The player can add own ones (settings.ownRoles):
+-- { key, like = <one of the nine>, code, name, color }. An own role is for passengers or freight as the one it works
+-- like, and names treat its lines the same way (Local: the direction, Shuttle: the hub goes last). Each game language has its own
 -- default codes; the visible names, help and detect texts are English keys that strings.json translates.
 -- detect says in short when guess.role picks the role: change it together with the rules in guess.lua.
 local roles = {}
@@ -9,9 +11,9 @@ roles.LIST = {
 	{ key = "SH", kind = "pax", color = "1aa3a8", name = "Shuttle", help = "links a town to its station, airport or port",
 		detect = "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town." },
 	{ key = "RG", kind = "pax", color = "3a78c4", name = "Regional", help = "connects neighboring towns",
-		detect = "Any other line between towns, when its two farthest towns are less than 4 km apart. The vehicle does not matter." },
+		detect = "Any other line between towns, when its two farthest towns are less than {km} km apart. The vehicle does not matter." },
 	{ key = "IC", kind = "pax", color = "2a2f8f", name = "Intercity", help = "long trips between cities",
-		detect = "Any other line between towns, when its two farthest towns are 4 km or more apart. The vehicle does not matter." },
+		detect = "Any other line between towns, when its two farthest towns are {km} km or more apart. The vehicle does not matter." },
 	{ key = "EX", kind = "pax", color = "c4423a", name = "Express", help = "few stops, high speed",
 		detect = "A train through three or more towns, with no more than one stop for each town." },
 	{ key = "WK", kind = "pax", color = "8fbc2e", name = "Workers", help = "brings workers to an industry",
@@ -28,6 +30,49 @@ roles.BY_KEY = {}
 for i, r in ipairs(roles.LIST) do
 	r.index = i
 	roles.BY_KEY[r.key] = r
+end
+
+roles.MAX_OWN = 12
+
+--- A role by its key: one of the nine, or one of own (settings.ownRoles). nil when there is none (any more).
+function roles.get(key, own)
+	if key == nil then return nil end
+	if roles.BY_KEY[key] then return roles.BY_KEY[key] end
+	for _i, r in ipairs(own or {}) do
+		if r.key == key then
+			return { key = key, own = true, like = r.like, kind = roles.BY_KEY[r.like].kind, code = r.code, name = r.name, color = r.color }
+		end
+	end
+	return nil
+end
+
+--- The role of the nine that a role works like (itself, for one of the nine).
+function roles.base(key, own)
+	local r = roles.get(key, own)
+	return r and (r.like or r.key) or nil
+end
+
+--- All roles: the nine, then the player's own.
+function roles.all(own)
+	local out = {}
+	for _i, r in ipairs(roles.LIST) do out[#out + 1] = r end
+	for _i, r in ipairs(own or {}) do out[#out + 1] = roles.get(r.key, own) end
+	return out
+end
+
+--- Stored own roles, read back safely.
+function roles.cleanOwn(stored)
+	local out, seen = {}, {}
+	for _i, r in ipairs(type(stored) == "table" and stored or {}) do
+		if type(r) == "table" and type(r.key) == "string" and not seen[r.key] and not roles.BY_KEY[r.key]
+			and roles.BY_KEY[r.like] and #out < roles.MAX_OWN then
+			seen[r.key] = true
+			local function str(v, default) return type(v) == "string" and v ~= "" and v or default end
+			out[#out + 1] = { key = r.key, like = r.like, code = str(r.code, "X"), name = str(r.name, "X"),
+				color = roles.rgb(r.color) and r.color:gsub("^#", "") or "888888" }
+		end
+	end
+	return out
 end
 
 --- Default codes per game language. A language that isn't listed uses the English codes.
@@ -53,19 +98,24 @@ function roles.langKey(lang)
 	return lang
 end
 
---- The roles of one kind ("pax" or "freight"), in order.
-function roles.ofKind(kind)
+--- The roles of one kind ("pax" or "freight"), in order, the player's own last.
+function roles.ofKind(kind, own)
 	local out = {}
-	for _i, r in ipairs(roles.LIST) do if r.kind == kind then out[#out + 1] = r end end
+	for _i, r in ipairs(roles.all(own)) do if r.kind == kind then out[#out + 1] = r end end
 	return out
 end
 
 --- What a role shows in a language: { key, kind, code, name, help, detect, color }.
 -- edits = settings.roles[lang] (the player's changes for that language); tr translates.
-function roles.view(key, lang, edits, tr)
-	local r = roles.BY_KEY[key]
+function roles.view(key, lang, edits, tr, own)
+	local r = roles.get(key, own)
 	if r == nil then return nil end
 	tr = tr or function(s) return s end
+	if r.own then
+		return { key = key, kind = r.kind, code = r.code, name = r.name, color = r.color, own = true, edited = true,
+			help = tr("your own role, works like {role}", { role = roles.view(r.like, lang, edits, tr).name }),
+			detect = tr("One of your rules gives it to a line, or you click it in the line window.") }
+	end
 	local codes = roles.CODES[roles.langKey(lang)] or roles.CODES.en
 	local e = (edits or {})[key] or {}
 	local code = e.code
@@ -86,7 +136,7 @@ end
 
 --- Every code a role is known by: the defaults of every language and the player's edits.
 -- Used to find the role at the start of an existing line name.
-function roles.allCodes(allEdits)
+function roles.allCodes(allEdits, own)
 	local out = {}
 	local function add(code, key)
 		if type(code) == "string" and code ~= "" then out[#out + 1] = { code = code, key = key } end
@@ -97,6 +147,7 @@ function roles.allCodes(allEdits)
 	for _lang, edits in pairs(allEdits or {}) do
 		for key, e in pairs(edits) do if roles.BY_KEY[key] then add(e.code, key) end end
 	end
+	for _i, r in ipairs(own or {}) do add(r.code, r.key) end
 	-- longest first, so "TS" doesn't hide behind "T"
 	table.sort(out, function(a, b)
 		if #a.code ~= #b.code then return #a.code > #b.code end
@@ -108,10 +159,10 @@ end
 
 --- The role a line name starts with ("XF-TM-002 | ..." -> "XF"), or nil. The code must be followed
 -- by a character that isn't a letter or digit. kind limits it to roles of that kind.
-function roles.fromName(name, allEdits, kind)
+function roles.fromName(name, allEdits, kind, own)
 	if type(name) ~= "string" then return nil end
-	for _i, c in ipairs(roles.allCodes(allEdits)) do
-		local r = roles.BY_KEY[c.key]
+	for _i, c in ipairs(roles.allCodes(allEdits, own)) do
+		local r = roles.get(c.key, own)
 		if (kind == nil or r.kind == kind) and name:sub(1, #c.code) == c.code then
 			-- the next character must not be a letter or digit (any byte from 128 up starts a letter
 			-- of another alphabet, such as Cyrillic)

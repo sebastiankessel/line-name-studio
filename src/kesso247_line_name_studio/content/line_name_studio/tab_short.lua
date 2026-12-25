@@ -10,6 +10,7 @@ local engine = require(MOD .. "::/line_name_studio/engine.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
+local tabRules = require(MOD .. "::/line_name_studio/tab_rules.lua")
 local text = require(MOD .. "::/line_name_studio/text.lua")
 
 local tr = i18n.tr
@@ -38,19 +39,69 @@ end
 -- mod picks it, so all nine rules can be read at once and the list keeps its height.
 local function rolesView(ctx)
 	local d, lang, how = ctx.d, ctx.lang, ctx.st.how
-	local function set(field) return function(r, v) setOwn(ctx, "roles", lang, r.key, field, v) end end
+	-- changes one of the player's own roles
+	local function change(key, fn)
+		ctx.update(function(x) for i, o in ipairs(x.ownRoles) do if o.key == key then fn(o, x, i); return end end end)
+	end
+	local function set(field)
+		return function(r, v)
+			if r.own then
+				if v then change(r.key, function(o) o[field] = v end) end
+			else setOwn(ctx, "roles", lang, r.key, field, v) end
+		end
+	end
 	local function view(r) return naming.role(r.key, d, lang) end
-	local function default(r) return roles.view(r.key, lang, nil, tr) end
+	local function default(r) return roles.view(r.key, lang, nil, tr, d.ownRoles) end
+	local seen, same = {}, false
+	for _i, r in ipairs(roles.all(d.ownRoles)) do
+		local code = view(r).code
+		if seen[code] then same = true end
+		seen[code] = true
+	end
+	-- the last column of an own role: what it works like, and Remove
+	local function ownCell(r)
+		local at = roles.BY_KEY[r.like].index
+		local function turn(by)
+			return function() change(r.key, function(o) o.like = roles.LIST[(at - 1 + by) % #roles.LIST + 1].key end) end
+		end
+		local like = naming.role(r.like, d, lang)
+		return ui.hbox({
+			ui.button("<", turn(-1), { width = 32 }), ui.gap(6, 1),
+			ui.text(tr("Works like {role}", { role = like.code .. " " .. like.name }), ui.WHITE, { width = 250,
+				tooltip = ui.wrap(tr("Makes it a passenger or a freight role. Like Local, it can show the direction; like Shuttle, its names end at the station, airport or port."), 60) }),
+			ui.button(">", turn(1), { width = 32 }), ui.gap(12, 1),
+			ui.button(tr("Remove"), function()
+				change(r.key, function(_o, x, i)
+					table.remove(x.ownRoles, i)
+					x.patterns.roles[r.key], x.vehicle.roles[r.key] = nil, nil
+					for k = #x.rules, 1, -1 do if x.rules[k].to == r.key then table.remove(x.rules, k) end end
+				end)
+			end, { width = 90, tooltip = tr("Removes this role and its rules. The mod picks another role for its lines when you save.") }),
+		})
+	end
 	return {
-		items = roles.LIST,
+		items = roles.all(d.ownRoles),
 		columns = 1,
-		group = function(r) return r.kind end,
+		group = function(r) return r.own and "own" or r.kind end,
 		help = how:old() and tr("A role you click in the line window stays. So does one read from the code at the start of a line's older name.")
 			or tr("Passenger roles first, then freight. Changing a code renames that role's lines."),
 		tools = {
 			resetButton(ctx, "roles", tr("Back to the default codes, names and colors for this language.")),
 			ui.button(tr("How the mod picks a role"), function() how:set(not how:old()) end,
 				{ primary = how:old(), tooltip = tr("Shows when a line gets each role by itself.") }),
+			ui.button(tr("+ Add a role"), function()
+				ctx.update(function(x)
+					local used, n = {}, 1
+					for _i, r in ipairs(roles.all(x.ownRoles)) do used[naming.role(r.key, x, lang).code] = true; used[r.key] = true end
+					while used["R" .. n] do n = n + 1 end
+					-- the key stays with the lines, so a removed role's key must not come back
+					local key = "own" .. tostring(os.time())
+					while used[key] do key = key .. "x" end
+					x.ownRoles[#x.ownRoles + 1] = { key = key, like = "LC", code = "R" .. n, name = tr("New role"),
+						color = naming.CARGO_PALETTE[(#x.ownRoles + 8) % #naming.CARGO_PALETTE + 1] }
+				end)
+				list.showLast(ctx.st, #roles.LIST + #d.ownRoles + 1, 1)
+			end, { enabled = #d.ownRoles < roles.MAX_OWN, tooltip = tr("Adds a role of your own, up to {n}. Use it by hand in the line window, or with a rule.", { n = roles.MAX_OWN }) }),
 		},
 		fields = {
 			list.cell(tr("Color"), 96, function(r)
@@ -60,8 +111,11 @@ local function rolesView(ctx)
 			list.own(tr("Code"), 86, 4, function(r) return view(r).code end, function(r) return default(r).code end, set("code")),
 			list.own(tr("Visible name"), 206, 24, function(r) return view(r).name end, function(r) return default(r).name end, set("name")),
 			how:old() and list.long(tr("A line gets this role when"), 120, function(r) return view(r).detect end)
-				or list.text(tr("Help (fixed, also shown in the line window)"), nil, function(r) return view(r).help end, ui.MUTED),
+				or list.cell(tr("Help (fixed, also shown in the line window)"), nil, function(r)
+					return r.own and ownCell(r) or ui.text(view(r).help, ui.MUTED)
+				end),
 		},
+		foot = { same and ui.small(tr("Two roles have the same code, so two lines can get the same name."), ui.AMBER) or nil },
 	}
 end
 
@@ -154,13 +208,16 @@ local VIEWS = { roles = rolesView, types = typesView, towns = townsView, words =
 
 local function subTabs(ctx)
 	local tabs = {
-		{ value = "roles", label = tr("Roles") }, { value = "types", label = tr("Types") }, { value = "towns", label = tr("Towns") },
+		{ value = "roles", label = tr("Roles") }, { value = "rules", label = tr("Rules") }, { value = "types", label = tr("Types") }, { value = "towns", label = tr("Towns") },
 		{ value = "words", label = tr("Words") }, { value = "cargo", label = tr("Cargo") },
 	}
 	return ui.choices(tabs, ctx.st.shortTab:old(), function(v) ctx.st.shortTab:set(v); list.reset(ctx.st) end, { width = 110 })
 end
 
 function M.render(ctx)
+	if ctx.st.shortTab:old() == "rules" then
+		return ui.scroll(ui.vbox({ subTabs(ctx), ui.gap(1, 12), tabRules.render(ctx) }), M.WIDTH, M.BODY_H)
+	end
 	local view = VIEWS[ctx.st.shortTab:old()] or rolesView
 	-- a scroll area, like Colors and Settings: it keeps its content at the top. A block of this height
 	-- puts a shorter list in the middle, so the list buttons moved up and down from list to list.

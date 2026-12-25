@@ -6,7 +6,7 @@
 --   cargos = { { key = "fuel", name = "Fuel" }, ... },
 -- }
 -- ctx = {
---   roleKey = "XF", roleCode = "XF", roleName = "Transfer", number = 2,
+--   roleKey = "XF", roleBase = "XF" (the role of the nine it works like), roleCode = "XF", roleName = "Transfer", number = 2,
 --   short = { towns = { [townKey] = { short =, code = } }, words = { { from =, to = } }, cargo = { [key] = short } },
 --   limit = 60, nickname = "Southern Arrow" or nil, viaWord = "via" (the Via block's word in the game's language),
 --   -- vehicle names only: lineName, vehicleNumber, model, year, home (engine.homeStop of the line)
@@ -153,7 +153,7 @@ end
 -- A Shuttle with one end at or next to a station, airport or port: that end is written by the
 -- hub's name and goes last, so the name shows which hub the line serves.
 local function hubEnd(facts, stops, ctx, b)
-	if ctx.roleKey ~= "SH" or b.hub == "off" then return nil end
+	if (ctx.roleBase or ctx.roleKey) ~= "SH" or b.hub == "off" then return nil end
 	local a, z = stops[1], stops[#stops]
 	if a.hub and not z.hub then return 1 end
 	if z.hub and not a.hub then return #stops end
@@ -167,7 +167,7 @@ local function hubEnd(facts, stops, ctx, b)
 end
 
 --- The stop a line's name starts with, for its town: the first one, or on a Shuttle line that ends at the hub the
--- stop at its other end. nil for a line without stops.
+-- stop at its other end. roleKey: one of the nine (roles.base). nil for a line without stops.
 function engine.homeStop(pattern, facts, roleKey)
 	local stops = wayOut(facts)
 	for _i, b in ipairs(pattern or {}) do
@@ -325,7 +325,8 @@ local function value(b, facts, ctx, over)
 	elseif id == "direction" then
 		local d = facts.directionText
 		-- only on Local lines: a line between towns that never repeats a stop is no loop to its passengers
-		if d == nil or (ctx.roleKey ~= nil and ctx.roleKey ~= "LC") then return nil end
+		local role = ctx.roleBase or ctx.roleKey
+		if d == nil or (role ~= nil and role ~= "LC") then return nil end
 		local t = d.code
 		if b.as == "word" then t = d.word end
 		if t == nil or t == "" then return nil end

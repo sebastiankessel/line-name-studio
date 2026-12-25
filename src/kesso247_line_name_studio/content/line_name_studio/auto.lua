@@ -35,18 +35,18 @@ local function start(what, entities, job, done, onDone)
 end
 
 --- Renames lines, a few per step. onDone(count) runs when all are done. was: undo.capture() from before the
--- settings changed (default: they didn't).
-function auto.renameAll(entities, onDone, was)
+-- settings changed (default: they didn't). repick: pick every role again too.
+function auto.renameAll(entities, onDone, was, repick)
 	undo.begin(was)
 	facts.begin()
-	local ok, plan = pcall(naming.plan, store.settings())
+	local ok, plan = pcall(naming.plan, store.settings(), repick)
 	facts.finish()
 	if not ok then
 		log.once("could not work out the numbers of all lines: " .. tostring(plan))
 		plan = nil
 	end
 	start("rename", entities, function(e)
-		return undo.record(e, function() return naming.update(e, { force = true, plan = plan }) end) == "renamed"
+		return undo.record(e, function() return naming.update(e, { force = true, plan = plan, repick = repick }) end) == "renamed"
 	end, undo.finish, onDone)
 end
 

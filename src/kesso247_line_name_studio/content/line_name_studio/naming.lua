@@ -4,6 +4,7 @@ local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local roles = require(MOD .. "::/line_name_studio/roles.lua")
+local rules = require(MOD .. "::/line_name_studio/rules.lua")
 local guess = require(MOD .. "::/line_name_studio/guess.lua")
 local engine = require(MOD .. "::/line_name_studio/engine.lua")
 local blocks = require(MOD .. "::/line_name_studio/blocks.lua")
@@ -23,7 +24,14 @@ naming.CARGO_PALETTE = { "c4423a", "e7c13a", "3f9a5c", "3a78c4", "8a5a3c", "7a34
 function naming.role(key, s, lang)
 	s = s or store.settings()
 	lang = lang or i18n.lang()
-	return roles.view(key, lang, s.roles[lang], i18n.tr)
+	local view = roles.view(key, lang, s.roles[lang], i18n.tr, s.ownRoles)
+	if view then view.detect = view.detect:gsub("{km}", (string.format("%.1f", s.intercity / 1000):gsub("%.0$", ""))) end
+	return view
+end
+
+--- The role for a line's facts: from the player's rules, else from the mod's own.
+function naming.pick(f, s)
+	return rules.pick(f, s.rules, s.ownRoles) or guess.role(f, s.intercity)
 end
 
 function naming.short(s)
@@ -65,13 +73,14 @@ end
 -- role and where it is from: "set", "kept" (an earlier guess), "name" or "guess" (guessed now).
 -- nil for a line with fewer than two stops: it is still being built, too early for a guess.
 function naming.roleOf(entity, f, rec, s)
-	if rec and rec.role and roles.BY_KEY[rec.role] then
-		if guessAgain(f, rec) then return guess.role(f), "guess" end
+	if rec and rec.role and roles.get(rec.role, s.ownRoles) then
+		if guessAgain(f, rec) then return naming.pick(f, s), "guess" end
 		return rec.role, rec.guessed and "kept" or "set"
 	end
-	local fromName = roles.fromName(facts.name(entity), s.roles, f and f.kind)
+	-- a record with a role that is gone (an own one the player removed): the mod picks again
+	local fromName = not (rec and rec.role) and roles.fromName(facts.name(entity), s.roles, f and f.kind, s.ownRoles)
 	if fromName then return fromName, "name" end
-	if f and #f.stops >= 2 then return guess.role(f), "guess" end
+	if f and #f.stops >= 2 then return naming.pick(f, s), "guess" end
 	return nil
 end
 
@@ -98,7 +107,7 @@ function naming.context(entity, s, lang, roleKey, number)
 	local rec = store.line(entity) or {}
 	local view = roleKey and naming.role(roleKey, s, lang) or {}
 	return {
-		roleCode = view.code, roleName = view.name, roleKey = roleKey, number = number,
+		roleCode = view.code, roleName = view.name, roleKey = roleKey, roleBase = roles.base(roleKey, s.ownRoles), number = number,
 		short = naming.short(s), limit = s.limit, nickname = rec.nick, viaWord = i18n.tr("via"),
 	}
 end
@@ -107,8 +116,38 @@ end
 function naming.countTown(f, s, roleKey)
 	local pattern = settings.patternFor(s, roleKey, f.kind)
 	if not blocks.perTown(pattern) then return nil end
-	local home = engine.homeStop(pattern, f, roleKey) or {}
+	local home = engine.homeStop(pattern, f, roles.base(roleKey, s.ownRoles)) or {}
 	return home.townKey or home.town or numbering.NO_TOWN
+end
+
+--- The role a line gets when every role is picked again, or nil when it keeps the one it has: its name is locked,
+-- or it is still being built.
+function naming.repicked(f, rec, s)
+	if f == nil or #f.stops < 2 or (rec and rec.nameLock) then return nil end
+	return naming.pick(f, s)
+end
+
+--- How many lines would get another role if every role were picked again.
+function naming.countRepicked(s)
+	local n = 0
+	for _i, e in ipairs(facts.lines() or {}) do
+		local f, rec = naming.factsOf(e), store.line(e)
+		local role = naming.repicked(f, rec, s)
+		if role and role ~= naming.roleOf(e, f, rec, s) then n = n + 1 end
+	end
+	return n
+end
+
+--- The lines a rule fits: how many, and the names of the first few.
+function naming.fitting(rule, s, few)
+	local n, list = 0, {}
+	for _i, e in ipairs(facts.lines() or {}) do
+		if rules.fits(rule, naming.factsOf(e), s.ownRoles) then
+			n = n + 1
+			if n <= few then list[n] = facts.name(e) end
+		end
+	end
+	return n, list
 end
 
 local function countsPerTown(s)
@@ -119,8 +158,8 @@ end
 
 --- The number of every line with settings s, worked out for all lines at once: { [lineKey] = { n, group } }. Only
 -- when numbers count in each town or did until now, else nil: then each line's number is store.numberFor. The oldest
--- line gets 1, after the locked names, which keep what they show.
-function naming.plan(s)
+-- line gets 1, after the locked names, which keep what they show. repick: every role is picked again.
+function naming.plan(s, repick)
 	local d = store.data()
 	local needed = countsPerTown(s)
 	for _k, rec in pairs(d.lines) do if rec.g then needed = true; break end end
@@ -129,7 +168,7 @@ function naming.plan(s)
 	for _i, e in ipairs(facts.lines() or {}) do
 		local f = naming.factsOf(e)
 		local rec = store.line(e)
-		local role = f and naming.roleOf(e, f, rec, s)
+		local role = f and (repick and naming.repicked(f, rec, s) or naming.roleOf(e, f, rec, s))
 		if role then
 			local town = naming.countTown(f, s, role)
 			local key = store.key(e)
@@ -163,7 +202,7 @@ end
 function naming.nameFor(entity, f, s, lang, opts)
 	opts = opts or {}
 	local rec = store.line(entity)
-	local roleKey, source = opts.role, "set"
+	local roleKey, source = opts.role, opts.source or "set"
 	if roleKey == nil then roleKey, source = naming.roleOf(entity, f, rec, s) end
 	if roleKey == nil then return nil end
 	local number, town = naming.number(entity, f, s, roleKey, opts.plan)
@@ -262,7 +301,8 @@ function naming.unlockAll()
 end
 
 --- Names and colors one line now. opts.role sets its role first; opts.force renames even when its
--- stops and cargo didn't change; opts.plan: naming.plan, when all lines are named. Returns "renamed", "same", "locked" or nil (unreadable, or no role yet).
+-- stops and cargo didn't change; opts.plan: naming.plan, when all lines are named; opts.repick picks
+-- its role again. Returns "renamed", "same", "locked" or nil (unreadable, or no role yet).
 function naming.update(entity, opts)
 	opts = opts or {}
 	local s = store.settings()
@@ -276,7 +316,9 @@ function naming.update(entity, opts)
 		rec.nameLock = true
 		log.info("line " .. tostring(entity) .. " was renamed by hand: name locked")
 	end
-	local name, _info, roleKey, number, source, town = naming.nameFor(entity, f, s, lang, { role = opts.role, plan = opts.plan })
+	local role, from = opts.role, nil
+	if opts.repick then role, from = naming.repicked(f, rec, s), "guess" end
+	local name, _info, roleKey, number, source, town = naming.nameFor(entity, f, s, lang, { role = role, source = from, plan = opts.plan })
 	if name == nil then return nil end
 	noteGuess(rec, source, f)
 	rec.role, rec.t, rec.n, rec.g = roleKey, f.typeCode, number, town
@@ -364,7 +406,7 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName, lineColor, joi
 	local toPaint = {}
 	local ctx = naming.context(entity, s, lang, rec.role, rec.n)
 	ctx.lineName = lineName
-	ctx.home = engine.homeStop(settings.patternFor(s, rec.role, f.kind), f, rec.role)
+	ctx.home = engine.homeStop(settings.patternFor(s, rec.role, f.kind), f, ctx.roleBase)
 	for i, v in ipairs(vehicles) do
 		if s.vehicle.on then
 			local vi = facts.vehicleInfo(v)

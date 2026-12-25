@@ -4,7 +4,7 @@
 --     before?), n (lines), lines = { [lineKey] = {
 --       rec (the line's record before, false when it had none), role (its role after),
 --       was, now (its name before and after; now is nil when it kept its name),
---       color = { before, after } (hex), v = { [vehicle] = { n = { before, after }, c = { before or false, after } } } } } }
+--       color = { was, now } (hex), v = { [vehicle] = { n = { was, now } (name), c = { was, now } (paint) } } } } }
 -- The game's own reset of a vehicle's paint is the color -1; a vehicle whose cars had different colors can't get
 -- them back, because the game paints a whole vehicle.
 local MOD = "kesso247_line_name_studio"
@@ -45,12 +45,12 @@ function undo.record(entity, fn)
 	facts.onWrite = function(kind, e, value, now)
 		touched = true
 		if e == entity then
-			if kind == "name" then entry.now = value else entry.color = { now, value } end
+			if kind == "name" then entry.now = value else entry.color = { was = now, now = value } end
 		else
 			entry.v = entry.v or {}
 			local v = entry.v[store.key(e)] or {}
 			entry.v[store.key(e)] = v
-			if kind == "name" then v.n = { now, value } else v.c = { facts.paintOf(e) or false, value } end
+			if kind == "name" then v.n = { was = now, now = value } else v.c = { was = facts.paintOf(e), now = value } end
 		end
 	end
 	local ok, result = pcall(fn)
@@ -111,13 +111,13 @@ local function paint(entity, hex)
 end
 
 -- Has something still the value the rename gave it (or, for a moment, the one before)?
-local function untouched(now, pair) return now ~= nil and (now == pair[2] or now == pair[1]) end
+local function untouched(now, pair) return now ~= nil and (now == pair.now or now == pair.was) end
 
 local function restoreVehicles(entry, colors)
 	for key, v in pairs(entry.v or {}) do
 		local e = tonumber(key) or key
-		if v.n and v.n[1] and untouched(facts.name(e), v.n) then facts.setName(e, v.n[1]) end
-		if colors and v.c and v.c[1] and untouched(facts.paintOf(e), v.c) then paint(e, v.c[1]) end
+		if v.n and v.n.was and untouched(facts.name(e), v.n) then facts.setName(e, v.n.was) end
+		if colors and v.c and v.c.was and untouched(facts.paintOf(e), v.c) then paint(e, v.c.was) end
 	end
 end
 
@@ -133,7 +133,7 @@ function undo.restore(entity)
 	local now, rec = facts.name(entity), store.line(entity) or {}
 	local old = entry.rec or {}
 	if now == nil then return false end -- the line is gone
-	if not untouched(now, { entry.was, entry.now or entry.was }) or rec.role ~= entry.role or (rec.nameLock and not old.nameLock) then return false end
+	if not untouched(now, { was = entry.was, now = entry.now }) or rec.role ~= entry.role or (rec.nameLock and not old.nameLock) then return false end
 
 	local back = settings.copy(old)
 	-- what the player set since, and what the vehicles are, is not part of the rename
@@ -149,9 +149,9 @@ function undo.restore(entity)
 		if back.name then back.name, back.prev = entry.was, entry.now end -- the game can show the undone name for a moment
 	end
 	local colors = not (rec.colorLock and not old.colorLock)
-	if colors and entry.color and entry.color[1] and untouched(currentHex(entity), entry.color) then
-		paint(entity, entry.color[1])
-		if back.vcol then back.vcol = entry.color[1] end
+	if colors and entry.color and entry.color.was and untouched(currentHex(entity), entry.color) then
+		paint(entity, entry.color.was)
+		if back.vcol then back.vcol = entry.color.was end
 	elseif entry.color then
 		back.vcol = rec.vcol
 	end

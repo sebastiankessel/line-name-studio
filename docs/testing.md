@@ -217,3 +217,43 @@ Copy every line starting with `[kesso247_line_name_studio]` from
 - [ ] J5. Change the pattern in one save and press Save and rename. Load another save that uses the mod: a
       window says how many lines get a new name. Rename now renames them; Later changes nothing.
 - [ ] J6. The same with nothing changed, or with only a switch changed: no window.
+
+## K. Version 2.0, steps 1 and 2: undo, Nickname, Via
+
+Use a copy of a save. Nothing below changed a line when the save loaded.
+
+- [ ] K1. Load the save and wait a minute: no line and no vehicle changed its name.
+- [ ] K2. Change a pattern, Save and rename all lines, then press Undo in the message at the bottom: every name,
+      color and vehicle name is back, and the change is still in the window as an unsaved change.
+- [ ] K3. Vehicle paint: before a rename that changes colors, note one vehicle that was never painted, one painted
+      in one color and one train whose cars have different colors. After the undo the first is unpainted again, the
+      second has its color back, and the train keeps the new color.
+- [ ] K4. After a rename, rename one line by hand, lock another and build a third. Settings, Undo the last rename:
+      those three stay, the others go back.
+- [ ] K5. Rename, save the game, quit, load it: Undo the last rename still works.
+- [ ] K6. Line window: type a nickname and press Enter. The button Add the Nickname block to the names shows; press
+      it: only this line's name changes. Empty the field: the nickname is gone from the name.
+- [ ] K7. The nickname field keeps the keyboard while you type (no camera or shortcut keys), also Esc and right-click.
+- [ ] K8. Add the Via block after the Route: a line through a third town shows via and that town, others nothing.
+
+## L. Version 2.0, step 3: numbers per town
+
+- [ ] L1. Number block, Count, In each town: the preview shows the new numbers before the save. The oldest line of
+      each role and type in a town gets 001.
+- [ ] L2. Without the Route and First town blocks an amber line warns. The same on Vehicle names without Town.
+- [ ] L3. A new line gets the next free number of its town. A line whose first stop moves to another town gets a
+      number there.
+- [ ] L4. A line with Name locked keeps its name, and no other line of its town takes that number.
+- [ ] L5. On the whole map again, and Undo: both give sensible numbers.
+
+## M. Version 2.0, step 4: your own roles and rules
+
+- [ ] M1. Short names, Roles, + Add a role: set code, name, color and what it works like. It shows in the line window
+      (own row), on Line names, Vehicle names and Colors.
+- [ ] M2. A role that works like Local shows the direction; one like Shuttle ends at the hub.
+- [ ] M3. Short names, Rules: Vehicle type Tram and Words in a stop's name "Subway" to the new role. The count and
+      the names under it are right (6 lines in the Argentina save).
+- [ ] M4. Save: older lines keep their role, a new line that fits gets the new one.
+- [ ] M5. Pick every role again says how many lines change, the second click does it, Undo takes it back.
+- [ ] M6. Remove the role and save: its lines get another role.
+- [ ] M7. Rules with long texts (Cargo, all chips) fit in the window, in English and in Spanish.

@@ -1000,7 +1000,7 @@ describe("a draft that is not applied yet", function()
 		node = show(m)
 		assert.falsy(has(node, HELP))
 		local shown = mock.texts(node):gsub("%s+", " ")
-		for _i, r in ipairs(m.roles.LIST) do assert.truthy(shown:find(r.detect, 1, true), r.key) end
+		for _i, r in ipairs(m.roles.LIST) do assert.truthy(shown:find((r.detect:gsub("{km}", "4")), 1, true), r.key) end
 		mock.find(node, "How the mod picks a role").onClick()
 		assert.truthy(has(show(m), HELP))
 		assert.falsy(has(show(m), RULE))
