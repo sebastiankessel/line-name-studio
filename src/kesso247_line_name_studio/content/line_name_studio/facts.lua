@@ -195,22 +195,29 @@ facts.HUBS_FRESH = 3 -- seconds the hubs stay good for single reads outside a ba
 
 --- Starts a batch: what lines share is read once. Call facts.finish() after.
 function facts.begin()
-	run = { industries = {}, centers = {} }
+	run = { industries = {}, centers = {}, towns = {} }
 end
 
 function facts.finish() run = nil end
+
+--- A batch goes on in the next step: lets go of the game's own station map, which is only good within a step. The towns
+-- already looked up stay.
+function facts.rest() if run then run.s2t = nil end end
 
 --- Is a batch open?
 function facts.running() return run ~= nil end
 
 local function town(station)
 	if station == nil then return nil end
-	local map = run and run.s2t
-	if map == nil then
-		map = try(api.engine.system.stationSystem.getStation2TownMap) or {}
-		if run then run.s2t = map end
+	if run == nil then
+		local map = try(api.engine.system.stationSystem.getStation2TownMap)
+		return map and map[station]
 	end
-	return map[station]
+	if run.towns[station] == nil then
+		run.s2t = run.s2t or try(api.engine.system.stationSystem.getStation2TownMap) or {}
+		run.towns[station] = run.s2t[station] or false
+	end
+	return run.towns[station] or nil
 end
 
 --- Where a town's center is: x, y (nil when the game can't say). No component holds it; the middle of
@@ -485,7 +492,7 @@ end
 function facts.line(entity, lastLoad, lastType)
 	if run then return facts.readLine(entity, lastLoad, lastType) end
 	-- a single line: its stops share one reading of the map, and the hubs of the last few seconds do
-	run = { single = true, industries = {}, centers = {} }
+	run = { single = true, industries = {}, centers = {}, towns = {} }
 	local ok, f = pcall(facts.readLine, entity, lastLoad, lastType)
 	run = nil
 	if not ok then error(f, 0) end

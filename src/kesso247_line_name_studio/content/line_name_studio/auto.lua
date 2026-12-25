@@ -48,6 +48,7 @@ function auto.renameAll(entities, onDone, was, repick)
 	undo.begin(was)
 	facts.begin() -- the batch stays open for the queue (runQueue)
 	local ok, plan = pcall(naming.plan, store.settings(), repick)
+	facts.rest()
 	if not ok then
 		log.once("could not work out the numbers of all lines: " .. tostring(plan))
 		plan = nil
@@ -96,6 +97,7 @@ local function runQueue()
 		state.done = state.done + 1
 		n = n + 1
 	end
+	facts.rest()
 	if #state.queue == 0 then facts.finish() end
 	if #state.queue == 0 and state.after then state.after() end
 	store.flush()
@@ -242,7 +244,7 @@ local function scan()
 		-- this step's share of limit lines
 		local function share(limit)
 			local n = math.min(limit, #list)
-			return n * look // auto.LOOK_STEPS - n * (look - 1) // auto.LOOK_STEPS
+			return math.floor(n * look / auto.LOOK_STEPS) - math.floor(n * (look - 1) / auto.LOOK_STEPS)
 		end
 		findRenamed(list, share(auto.SCAN_NAMES))
 		if store.settings().auto.follow then findEdited(list, share(auto.SCAN_STOPS)) end

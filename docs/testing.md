@@ -270,6 +270,8 @@ Use a copy of a save. Nothing below changed a line when the save loaded.
 Mod Performance Monitor, same save, same place and zoom, Line Manager closed: note Line Names' ms and Peak
 before and after.
 
+- [ ] W0. After loading a save, `stdout.txt` has no `could not load` line from this mod, and the Line names
+      button opens its window.
 - [ ] W1. With the Line Manager closed, ms and Peak are lower than before.
 - [ ] W2. With the Line Manager open and the mouse elsewhere, they stay low; arrows and gliding names still work.
 - [ ] W3. A new line gets its name about a second after its second stop, and a new one after each further stop.
