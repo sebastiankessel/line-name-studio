@@ -162,3 +162,63 @@ describe("lua", function()
 		end
 	end)
 end)
+
+-- The game runs Lua 5.2, the specs run on 5.3: a file with 5.3 syntax passes every other spec and then does not load
+-- in the game.
+describe("the Lua of the shipped scripts", function()
+	-- the code without its comments and strings
+	local function bare(code)
+		local out, i = {}, 1
+		while i <= #code do
+			local open = code:match("^%-%-%[(=*)%[", i)
+			local long = open or code:match("^%[(=*)%[", i)
+			local c = code:sub(i, i)
+			if long then
+				local _s, e = code:find("]" .. long .. "]", i, true)
+				i = (e or #code) + 1
+				out[#out + 1] = " "
+			elseif code:sub(i, i + 1) == "--" then
+				i = code:find("\n", i, true) or #code + 1
+			elseif c == '"' or c == "'" then
+				i = i + 1
+				while i <= #code and code:sub(i, i) ~= c do i = i + (code:sub(i, i) == "\\" and 2 or 1) end
+				i = i + 1
+				out[#out + 1] = '""'
+			else
+				out[#out + 1] = c
+				i = i + 1
+			end
+		end
+		return table.concat(out)
+	end
+	local NEWER = { "//", "<<", ">>", "&", "|", "~[^=]", "%f[%w_]utf8%s*%.", "math%.tointeger", "math%.type", "math%.ult",
+		"string%.pack", "string%.unpack", "table%.move", "<const>", "<close>" }
+	local function newer(code)
+		if code:find("\\u{", 1, true) then return "\\u{" end -- an escape of 5.3
+		code = bare(code)
+		for _i, p in ipairs(NEWER) do
+			local found = code:match(p)
+			if found then return found end
+		end
+		return nil
+	end
+
+	it("is no newer than the game's", function()
+		local n = 0
+		for _i, f in ipairs(lines(list_files(DIR))) do
+			if f:match("%.lua$") then
+				n = n + 1
+				local found = newer(read_file(DIR .. "/" .. f))
+				assert.is_nil(found, f .. " uses " .. tostring(found))
+			end
+		end
+		assert.truthy(n > 30)
+	end)
+	it("is checked in code only, not in texts and comments", function()
+		assert.equal("//", newer("return 7 // 2"))
+		assert.equal("&", newer("return a & b"))
+		assert.truthy(newer("return ~a"))
+		assert.truthy(newer("return '\\u{2192}'"))
+		assert.is_nil(newer("local s = \"::/x // y | z \\\" & \" -- a // b\nreturn s ~= 'a|b' --[[ x // y ]]"))
+	end)
+end)

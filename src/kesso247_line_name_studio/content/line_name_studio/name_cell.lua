@@ -81,8 +81,12 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 	local offset = react.useState(0)
 	local run = react.useRef(nil) -- { name, steps, since }
 	local last = isLast(params.arrow)
+	local known = size:old()
+	-- measured and at rest: nothing to do on a step until the name, the mouse or the row changes (each draws it again)
+	local idle = known ~= nil and known.name == params.name and not params.moving and run:get() ~= nil and run:get().since == nil
+		and offset:old() == 0
 	local space = last and math.max(1, params.rest - ARROW) or params.rest -- for the part that moves
-	react.onStep(function()
+	if not idle then react.onStep(function()
 		local ok, err = pcall(function()
 			local r = run:get()
 			if r == nil or r.name ~= params.name then
@@ -118,7 +122,7 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 			if x ~= offset:old() then offset:set(x) end
 		end)
 		if not ok then log.once("could not move a name: " .. tostring(err)) end
-	end)
+	end) end
 	local ok, node = pcall(function()
 		local m = size:old()
 		if m and m.name ~= params.name then m = nil end
@@ -161,47 +165,53 @@ end)
 cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 	local hovered = react.useState(false)
 	local textRef, rulerRef = react.useNodeRef(), react.useNodeRef()
-	local rest = react.useState(nil) -- { name, width }: the room this name has, measured on the plain text
+	local rest = react.useState(nil) -- { name, width, looks }: the room this name has, measured on the plain text
 	local steps = react.useRef(nil)
-	local waiting = react.useRef(false) -- an arrow waits for the room to be measured
 	local looks = react.useState(store.looks) -- the Line Manager switches this name was drawn with
+	local drawn = store.looks -- what is measured belongs to these switches, not to ones changed since
 	local function measure()
 		local wide, ruled = widthOf(textRef), widthOf(rulerRef)
 		return wide and ruled and wide / ruled * RULER or nil
 	end
 	local function room()
 		local r = rest:old()
-		return r and r.name == params.name and r.width or nil
+		-- room measured for the look before does not count: an arrow needs more
+		return r and r.name == params.name and r.looks == store.looks and r.width or nil
 	end
-	react.onStep(function()
+	-- Every row of the Line Manager has one of these, so nothing here runs on each frame unless it has to: the
+	-- switches are looked at twice a second, and only an arrow that waits for its room gets a step.
+	react.onStepTimer(function()
+		if looks:old() ~= store.looks then looks:set(store.looks) end
+	end, 0.5)
+	local okArrow, arrow = pcall(function()
+		return store.settings().manager.arrows and arrows.locate(params.entity, params.name) or nil
+	end)
+	if not okArrow then
+		log.once("could not look for an arrow: " .. tostring(arrow))
+		arrow = nil
+	end
+	if arrow and not room() then react.onStep(function()
 		local ok, err = pcall(function()
-			if looks:old() ~= store.looks then
-				-- the room was measured for the look before: an arrow needs more
-				looks:set(store.looks)
-				rest:set(nil)
-				steps:set(nil)
-				return
-			end
-			if not waiting:get() or room() then return end
+			if room() or drawn ~= store.looks then return end -- the timer draws it again
 			local s = steps:get()
-			if s == nil or s.name ~= params.name then s = { name = params.name, n = 0 } end
+			if s == nil or s.name ~= params.name or s.looks ~= drawn then s = { name = params.name, looks = drawn, n = 0 } end
 			if s.n > 120 then return end
 			s.n = s.n + 1
 			steps:set(s)
 			if s.n < SETTLE then return end
 			local w = measure()
-			if w then rest:set({ name = params.name, width = w })
+			if w then rest:set({ name = params.name, width = w, looks = drawn })
 			elseif s.n == 120 then log.once("could not measure a name; names stay as the game draws them") end
 		end)
 		if not ok then log.once("could not measure a name: " .. tostring(err)) end
-	end)
+	end) end
 	react.onMouseEvent(function(evt)
 		pcall(function()
 			local T = api.gui.mouse.Event.Type
 			if evt.type == T.Entered then
 				-- the row can have changed since: measure again while the plain text is there
 				local ok, w = pcall(measure)
-				if ok and w then rest:set({ name = params.name, width = w }) end
+				if ok and w then rest:set({ name = params.name, width = w, looks = drawn }) end
 				hovered:set(true)
 			elseif evt.type == T.Exited then
 				hovered:set(false)
@@ -210,13 +220,10 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 		return false
 	end)
 	local ok, node = pcall(function()
-		local show = store.settings().manager
-		local arrow = show.arrows and arrows.locate(params.entity, params.name) or nil
-		local moving = show.scroll and hovered:old()
+		local moving = store.settings().manager.scroll and hovered:old()
 		if (arrow or moving) and room() then
 			return cell.View{ name = params.name, class = params.class, arrow = arrow, rest = room(), moving = moving }
 		end
-		waiting:set(arrow ~= nil)
 		-- the arrow and its margins are wider than the text they replace (seen in the game with " | CW"):
 		-- ask the row for more; what the name does not need goes back once its pieces are measured
 		return builtin.BoxLayout{ meta = { class = "lns-name-rest" }, orientation = builtin.type.Orientation.Vertical,

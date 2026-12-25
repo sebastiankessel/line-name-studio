@@ -264,3 +264,20 @@ Use a copy of a save. Nothing below changed a line when the save loaded.
       the tooltips break into lines.
 - [ ] O2. No button cuts off its text (Russian and German have the longest ones). Measured offline with the
       game's fonts: all of them fit.
+
+## Less work per frame (2.0, before the upload)
+
+Mod Performance Monitor, same save, same place and zoom, Line Manager closed: note Line Names' ms and Peak
+before and after.
+
+- [ ] W0. After loading a save, `stdout.txt` has no `could not load` line from this mod, and the Line names
+      button opens its window.
+- [ ] W1. With the Line Manager closed, ms and Peak are lower than before.
+- [ ] W2. With the Line Manager open and the mouse elsewhere, they stay low; arrows and gliding names still work.
+- [ ] W3. A new line gets its name about a second after its second stop, and a new one after each further stop.
+- [ ] W4. A stop added to an old line renames it within a few seconds.
+- [ ] W5. A bought vehicle gets its name and color within about five seconds.
+- [ ] W6. A replaced vehicle gets the line's color again (on a line with many vehicles this can take half a minute).
+- [ ] W7. A line renamed by hand shows Name locked within about ten seconds.
+- [ ] W8. Save and rename all lines, then Undo: both finish, and the names are right.
+- [ ] W9. Turning the arrow switch off and on in K247 Control Panel changes the open Line Manager within a second.

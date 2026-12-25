@@ -22,11 +22,12 @@ local panel = {}
 
 -- what the panel read about a line, kept for a few seconds (the line window redraws often)
 local seen = {}
-local function lineFacts(entity, version)
+local function lineFacts(entity, version, whole)
 	local e = seen[entity]
 	local now = os.clock()
-	if e == nil or e.version ~= version or now - e.at > 3 then
-		e = { facts = naming.read(entity), at = now, version = version }
+	if e == nil or e.version ~= version or now - e.at > 3 or (whole and not e.whole) then
+		-- a line with a role needs only its kind here, which is much less to read
+		e = { facts = (whole and naming.read or naming.outline)(entity), at = now, version = version, whole = whole }
 		seen[entity] = e
 	end
 	return e.facts
@@ -35,9 +36,9 @@ end
 local function body(entity, version, bump)
 	local s = store.settings()
 	local lang = i18n.lang()
-	local f = lineFacts(entity, version)
 	local rec = store.line(entity) or {}
 	local roleKey = roles.get(rec.role, s.ownRoles) and rec.role or nil
+	local f = lineFacts(entity, version, roleKey == nil)
 	local guessed = false
 	if roleKey == nil and f then roleKey, guessed = naming.roleOf(entity, f, rec, s), true end
 	-- without a role yet (one stop) nothing says passengers or freight: dim no role
