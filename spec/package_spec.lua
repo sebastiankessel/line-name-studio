@@ -194,6 +194,7 @@ describe("the Lua of the shipped scripts", function()
 	local NEWER = { "//", "<<", ">>", "&", "|", "~[^=]", "%f[%w_]utf8%s*%.", "math%.tointeger", "math%.type", "math%.ult",
 		"string%.pack", "string%.unpack", "table%.move", "<const>", "<close>" }
 	local function newer(code)
+		if code:find("\\u{", 1, true) then return "\\u{" end -- an escape of 5.3
 		code = bare(code)
 		for _i, p in ipairs(NEWER) do
 			local found = code:match(p)
@@ -217,6 +218,7 @@ describe("the Lua of the shipped scripts", function()
 		assert.equal("//", newer("return 7 // 2"))
 		assert.equal("&", newer("return a & b"))
 		assert.truthy(newer("return ~a"))
+		assert.truthy(newer("return '\\u{2192}'"))
 		assert.is_nil(newer("local s = \"::/x // y | z \\\" & \" -- a // b\nreturn s ~= 'a|b' --[[ x // y ]]"))
 	end)
 end)

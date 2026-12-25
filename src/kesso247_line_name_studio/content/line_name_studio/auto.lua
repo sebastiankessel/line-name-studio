@@ -85,6 +85,7 @@ local function try(what, e, fn, ...)
 end
 
 local function runQueue()
+	facts.rest() -- a window can have read a line in this batch since the last step
 	state.batch = (state.batch or 0) + 1
 	-- a station the player builds meanwhile must not stay unknown
 	if state.batch > auto.QUEUE_FRESH then state.batch = 1; facts.begin() end
