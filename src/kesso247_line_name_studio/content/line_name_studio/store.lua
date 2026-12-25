@@ -155,10 +155,33 @@ function store.saveSettings(s)
 	store.write()
 end
 
+-- One switch in the shared file; the rest of the file stays as the last Save wrote it. Turning sharing on takes the
+-- file as seen: neither side replaces the other until the next Save, here or in another game.
+local function shareSwitch(d, section, key, on)
+	local turnedOn = section == "auto" and key == "shared"
+	if turnedOn and not on or not d.settings.auto.shared then return end
+	local ok, err = pcall(function()
+		local file = app.loadUserdata(store.SHARED_DIR, store.SHARED_FILE)
+		if type(file) ~= "table" or type(file.settings) ~= "table" then return end
+		local at = tonumber(file.savedAt) or 0
+		if turnedOn then
+			d.sharedAt = math.max(at, d.sharedAt or 0)
+			return
+		end
+		if type(file.settings[section]) ~= "table" then file.settings[section] = {} end
+		file.settings[section][key] = on
+		file.savedAt = math.max(tonumber(os.time()) or 0, at + 1)
+		app.saveUserdata(store.SHARED_DIR, store.SHARED_FILE, file)
+		if (d.sharedAt or 0) >= at then d.sharedAt = file.savedAt end
+	end)
+	if not ok then log.once("could not share a switch: " .. tostring(err)) end
+end
+
 --- Sets one switch of the Settings tab at once, from K247 Control Panel. Everything else stays: the edits not
 -- applied yet get the same switch, and a game without a first Save still has none.
 function store.setSwitch(section, key, on)
 	local d = store.data()
+	if store.readFailed then return end -- writing now would replace what the save has
 	if type(on) ~= "boolean" or type(d.settings[section]) ~= "table" or type(d.settings[section][key]) ~= "boolean" then return end
 	d.settings[section][key] = on
 	if d.draft then
@@ -168,7 +191,7 @@ function store.setSwitch(section, key, on)
 	if store.onSwitch then store.onSwitch(section, key, on) end
 	store.switches = store.switches + 1
 	if section == "manager" then store.looks = store.looks + 1 end
-	if d.started then share(d) end
+	if d.started then shareSwitch(d, section, key, on) end
 	store.write()
 end
 
@@ -194,7 +217,7 @@ store.changed = nil
 --- Takes the shared settings when they are newer than this game's (once, when the data loads).
 function store.adoptShared()
 	local d = data
-	if d == nil or (d.started and not d.settings.auto.shared) then return false end
+	if d == nil or not d.settings.auto.shared then return false end
 	local ok, shared = pcall(function() return app.loadUserdata(store.SHARED_DIR, store.SHARED_FILE) end)
 	if not ok or type(shared) ~= "table" or type(shared.settings) ~= "table" then return false end
 	local at = tonumber(shared.savedAt) or 0

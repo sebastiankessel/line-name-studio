@@ -1436,4 +1436,60 @@ describe("K247 Control Panel", function()
 		assert.equal(MOD_ID, asked)
 		read_file("src/" .. MOD_ID .. "/content/line_name_studio/new_window@2x.tga")
 	end)
+	it("changes nothing after a failed read of the save", function()
+		local m = start()
+		local save = { v = 1, started = true, lines = { ["10"] = { role = "XF" } } }
+		mock.world.save[MOD_ID] = save
+		local real = api.gui.game.getGuiSaveData
+		api.gui.game.getGuiSaveData = function() error("not now") end
+		assert.truthy(m.hub.pages[MOD_ID].problem())
+		setting(m, "auto.follow").set(false)
+		setting(m, "auto.nameNew").set(false)
+		setting(m, "auto.nameNew").set(true)
+		api.gui.game.getGuiSaveData = real
+		assert.equal(save, mock.world.save[MOD_ID])
+		assert.same({ role = "XF" }, save.lines["10"])
+	end)
+	it("names only lines built after the switch was turned on", function()
+		local m = start()
+		m.store.saveSettings(m.store.settings())
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		setting(m, "auto.nameNew").set(false)
+		mock.world.addLine(13, "My hand typed name", { 205, 206 }, mock.world.MODES.BUS, { 0 })
+		setting(m, "auto.nameNew").set(true)
+		mock.world.addLine(14, "Line 14", { 205, 206 }, mock.world.MODES.BUS, { 0 })
+		for _i = 1, 3 * m.auto.SCAN_EVERY do m.auto.tick() end
+		assert.equal("My hand typed name", mock.world.names[13])
+		assert.truthy(mock.world.names[14] ~= "Line 14")
+		assert.same({ 1, 1 }, { m.naming.lockCounts() })
+	end)
+	it("shares one switch, not this game's other settings, and keeps sharing off when it is off", function()
+		local m = start()
+		m.store.saveSettings(m.store.settings())
+		local file
+		for _p, f in pairs(mock.world.userdata) do file = f end
+		assert.truthy(file)
+		setting(m, "auto.shared").set(false)
+		local own = require(MOD_ID .. "::/line_name_studio/settings.lua").copy(m.store.settings())
+		own.limit = 80
+		m.store.saveSettings(own)
+		file.savedAt = file.savedAt + 100 -- another game saved since
+		setting(m, "auto.shared").set(true)
+		setting(m, "manager.arrows").set(false)
+		for _p, f in pairs(mock.world.userdata) do
+			assert.equal(60, f.settings.limit)
+			assert.is_false(f.settings.manager.arrows)
+		end
+		m.store.reset() -- the save loads again
+		assert.equal(80, m.store.settings().limit)
+	end)
+	it("keeps sharing off before the first Save, also when another game shares newer settings", function()
+		local m = start()
+		setting(m, "auto.shared").set(false)
+		setting(m, "manager.arrows").set(false)
+		app.saveUserdata(m.store.SHARED_DIR, m.store.SHARED_FILE, { v = 1, savedAt = 9e9, settings = { auto = { shared = true }, manager = { arrows = true } } })
+		m.store.reset()
+		assert.is_false(m.store.settings().auto.shared)
+		assert.is_false(m.store.settings().manager.arrows)
+	end)
 end)

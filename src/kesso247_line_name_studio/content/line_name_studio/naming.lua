@@ -176,6 +176,22 @@ local function unlockName(entity, rec)
 	rec.name = facts.name(entity)
 end
 
+--- Locks the name and the color of the lines the mod has not named, except those still being built (one stop).
+-- Returns false when the game could not list the lines.
+function naming.lockUnnamed()
+	local lines = facts.lines()
+	if lines == nil then return false end
+	for _i, e in ipairs(lines) do
+		local rec = store.line(e)
+		if (rec == nil or rec.role == nil) and (facts.stopCount(e) or 2) >= 2 then
+			rec = rec or {}
+			rec.nameLock, rec.colorLock = true, true
+			store.setLine(e, rec)
+		end
+	end
+	return true
+end
+
 --- Takes every lock off. Lines keep their names and colors until they are named again.
 function naming.unlockAll()
 	for key, rec in pairs(store.data().lines) do

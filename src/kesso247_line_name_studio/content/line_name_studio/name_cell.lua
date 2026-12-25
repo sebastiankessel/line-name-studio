@@ -175,7 +175,13 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 	end
 	react.onStep(function()
 		local ok, err = pcall(function()
-			if looks:old() ~= store.looks then looks:set(store.looks) end
+			if looks:old() ~= store.looks then
+				-- the room was measured for the look before: an arrow needs more
+				looks:set(store.looks)
+				rest:set(nil)
+				steps:set(nil)
+				return
+			end
 			if not waiting:get() or room() then return end
 			local s = steps:get()
 			if s == nil or s.name ~= params.name then s = { name = params.name, n = 0 } end
