@@ -1,4 +1,4 @@
-# Testing Line Names in the game
+# Testing Line Name Studio in the game
 
 Version 1.0, revision 1. Nobody has run this build in the game yet. It was written and tested
 offline only (42 specs with stand-ins for the engine and the GUI). Use a copy of a save.
@@ -12,7 +12,7 @@ start it again. Loading a save again is not enough.
 2. Load a save with a mix of lines (the Argentina save is good), save it under a new name, for
    example `lns-test`, and use only that copy.
 3. Turn **Line Roles off** for this save. Two mods that rename lines fight each other.
-4. Turn on **Line Names**.
+4. Turn on **Line Name Studio**.
 
 ## P. Probe (done 2026-12-21, probe deleted; results in .planning/01-probe-results.md)
 
@@ -197,7 +197,7 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       seconds later, and the line keeps its name.
 - [ ] H6. Pause the game, build a line and stay in the line creation screen: its name follows about a
       second after each stop (two or more), in a save with many lines too.
-- [ ] H3. Line Manager → Auto-Rename lists **Line Names** as a scheme.
+- [ ] H3. Line Manager → Auto-Rename lists **Line Name Studio** as a scheme.
 - [ ] H4. Start another save: the patterns and codes are there (Same settings in every game), the
       town short names are not.
 
@@ -267,7 +267,7 @@ Use a copy of a save. Nothing below changed a line when the save loaded.
 
 ## Less work per frame (2.0, before the upload)
 
-Mod Performance Monitor, same save, same place and zoom, Line Manager closed: note Line Names' ms and Peak
+Mod Performance Monitor, same save, same place and zoom, Line Manager closed: note Line Name Studio' ms and Peak
 before and after.
 
 - [ ] W0. After loading a save, `stdout.txt` has no `could not load` line from this mod, and the Line names
