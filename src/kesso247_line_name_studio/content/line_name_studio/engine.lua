@@ -6,10 +6,10 @@
 --   cargos = { { key = "fuel", name = "Fuel" }, ... },
 -- }
 -- ctx = {
---   roleKey = "XF", roleCode = "XF", roleName = "Transfer", number = 2,
+--   roleKey = "XF", roleBase = "XF" (the role of the nine it works like), roleCode = "XF", roleName = "Transfer", number = 2,
 --   short = { towns = { [townKey] = { short =, code = } }, words = { { from =, to = } }, cargo = { [key] = short } },
---   limit = 60,
---   -- vehicle names only: lineName, vehicleNumber, model, year
+--   limit = 60, nickname = "Southern Arrow" or nil, viaWord = "via" (the Via block's word in the game's language),
+--   -- vehicle names only: lineName, vehicleNumber, model, year, home (engine.homeStop of the line)
 -- }
 local MOD = "kesso247_line_name_studio"
 local text = require(MOD .. "::/line_name_studio/text.lua")
@@ -153,7 +153,7 @@ end
 -- A Shuttle with one end at or next to a station, airport or port: that end is written by the
 -- hub's name and goes last, so the name shows which hub the line serves.
 local function hubEnd(facts, stops, ctx, b)
-	if ctx.roleKey ~= "SH" or b.hub == "off" then return nil end
+	if (ctx.roleBase or ctx.roleKey) ~= "SH" or b.hub == "off" then return nil end
 	local a, z = stops[1], stops[#stops]
 	if a.hub and not z.hub then return 1 end
 	if z.hub and not a.hub then return #stops end
@@ -164,6 +164,20 @@ local function hubEnd(facts, stops, ctx, b)
 		for i, s in ipairs(stops) do if s.group == last.group then return i end end
 	end
 	return nil
+end
+
+--- The stop a line's name starts with, for its town: the first one, or on a Shuttle line that ends at the hub the
+-- stop at its other end. roleKey: one of the nine (roles.base). nil for a line without stops.
+function engine.homeStop(pattern, facts, roleKey)
+	local stops = wayOut(facts)
+	for _i, b in ipairs(pattern or {}) do
+		if b.b == "first_town" or b.b == "first_stop" then break end
+		if b.b == "route" then
+			if #stops >= 2 and (b.source or "towns") == "towns" and hubEnd(facts, stops, { roleKey = roleKey }, b) == 1 then return stops[#stops] end
+			break
+		end
+	end
+	return stops[1]
 end
 
 --- The route items, before they are joined.
@@ -212,6 +226,36 @@ local function routeItems(b, facts, short, over, ctx)
 	return items
 end
 
+-- The Via block: the towns between the two ends, each once, at most b.max of them, taken from the middle.
+local function viaText(b, facts, ctx, useShort)
+	local stops, short = wayOut(facts), ctx.short
+	if #stops < 3 then return nil end
+	local function key(s) return s.townKey or s.town end
+	local seen, places = {}, {}
+	for _i, s in ipairs({ stops[1], stops[#stops] }) do if key(s) then seen[key(s)] = true end end
+	for i = 2, #stops - 1 do
+		local s = stops[i]
+		if s.town and s.town ~= "" and not seen[key(s)] then
+			seen[key(s)] = true
+			places[#places + 1] = s
+		end
+	end
+	if #places == 0 then return nil end
+	local n = math.min(#places, math.max(1, math.floor(tonumber(b.max) or 1)))
+	local out = {}
+	for i = 1, n do
+		local s = places[math.floor(i * (#places + 1) / (n + 1) + 0.5)]
+		local v
+		if b.source == "stops" then v = nameOf(s.name, useShort, short)
+		elseif b.source == "codes" then v = engine.townCode(s.town, s.townKey, short)
+		else v = stopTown(s, useShort, short) end
+		if v and v ~= "" then out[#out + 1] = v end -- a town name without letters has no code
+	end
+	if #out == 0 then return nil end
+	local word = b.word and b.word ~= "" and b.word or ctx.viaWord or "via"
+	return word .. " " .. table.concat(out, ", ")
+end
+
 --- The text of one block, or nil when it is empty. over = shortening overrides for the route.
 local function value(b, facts, ctx, over)
 	local id = b.b
@@ -242,6 +286,16 @@ local function value(b, facts, ctx, over)
 		local s = table.concat(items, blocks.ROUTE_JOIN)
 		if over.routeMax and text.len(s) > over.routeMax then s = text.cut(s, over.routeMax) end
 		return s
+	elseif id == "via" then
+		if over.noVia then return nil end
+		return viaText(b, facts, ctx, b.short or over.short)
+	elseif id == "nickname" then
+		return ctx.nickname
+	elseif id == "town" then
+		local s = ctx.home
+		if s == nil or s.town == nil or s.town == "" then return nil end
+		if b.as == "name" then return stopTown(s, b.short or over.short, short) end
+		return engine.townCode(s.town, s.townKey, short)
 	elseif id == "first_stop" or id == "last_stop" then
 		if #stops == 0 or (id == "last_stop" and #stops < 2) then return nil end
 		local s = id == "first_stop" and stops[1] or stops[#stops]
@@ -274,7 +328,8 @@ local function value(b, facts, ctx, over)
 	elseif id == "direction" then
 		local d = facts.directionText
 		-- only on Local lines: a line between towns that never repeats a stop is no loop to its passengers
-		if d == nil or (ctx.roleKey ~= nil and ctx.roleKey ~= "LC") then return nil end
+		local role = ctx.roleBase or ctx.roleKey
+		if d == nil or (role ~= nil and role ~= "LC") then return nil end
 		local t = d.code
 		if b.as == "word" then t = d.word end
 		if t == nil or t == "" then return nil end
@@ -289,10 +344,12 @@ local function value(b, facts, ctx, over)
 end
 
 -- The direction never touches a letter or digit next to it: with nothing else between them, a space comes in
--- (Tucumán CW, not TucumánCW). left and right are blocks with the values lv and rv.
+-- (Tucumán CW, not TucumánCW). So do the towns on the way and the nickname. left and right are blocks with the
+-- values lv and rv.
+local WORDS = { via = true, nickname = true }
 local function needsSpace(left, lv, right, rv)
 	local open = right.b == "direction" and (right.before or "") == "" or left.b == "direction" and (left.after or "") == ""
-	if not open then return false end
+	if not open and not WORDS[left.b] and not WORDS[right.b] then return false end
 	local function touches(b, ch) return b.b == "direction" or ch ~= nil and (text.isLetter(ch) or ch:match("^%d$") ~= nil) end
 	local l = text.chars(lv)
 	return touches(left, l[#l]) and touches(right, text.chars(rv)[1])
@@ -368,33 +425,34 @@ local function renderWith(pattern, facts, ctx, over)
 end
 
 --- The name for a line. Returns name, info = { length, limit, shortened = level (0 = as set) }.
--- When the name is longer than the limit, it gets shorter step by step: short names, then only the
--- ends of the route, then town codes in the route, then a cut route, then a cut name.
+-- When the name is longer than the limit, it gets shorter step by step: no Via block, then short names, then
+-- only the ends of the route, then town codes in the route, then a cut route, then a cut name.
 function engine.render(pattern, facts, ctx)
 	ctx = ctx or {}
 	facts = facts or {}
 	local limit = math.max(10, math.floor(tonumber(ctx.limit) or engine.DEFAULT_LIMIT))
 	local steps = {
-		{},
-		{ short = true, route = { short = true } },
-		{ short = true, route = { short = true, span = "ends" } },
-		{ short = true, route = { short = true, span = "ends", source = "codes" } },
+		{ level = 0 },
+		{ level = 1, noVia = true },
+		{ level = 1, noVia = true, short = true, route = { short = true } },
+		{ level = 2, noVia = true, short = true, route = { short = true, span = "ends" } },
+		{ level = 3, noVia = true, short = true, route = { short = true, span = "ends", source = "codes" } },
 	}
 	local name
-	for level, over in ipairs(steps) do
+	for _i, over in ipairs(steps) do
 		name = renderWith(pattern, facts, ctx, over)
 		if text.len(name) <= limit then
-			return name, { length = text.len(name), limit = limit, shortened = level - 1 }
+			return name, { length = text.len(name), limit = limit, shortened = over.level }
 		end
 	end
 	-- cut the route to whatever room is left
-	local full = renderWith(pattern, facts, ctx, steps[3])
+	local full = renderWith(pattern, facts, ctx, steps[4])
 	local routeBlock
 	for _i, b in ipairs(pattern) do if b.b == "route" then routeBlock = b; break end end
-	local routeNow = routeBlock and value(routeBlock, facts, ctx, steps[3]) or ""
+	local routeNow = routeBlock and value(routeBlock, facts, ctx, steps[4]) or ""
 	local room = text.len(routeNow) - (text.len(full) - limit)
 	if routeBlock and room >= 6 then
-		local over = { short = true, route = { short = true, span = "ends" }, routeMax = room }
+		local over = { noVia = true, short = true, route = { short = true, span = "ends" }, routeMax = room }
 		name = renderWith(pattern, facts, ctx, over)
 		if text.len(name) <= limit then
 			return name, { length = text.len(name), limit = limit, shortened = 4 }

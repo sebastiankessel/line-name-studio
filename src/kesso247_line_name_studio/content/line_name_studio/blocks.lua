@@ -9,7 +9,8 @@ blocks.MAX_SEPARATOR = 5
 blocks.ROUTE_JOIN = " – "
 
 --- Options: list of { key, label, choices = { { value, label } } } (a switch), or kind = "number"
--- (min, max) or kind = "text" (max length). The first choice is the default.
+-- (min, max) or kind = "text" (max length; own = the text, an English key, that an empty one stands for). The first
+-- choice is the default.
 local SHORT = { key = "short", label = "Use short names", choices = { { false, "Off" }, { true, "On" } } }
 
 blocks.LIST = {
@@ -22,6 +23,7 @@ blocks.LIST = {
 	{ id = "number", name = "Number", help = "A running number that keeps names apart: your first FR truck line gets 001, the next 002. Without it, two lines can get the same name.",
 		empty = "Always filled in.", unique = true,
 		options = {
+			{ key = "count", label = "Count", choices = { { "map", "On the whole map" }, { "town", "In each town" } } },
 			{ key = "style", label = "Write as", choices = { { "digits", "Digits" }, { "letters", "Letters" } } },
 			{ key = "width", label = "Width", kind = "number", min = 1, max = 4, default = 3 },
 		} },
@@ -34,6 +36,16 @@ blocks.LIST = {
 			{ key = "once", label = "Town name only once", choices = { { true, "On" }, { false, "Off" } } },
 			{ key = "hub", label = "Shuttle lines: end at the nearest hub", choices = { { "near", "On" }, { "off", "Off" } } },
 		} },
+	{ id = "via", name = "Via", help = "The towns a line passes between its two ends, such as via Salta. A town at either end does not count. With more towns than you allow, the ones in the middle show. When the name is over the length limit, this block goes first.",
+		empty = "Left out when the line passes no other town.",
+		options = {
+			{ key = "source", label = "Write as", choices = { { "towns", "Towns" }, { "stops", "Stops" }, { "codes", "Town codes" } } },
+			{ key = "max", label = "Up to", kind = "number", min = 1, max = 3, default = 1 },
+			SHORT,
+			{ key = "word", label = "Word before", kind = "text", maxLength = 10, own = "via" },
+		} },
+	{ id = "nickname", name = "Nickname", help = "A name of your own for one line, such as Southern Arrow. You type it in the line's window, under the roles.",
+		empty = "Left out while the line has no nickname, together with the separator next to it.", options = {} },
 	{ id = "first_stop", name = "First stop", help = "The name of the line's first stop, such as Neuquén Plaza.",
 		empty = "Always filled in.", options = { SHORT } },
 	{ id = "last_stop", name = "Last stop", help = "The name of the line's last stop, such as Cipolletti Depot. On a line that goes out and back, the last stop is where it turns back.",
@@ -73,6 +85,9 @@ blocks.VEHICLE_LIST = {
 		options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Visible name" } } } } },
 	{ id = "type", name = "Type", help = "What the vehicle is: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Short names, Types.",
 		empty = "Always filled in.", options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Name" } } } } },
+	{ id = "town", name = "Town", help = "The town the line's name starts with: its first stop's, or on a Shuttle line the town it serves. Its name, such as Salta, or its code, such as SAL (pick under Options).",
+		empty = "Left out when that stop is outside every town.",
+		options = { { key = "as", label = "Write as", choices = { { "code", "Code" }, { "name", "Name" } } }, SHORT } },
 	{ id = "line_number", name = "Line number", help = "The number of the vehicle's line, such as 001 in FR-TM-001.", empty = "Always filled in.",
 		options = { { key = "style", label = "Write as", choices = { { "digits", "Digits" }, { "letters", "Letters" } } },
 			{ key = "width", label = "Width", kind = "number", min = 1, max = 4, default = 3 } } },
@@ -189,6 +204,26 @@ function blocks.migrate(b)
 		return { b = b.b == "first_stop" and "first_town" or "last_town", as = "name", short = b.short }
 	end
 	return b
+end
+
+--- Does a pattern have a block?
+function blocks.has(pattern, id)
+	for _i, b in ipairs(pattern or {}) do if b.b == id then return true end end
+	return false
+end
+
+--- Does the Number block of a line pattern count in each town?
+function blocks.perTown(pattern)
+	for _i, b in ipairs(pattern or {}) do if b.b == "number" then return b.count == "town" end end
+	return false
+end
+
+--- A pattern whose numbers count in each town needs the town, or two lines get the same name. False when a line
+-- pattern lacks it, or when a vehicle pattern does; line = the line's own pattern then.
+function blocks.showsTown(pattern, line)
+	if not blocks.perTown(line or pattern) then return true end
+	if line then return not blocks.has(pattern, "line_number") or blocks.has(pattern, "town") or blocks.has(pattern, "line_name") end
+	return blocks.has(pattern, "route") or blocks.has(pattern, "first_town")
 end
 
 --- Does a pattern have the block that keeps two names apart (Number, or Vehicle number)?

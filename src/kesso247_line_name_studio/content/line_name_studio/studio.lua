@@ -20,6 +20,7 @@ local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local auto = require(MOD .. "::/line_name_studio/auto.lua")
+local undo = require(MOD .. "::/line_name_studio/undo.lua")
 local tabNames = require(MOD .. "::/line_name_studio/tab_names.lua")
 local tabShort = require(MOD .. "::/line_name_studio/tab_short.lua")
 local tabColors = require(MOD .. "::/line_name_studio/tab_colors.lua")
@@ -43,6 +44,16 @@ store.onSwitch = function(section, key, on)
 		copy[section][key] = on
 		session.draft = copy
 	end
+end
+
+-- so does a block added in the line window
+store.onEdit = function(fn)
+	if session.draft then
+		local copy = settings.copy(session.draft)
+		fn(copy)
+		session.draft = copy
+	end
+	store.switches = store.switches + 1 -- an open window shows it
 end
 
 local Window
@@ -74,7 +85,7 @@ local function importRoles(s)
 		local rec = store.line(e)
 		if rec == nil or rec.role == nil then
 			local f = naming.factsOf(e)
-			local key = roles.fromName(facts.name(e), s.roles, f and f.kind)
+			local key = roles.fromName(facts.name(e), s.roles, f and f.kind, s.ownRoles)
 			if key then
 				rec = rec or {}
 				rec.role = key
@@ -86,19 +97,29 @@ local function importRoles(s)
 	log.info("first save: " .. imported .. " line(s) took their role from their name")
 end
 
-local function save(draft, note, draftState)
+local function save(draft, note, draftState, repick)
 	local first = not store.started()
+	local was = undo.capture()
 	store.saveSettings(draft)
 	session.draft = nil
 	draftState:set(settings.copy(store.settings()))
-	if first then importRoles(store.settings()) end
+	if first and not repick then importRoles(store.settings()) end
 	store.write()
 	naming.clearCache()
 	counted.draft = nil
 	auto.renameAll(facts.lines() or {}, function(n)
 		log.info("save done: " .. n .. " line(s) looked at")
-	end)
+	end, was, repick)
 	note:set({ text = tr("Saved. Renaming your lines, a few at a time."), color = ui.GREEN })
+end
+
+--- Takes the last rename back. Its settings stay in the window as edits, unless there are other edits already.
+local function undoRename(note, draftState)
+	local undone = auto.undoLast()
+	if session.draft == nil and store.draft() == nil then session.draft = undone end
+	draftState:set(settings.copy(session.draft or store.draft() or store.settings()))
+	counted.draft = nil
+	note:set({ text = tr("Undoing the last rename, a few lines at a time."), color = ui.GREEN })
 end
 
 --- Keeps the draft in the save; lines and the settings they follow stay as they are.
@@ -149,6 +170,8 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local how = react.useState(false) -- Short names, Roles: how the mod picks a role
 	local steps = react.useRef and react.useRef(0) or nil
 	local busy = react.useRef and react.useRef(false) or nil -- the window shows "Renaming ..."
+	local rule = react.useState(1) -- Short names, Rules: the rule being edited
+	local repick = react.useState(false) -- Short names, Rules: the button was pressed once
 	local switches = react.useState(store.switches) -- the switches of K247 Control Panel this window has
 
 	if react.onStep and steps then
@@ -165,7 +188,11 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			elseif busy:get() then
 				-- a few lines are done within one step: without this the button stays at "Renaming 0 of 3"
 				busy:set(false)
-				note:set({ text = tr("Done. New names: {n}.", { n = auto.renamed() }), color = ui.GREEN })
+				if auto.what() == "undo" then
+					note:set({ text = tr("Undone. Names that changed back: {n}.", { n = auto.renamed() }), color = ui.GREEN })
+				else
+					note:set({ text = tr("Done. New names: {n}.", { n = auto.renamed() }), color = ui.GREEN, undo = true })
+				end
 				tick:set(tick:old() + 1)
 			end
 		end)
@@ -174,10 +201,17 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local ok, node = pcall(function()
 		local lang = i18n.lang()
 		local d = draft:old()
-		local st = { kind = kind, target = target, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm, how = how }
+		-- a role of the player's own can be gone (removed, discarded, undone)
+		local known = { old = function() return roles.get(target:old(), d.ownRoles) and target:old() or nil end, set = function(_s, v) target:set(v) end }
+		local st = { kind = kind, target = known, rule = rule, repick = repick, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm, how = how }
 		local ctx = {
 			d = d, lang = lang, st = st,
 			note = function(m) note:set(m) end,
+			repick = function()
+				ui.commitTyping()
+				save(session.draft or draft:old(), note, draft, true)
+			end,
+			undo = function() undoRename(note, draft) end,
 			update = function(fn)
 				local copy = settings.copy(session.draft or draft:old())
 				fn(copy)
@@ -185,6 +219,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 				session.draft = copy
 				draft:set(copy)
 				confirmDiscard:set(false)
+				repick:set(false)
 			end,
 		}
 
@@ -194,7 +229,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			if i > 1 then tabRow[#tabRow + 1] = ui.gap(4, 1) end
 			local selected = tab:old() == t.key
 			tabRow[#tabRow + 1] = ui.button(ui.text(tr(t.label), selected and ui.WHITE or ui.MUTED), function()
-				tab:set(t.key); sel:set(1); confirm:set(false); confirmDiscard:set(false)
+				tab:set(t.key); sel:set(1); confirm:set(false); confirmDiscard:set(false); repick:set(false)
 			end, { class = selected and "lns-tab-on" or "lns-tab", width = 150 })
 		end
 
@@ -256,7 +291,11 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		rows[#rows + 1] = ui.gap(1, 12)
 		local msg = note:old()
 		if msg then
-			rows[#rows + 1] = ui.text(msg.text, msg.color)
+			local line = ui.text(msg.text, msg.color)
+			if msg.undo and undo.fresh and undo.available() and total == 0 then
+				line = ui.hbox({ line, ui.gap(12, 1), ui.button(tr("Undo"), ctx.undo, { tooltip = ui.wrap(undo.help(), 80) }) })
+			end
+			rows[#rows + 1] = line
 			rows[#rows + 1] = ui.gap(1, 6)
 		end
 		rows[#rows + 1] = footer

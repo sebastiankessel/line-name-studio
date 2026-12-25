@@ -5,6 +5,7 @@ local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
+local roles = require(MOD .. "::/line_name_studio/roles.lua")
 local guess = require(MOD .. "::/line_name_studio/guess.lua")
 
 local facts = {}
@@ -566,7 +567,12 @@ end
 
 -- commands ---------------------------------------------------------------------------------------
 
+-- undo.lua: function(kind, entity, value, now) told of each change to a name or a color ("name" or "color") before
+-- it is sent: the new value (a name or hex color) and the one it replaces.
+facts.onWrite = nil
+
 function facts.setName(entity, name)
+	if facts.onWrite then facts.onWrite("name", entity, name, facts.name(entity)) end
 	local ok, err = pcall(function() api.cmd.sendCommand(api.cmd.makeEntitySetNameCmd(entity, name)) end)
 	if not ok then log.once("rename failed: " .. tostring(err)) end
 	return ok
@@ -574,6 +580,10 @@ end
 
 --- Sets the color of a line or of a whole vehicle.
 function facts.setColor(entity, r, g, b)
+	if facts.onWrite then
+		local cr, cg, cb = facts.color(entity)
+		facts.onWrite("color", entity, roles.hex(r, g, b), cr and roles.hex(cr, cg, cb) or nil)
+	end
 	local ok, err = pcall(function()
 		api.cmd.sendCommand(api.cmd.makeEntitySetColorCmd(entity, api.type.Vec3f.new(r, g, b)))
 	end)
@@ -601,6 +611,24 @@ function facts.needsPaint(vehicle, r, g, b)
 		return false
 	end)
 	return not ok or needs
+end
+
+--- The one color a whole vehicle is painted in, as hex; "none" when it is not painted, nil when its cars have
+-- different colors or the game does not say. Parts that can't be painted don't count.
+function facts.paintOf(vehicle)
+	local ok, color = pcall(function()
+		local found = nil
+		for _i, p in ipairs(api.engine.getComponent(vehicle, ct().TRANSPORT_VEHICLE).transportVehicleConfig.vehicles) do
+			if takesPaint(p.part.modelId) then
+				local c = p.part.color
+				local hex = c.x < 0 and "none" or roles.hex(c.x, c.y, c.z)
+				if found and found ~= hex then return nil end
+				found = hex
+			end
+		end
+		return found
+	end)
+	return ok and color or nil
 end
 
 --- The current color of a line as r, g, b (nil when it has none; vehicles: see facts.needsPaint).

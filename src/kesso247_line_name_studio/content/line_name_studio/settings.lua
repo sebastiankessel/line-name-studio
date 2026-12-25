@@ -3,6 +3,8 @@
 local MOD = "kesso247_line_name_studio"
 local blocks = require(MOD .. "::/line_name_studio/blocks.lua")
 local roles = require(MOD .. "::/line_name_studio/roles.lua")
+local rules = require(MOD .. "::/line_name_studio/rules.lua")
+local guess = require(MOD .. "::/line_name_studio/guess.lua")
 
 local settings = {}
 
@@ -38,7 +40,7 @@ settings.VEHICLE_COLOR = { "line", "cargo", "game" }
 
 --- The fields every game shares when "Same settings in every game" is on. Towns stay in each game:
 -- they belong to one map.
-settings.SHARED = { "patterns", "vehicle", "roles", "types", "words", "cargo", "colors", "auto", "manager", "limit" }
+settings.SHARED = { "patterns", "vehicle", "roles", "types", "words", "cargo", "colors", "auto", "manager", "limit", "ownRoles", "rules", "intercity" }
 
 local function copy(v)
 	if type(v) ~= "table" then return v end
@@ -54,6 +56,9 @@ function settings.defaults()
 		patterns = { pax = blocks.defaultPattern("pax"), freight = blocks.defaultPattern("freight"), roles = {} },
 		vehicle = { on = false, pax = blocks.defaultPattern("pax", "vehicle"), freight = blocks.defaultPattern("freight", "vehicle"), roles = {} },
 		roles = {},
+		ownRoles = {}, -- roles.lua
+		rules = {}, -- rules.lua
+		intercity = guess.INTERCITY, -- meters between a line's farthest towns that make it Intercity
 		types = {},
 		towns = {},
 		words = copy(settings.DEFAULT_WORDS),
@@ -80,7 +85,7 @@ local function hex(value)
 	return nil
 end
 
-local function cleanPatterns(stored, mode)
+local function cleanPatterns(stored, mode, own)
 	local d = settings.defaults()
 	local def = mode == "vehicle" and d.vehicle or d.patterns
 	stored = type(stored) == "table" and stored or {}
@@ -90,7 +95,7 @@ local function cleanPatterns(stored, mode)
 		roles = {},
 	}
 	for key, p in pairs(type(stored.roles) == "table" and stored.roles or {}) do
-		local r = roles.BY_KEY[key]
+		local r = roles.get(key, own)
 		if r and type(p) == "table" and #p > 0 then out.roles[key] = blocks.clean(p, r.kind, mode) end
 	end
 	if mode == "vehicle" then out.on = bool(stored.on, false) end
@@ -101,10 +106,14 @@ end
 function settings.normalize(stored)
 	local d = settings.defaults()
 	stored = type(stored) == "table" and stored or {}
+	local own = roles.cleanOwn(stored.ownRoles)
 	local s = {
 		v = settings.VERSION,
-		patterns = cleanPatterns(stored.patterns, nil),
-		vehicle = cleanPatterns(stored.vehicle, "vehicle"),
+		ownRoles = own,
+		rules = rules.clean(stored.rules, own),
+		intercity = math.max(1000, math.min(20000, tonumber(stored.intercity) or d.intercity)),
+		patterns = cleanPatterns(stored.patterns, nil, own),
+		vehicle = cleanPatterns(stored.vehicle, "vehicle", own),
 		roles = {},
 		types = {},
 		towns = {},
@@ -182,7 +191,7 @@ function settings.patternFor(s, roleKey, kind, mode)
 	local p = mode == "vehicle" and s.vehicle or s.patterns
 	local own = roleKey and p.roles[roleKey]
 	if own then return own, true end
-	local r = roleKey and roles.BY_KEY[roleKey]
+	local r = roles.get(roleKey, s.ownRoles)
 	return p[(r and r.kind) or kind or "pax"], false
 end
 

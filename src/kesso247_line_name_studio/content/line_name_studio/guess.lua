@@ -12,7 +12,8 @@ local FAST = { R = true, A = true, H = true }
 -- In Seb's Argentina save the lines between neighboring towns end at 3.9 km and the next one spans 5.3 km.
 guess.INTERCITY = 4000
 
-local function townCount(stops)
+--- How many towns a line stops in.
+function guess.townCount(stops)
 	local seen, n = {}, 0
 	for _i, s in ipairs(stops) do
 		local key = s.townKey or s.town
@@ -93,8 +94,8 @@ local function feedsHub(stops)
 	return far.hub or last.hub or false
 end
 
---- The role key for a line's facts.
-function guess.role(facts)
+--- The role key for a line's facts. intercity: the distance to use instead of guess.INTERCITY.
+function guess.role(facts, intercity)
 	local stops = facts.stops or {}
 	local first, last = stops[1] or {}, stops[#stops] or {}
 	if facts.kind == "freight" then
@@ -109,7 +110,7 @@ function guess.role(facts)
 		if firstTerminal and lastTerminal then return "XF" end
 		return "FR"
 	end
-	local towns = townCount(stops)
+	local towns = guess.townCount(stops)
 	local hub = false
 	for _i, s in ipairs(stops) do if s.hub then hub = true end end
 	-- an end of the line is at an industry: workers. The game counts most industry stops to a town, so
@@ -124,7 +125,7 @@ function guess.role(facts)
 		return "LC"
 	end
 	if facts.typeCode == "R" and towns >= 3 and #stops <= towns then return "EX" end
-	return guess.span(stops) >= guess.INTERCITY and "IC" or "RG"
+	return guess.span(stops) >= (intercity or guess.INTERCITY) and "IC" or "RG"
 end
 
 return guess

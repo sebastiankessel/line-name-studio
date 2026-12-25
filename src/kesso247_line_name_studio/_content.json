@@ -28,6 +28,7 @@
         "line_name_studio/panel.script.lua",
         "line_name_studio/panel_page.lua",
         "line_name_studio/roles.lua",
+        "line_name_studio/rules.lua",
         "line_name_studio/scheme.res.lua",
         "line_name_studio/scheme_component.res.lua",
         "line_name_studio/scheme_component.script.lua",
@@ -37,11 +38,13 @@
         "line_name_studio/studio.lua",
         "line_name_studio/tab_colors.lua",
         "line_name_studio/tab_names.lua",
+        "line_name_studio/tab_rules.lua",
         "line_name_studio/tab_settings.lua",
         "line_name_studio/tab_short.lua",
         "line_name_studio/text.lua",
         "line_name_studio/toolbar_icon@2x.tga",
         "line_name_studio/ui.lua",
+        "line_name_studio/undo.lua",
         "line_name_studio/welcome.lua"
     ]
 }

@@ -1,5 +1,5 @@
-# Language code, language name and the nine roles for the game languages that have no full
-# translation yet. Other texts fall back to English. Order of ROLES: name, help.
+# Language code, language name and the nine roles for every game language but English and Spanish.
+# Their other texts are in <locale>.py. Order of ROLES: name, help.
 EN = ["Local", "short trips within one town", "Shuttle", "links a town to its station, airport or port",
       "Regional", "connects neighboring towns", "Intercity", "long trips between cities",
       "Express", "few stops, high speed", "Workers", "brings workers to an industry",

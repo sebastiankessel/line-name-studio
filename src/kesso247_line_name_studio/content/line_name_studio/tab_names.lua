@@ -81,7 +81,7 @@ local function rail(ctx)
 	rows[#rows + 1] = ui.button(ui.text(defaultLabel, target == nil and ui.WHITE or ui.MUTED), function()
 		ctx.st.target:set(nil); ctx.st.sel:set(1)
 	end, { primary = target == nil, width = M.RAIL_W - 30 })
-	for _i, r in ipairs(roles.ofKind(kind)) do
+	for _i, r in ipairs(roles.ofKind(kind, d.ownRoles)) do
 		local view = naming.role(r.key, d, lang)
 		local custom = P.roles[r.key] ~= nil
 		rows[#rows + 1] = ui.gap(1, 4)
@@ -165,15 +165,13 @@ end
 
 -- help and options for the selected block -----------------------------------------------------------
 
-local function ctxFor(entity, f, d, lang, rolesKey)
+local function ctxFor(entity, f, d, lang, rolesKey, plan)
 	local rec = store.line(entity)
 	local r = rolesKey or naming.roleOf(entity, f, rec, d)
-	local view = r and naming.role(r, d, lang) or nil
-	return {
-		roleCode = view and view.code, roleName = view and view.name, roleKey = r,
-		number = store.numberFor(entity, r, f.typeCode),
-		short = naming.short(d), limit = d.limit, lineName = facts.name(entity), vehicleNumber = 1,
-	}
+	local c = naming.context(entity, d, lang, r, (naming.number(entity, f, d, r, plan)))
+	c.lineName, c.vehicleNumber = facts.name(entity), 1
+	c.home = engine.homeStop(settings.patternFor(d, r, f.kind), f, c.roleBase)
+	return c
 end
 
 -- what the selected block does: one plain sentence, what it gives on your own lines, and when it
@@ -226,6 +224,8 @@ local function optionsPanel(ctx, b, def, sel)
 					function() set(o.key, math.max(o.min, n - 1)) end,
 					function() set(o.key, math.min(o.max, n + 1)) end,
 					{ canMinus = n > o.min, canPlus = n < o.max })
+			elseif o.kind == "text" and o.own then
+				rows[#rows + 1] = ui.ownField(value, tr(o.own), function(v) set(o.key, v) end, { width = 200, maxLength = o.maxLength })
 			elseif o.kind == "text" then
 				rows[#rows + 1] = ui.field(value, function(v) set(o.key, v) end, { width = 200, maxLength = o.maxLength, live = true })
 			end
@@ -268,10 +268,11 @@ local function preview(ctx, pattern, samples)
 		end
 		rows[#rows + 1] = ui.gap(1, 8)
 	end
+	local plan = #samples > 0 and naming.plan(d) or nil
 	for _i, s in ipairs(samples) do
-		local c = ctxFor(s.entity, s.facts, d, lang, s.role)
+		local c = ctxFor(s.entity, s.facts, d, lang, s.role, plan)
 		if ctx.mode == "vehicle" then
-			local lineName = naming.nameFor(s.entity, s.facts, d, lang, { role = s.role })
+			local lineName = naming.nameFor(s.entity, s.facts, d, lang, { role = s.role, plan = plan })
 			if lineName and lineName ~= "" then c.lineName = lineName end
 			local vehicles = facts.vehicles(s.entity) or {}
 			for v = 1, math.min(2, #vehicles) do
@@ -343,6 +344,10 @@ function M.render(ctx)
 	if not blocks.keepsApart(pattern, mode) then
 		middle[#middle + 1] = ui.small(mode == "vehicle" and tr("Without the Vehicle number block, two vehicles can get the same name.")
 			or tr("Without the Number block, two lines can get the same name."), ui.AMBER)
+	end
+	if not blocks.showsTown(pattern, mode == "vehicle" and settings.patternFor(d, target, kind) or nil) then
+		middle[#middle + 1] = ui.small(mode == "vehicle" and tr("Line numbers count in each town. Add the Town block, or two vehicles can get the same name.")
+			or tr("Numbers count in each town. Add the Route or the First town block, or two lines can get the same name."), ui.AMBER)
 	end
 	middle[#middle + 1] = ui.small(tr("Separators are blocks with lighter edges. Select one to change it."))
 	middle[#middle + 1] = ui.gap(1, 10)

@@ -8,6 +8,7 @@ local log = require(MOD .. "::/line_name_studio/log.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
+local undo = require(MOD .. "::/line_name_studio/undo.lua")
 
 local auto = {}
 
@@ -22,13 +23,43 @@ auto.LIST_EVERY = 900 -- steps between two clean-ups of records of removed lines
 
 local state = { queue = {}, queued = 0, done = 0, step = 0, lines = nil, listedAt = -1e9, cursor = 1, vehicleCursor = 1, stopCursor = 1, nameCursor = 1, odd = {}, stops = {}, watched = {}, onDone = nil, skip = {} }
 
---- Renames every line in the queue, a few per step. onDone(count) runs when it is empty.
-function auto.renameAll(entities, onDone)
+-- Runs job(line) for every line, a few per step. A job returns true when it changed the line's name. done() runs
+-- when the queue is empty, then onDone(count).
+local function start(what, entities, job, done, onDone)
 	state.queue = {}
 	for _i, e in ipairs(entities) do state.queue[#state.queue + 1] = e end
+	state.what, state.job, state.after = what, job, done
 	state.queued, state.done, state.renamed, state.onDone = #state.queue, 0, 0, onDone
-	log.info("renaming " .. #state.queue .. " line(s)")
+	log.info(what .. ": " .. #state.queue .. " line(s)")
+	if #state.queue == 0 then done(); store.flush() end
 end
+
+--- Renames lines, a few per step. onDone(count) runs when all are done. was: undo.capture() from before the
+-- settings changed (default: they didn't). repick: pick every role again too.
+function auto.renameAll(entities, onDone, was, repick)
+	undo.begin(was)
+	facts.begin()
+	local ok, plan = pcall(naming.plan, store.settings(), repick)
+	facts.finish()
+	if not ok then
+		log.once("could not work out the numbers of all lines: " .. tostring(plan))
+		plan = nil
+	end
+	start("rename", entities, function(e)
+		return undo.record(e, function() return naming.update(e, { force = true, plan = plan, repick = repick }) end) == "renamed"
+	end, undo.finish, onDone)
+end
+
+--- Takes the last rename back, a few lines per step. Returns the settings that were undone (nil when it changed none).
+function auto.undoLast()
+	local list, undone = undo.start()
+	naming.clearCache()
+	start("undo", list, undo.restore, undo.done)
+	return undone
+end
+
+--- What the queue does, or did last: "rename" or "undo".
+function auto.what() return state.what end
 
 --- Progress of the queue: done, total (0, 0 when idle).
 function auto.progress()
@@ -49,16 +80,17 @@ local function runQueue()
 	local n = 0
 	while n < auto.QUEUE_PER_STEP and #state.queue > 0 do
 		local e = table.remove(state.queue, 1)
-		try("rename", e, function()
-			if naming.update(e, { force = true }) == "renamed" then state.renamed = state.renamed + 1 end
+		try(state.what, e, function()
+			if state.job(e) then state.renamed = state.renamed + 1 end
 		end)
 		state.done = state.done + 1
 		n = n + 1
 	end
 	facts.finish()
+	if #state.queue == 0 and state.after then state.after() end
 	store.flush()
 	if #state.queue == 0 then
-		log.info("renamed " .. state.renamed .. " of " .. state.done .. " line(s)")
+		log.info(state.what .. ": " .. state.renamed .. " of " .. state.done .. " line(s) got another name")
 		local cb = state.onDone
 		state.onDone = nil
 		if cb then pcall(cb, state.done) end

@@ -7,6 +7,7 @@ local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local auto = require(MOD .. "::/line_name_studio/auto.lua")
+local undo = require(MOD .. "::/line_name_studio/undo.lua")
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local client = require(MOD .. "::/line_name_studio/k247_client.lua")
 
@@ -74,6 +75,14 @@ function M.render(ctx)
 				tooltip = tr("Goes through every line again with the settings your lines use now, also lines that already match. Changes you have not applied with Save and rename all lines are not used.") }),
 			ui.gap(12, 1),
 			ui.small(store.started() and tr("Uses the settings from your last Save and rename all lines.") or tr("Press Save once first."), ui.MUTED),
+		}),
+		ui.gap(1, 6),
+		ui.hbox({
+			ui.button(tr("Undo the last rename"), ctx.undo, { width = 320, enabled = total == 0 and undo.available() ~= nil,
+				tooltip = ui.wrap(undo.help(), 80) }),
+			ui.gap(12, 1),
+			ui.small(undo.available() and tr("Lines it changed: {n}. A vehicle whose cars had different colors keeps its new color.", { n = undo.available() })
+				or tr("There is no rename to undo."), ui.MUTED),
 		}),
 	}))
 

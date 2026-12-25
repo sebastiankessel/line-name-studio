@@ -25,6 +25,11 @@ tools/lua/                       spec runner on fengari
 - `python3 tools/build_strings.py && python3 tools/check_strings.py` after a text change.
 - `tools/deploy.sh` stages the mod for the game.
 
+## Languages
+
+All 13 game languages. The texts are in `tools/i18n/<locale>.py`, with the English text as the key; all but
+Spanish are translated with AI and share the role names in `partial.py`.
+
 ## Role codes
 
 Each game language that uses the Latin or Cyrillic alphabet has its own two-letter codes

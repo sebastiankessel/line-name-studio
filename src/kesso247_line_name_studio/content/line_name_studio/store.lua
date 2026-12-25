@@ -4,15 +4,17 @@
 --
 -- Save data: { v = 1, started = true once the player pressed Save, settings = {...},
 --   lines = { [lineKey] = { role, guessed (the mod guessed the role: the sig it guessed from), t (type
---   code), n (number), nameLock, colorLock, name (last name the mod wrote), prev (the name before it),
+--   code), n (number), g (the town the number counts in, nil: the whole map), nick (nickname), nameLock, colorLock, name (last name the mod wrote), prev (the name before it),
 --   sig (stops and cargo when last named), vsig (its vehicles when they were last named), vcol (the
 --   line color they were last painted in, with Follow the line), planned (the Auto-Rename dialog asked for name; true until the line has it), load (what its vehicles are for:
 --   pax, freight or both), ran (what its vehicles are: a type code) } }, sharedAt,
 --   draft = settings the player saved without renaming (nil when there are none). Only the window reads
---   them: lines, new ones too, keep following settings until Save and rename. }
+--   them: lines, new ones too, keep following settings until Save and rename.
+--   undo = what the last rename of all lines changed (undo.lua) }
 local MOD = "kesso247_line_name_studio"
 local log = require(MOD .. "::/line_name_studio/log.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
+local blocks = require(MOD .. "::/line_name_studio/blocks.lua")
 local numbering = require(MOD .. "::/line_name_studio/numbering.lua")
 
 local store = {}
@@ -39,6 +41,10 @@ function store.data()
 		data.draft = type(data.draft) == "table" and settings.normalize(data.draft) or nil
 		data.lines = type(data.lines) == "table" and data.lines or {}
 		data.sharedAt = tonumber(data.sharedAt) or 0
+		if type(data.undo) == "table" and type(data.undo.lines) == "table" then
+			data.undo.n = tonumber(data.undo.n) or 0
+			data.undo.settings = data.undo.settings and settings.normalize(data.undo.settings) or nil
+		else data.undo = nil end
 	else
 		data = fresh()
 	end
@@ -96,24 +102,32 @@ function store.prune(alive)
 	for key in pairs(store.data().lines) do
 		if not keep[key] then store.data().lines[key] = nil; removed = removed + 1 end
 	end
+	local u = store.data().undo
+	for key in pairs(u and u.lines or {}) do if not keep[key] then u.lines[key] = nil end end
 	if removed > 0 then store.touch() end
 	return removed
 end
 
---- The number a line gets in its role and type: the one it has if nobody else in the group has it,
--- else the smallest free one.
-function store.numberFor(entity, role, typeCode)
+--- Does a record's number stand in a role, type and town? A locked name keeps showing its number, so that one stays
+-- its own when the way of counting changes.
+function store.holds(rec, role, typeCode, town)
+	return rec ~= nil and rec.n ~= nil and rec.role == role and rec.t == typeCode and (rec.g == town or rec.nameLock == true)
+end
+
+--- The number a line gets in its role and type (and town, when they count in each town): the one it has if nobody
+-- else in the group has it, else the smallest free one.
+function store.numberFor(entity, role, typeCode, town)
 	local key = store.key(entity)
 	local rec = store.data().lines[key] or {}
-	local group = numbering.group(role, typeCode)
+	local group = numbering.group(role, typeCode, town)
 	local used = {}
 	for k, r in pairs(store.data().lines) do
-		if k ~= key and r.n and numbering.group(r.role, r.t) == group then used[r.n] = true end
+		if k ~= key and r.n and numbering.group(r.role, r.t, r.g) == group then used[r.n] = true end
 	end
 	for k, p in pairs(pending) do
 		if k ~= key and store.data().lines[k] == nil and p.group == group then used[p.n] = true end
 	end
-	if rec.n and rec.role == role and rec.t == typeCode and not used[rec.n] then return rec.n end
+	if store.holds(rec, role, typeCode, town) and not used[rec.n] then return rec.n end
 	local mine = pending[key]
 	if store.data().lines[key] == nil and mine and mine.group == group and not used[mine.n] then return mine.n end
 	local n = numbering.nextFree(used)
@@ -155,6 +169,16 @@ function store.saveSettings(s)
 	store.write()
 end
 
+--- Puts settings from before a rename back (undo.lua). The settings saved without renaming stay.
+function store.restoreSettings(s, started)
+	local d = store.data()
+	d.settings = settings.normalize(s)
+	d.started = started == true
+	store.looks = store.looks + 1
+	share(d) -- also after the first save: it had shared the settings that are undone now
+	store.write()
+end
+
 -- One switch in the shared file; the rest of the file stays as the last Save wrote it. Turning sharing on takes the
 -- file as seen: neither side replaces the other until the next Save, here or in another game.
 local function shareSwitch(d, section, key, on)
@@ -177,6 +201,28 @@ local function shareSwitch(d, section, key, on)
 	if not ok then log.once("could not share a switch: " .. tostring(err)) end
 end
 
+-- studio.lua: function(fn) that makes a change in the edits no save button has taken yet
+store.onEdit = nil
+
+--- Adds a block, with a separator before it, at the end of the pattern a role uses. For the line window, so it
+-- takes effect at once: in the settings in use and in the edits not applied yet.
+function store.addBlock(roleKey, kind, id)
+	local d = store.data()
+	if store.readFailed then return end
+	local function add(s)
+		local p = settings.patternFor(s, roleKey, kind)
+		if blocks.has(p, id) then return end
+		p[#p + 1] = { b = "sep", text = " | " }
+		p[#p + 1] = blocks.new(id)
+	end
+	add(d.settings)
+	if d.draft then add(d.draft) end
+	if d.undo and d.undo.settings then add(d.undo.settings) end
+	if store.onEdit then store.onEdit(add) end
+	if d.started then share(d) end
+	store.write()
+end
+
 --- Sets one switch of the Settings tab at once, from K247 Control Panel. Everything else stays: the edits not
 -- applied yet get the same switch, and a game without a first Save still has none.
 function store.setSwitch(section, key, on)
@@ -188,6 +234,7 @@ function store.setSwitch(section, key, on)
 		d.draft[section][key] = on
 		if settings.same(d.draft, d.settings) then d.draft = nil end
 	end
+	if d.undo and d.undo.settings then d.undo.settings[section][key] = on end -- undoing a rename is not about switches
 	if store.onSwitch then store.onSwitch(section, key, on) end
 	store.switches = store.switches + 1
 	if section == "manager" then store.looks = store.looks + 1 end
@@ -232,7 +279,9 @@ function store.adoptShared()
 		for _i, k in ipairs(settings.SHARED) do
 			if settings.same(d.draft[k], old[k]) then d.draft[k] = settings.copy(d.settings[k]) end
 		end
+		d.draft = settings.normalize(d.draft) -- a rule can point to an own role that is gone now
 	end
+	if d.undo then d.undo.settings = nil end -- the settings of the other game stay when the last rename is undone
 	d.sharedAt = at
 	store.touch()
 	log.info("took the settings shared by your other games")
