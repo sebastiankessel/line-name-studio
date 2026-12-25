@@ -1,4 +1,4 @@
-# Testing Line Name Studio in the game
+# Testing Line Names in the game
 
 Version 1.0, revision 1. Nobody has run this build in the game yet. It was written and tested
 offline only (42 specs with stand-ins for the engine and the GUI). Use a copy of a save.
@@ -12,7 +12,7 @@ start it again. Loading a save again is not enough.
 2. Load a save with a mix of lines (the Argentina save is good), save it under a new name, for
    example `lns-test`, and use only that copy.
 3. Turn **Line Roles off** for this save. Two mods that rename lines fight each other.
-4. Turn on **Line Name Studio**.
+4. Turn on **Line Names**.
 
 ## P. Probe (done 2026-12-21, probe deleted; results in .planning/01-probe-results.md)
 
@@ -145,8 +145,8 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 - [ ] I6. While one line is being renamed, the other lines and the depots keep their right names.
 - [ ] I7. Settings, Line Manager: each switch turns its part off after Save and rename all lines.
 - [ ] I8. The same with small, medium and large text, and in Spanish (H, AH).
-- [ ] I9. Line Manager Stats on: its columns stay in line, and names with an arrow don't push them.
-- [ ] I10. Visual Auto Namer on, with and without Line Manager Stats: its own names stay as it draws
+- [ ] I9. Line Insights on: its columns stay in line, and names with an arrow don't push them.
+- [ ] I10. Visual Auto Namer on, with and without Line Insights: its own names stay as it draws
       them; the other lines have ours.
 - [ ] I11. The Argentina save (196 lines): the Line Manager opens and scrolls as fast as before.
 
@@ -197,7 +197,7 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       seconds later, and the line keeps its name.
 - [ ] H6. Pause the game, build a line and stay in the line creation screen: its name follows about a
       second after each stop (two or more), in a save with many lines too.
-- [ ] H3. Line Manager → Auto-Rename lists **Line Name Studio** as a scheme.
+- [ ] H3. Line Manager → Auto-Rename lists **Line Names** as a scheme.
 - [ ] H4. Start another save: the patterns and codes are there (Same settings in every game), the
       town short names are not.
 

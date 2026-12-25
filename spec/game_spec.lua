@@ -1365,3 +1365,131 @@ describe("the type of a line", function()
 		assert.equal("T", m.facts.line(20).typeCode)
 	end)
 end)
+
+describe("K247 Control Panel", function()
+	local function start()
+		local m = load()
+		api.engine.config = { getModParams = function() return { kesso247_control_panel = {} } end }
+		require(MOD_ID .. "::/line_name_studio/panel_page.lua").register()
+		m.hub = ug_require("::/gui/main/react.lua").k247ControlPanel
+		return m
+	end
+	local function setting(m, key)
+		for _i, group in ipairs(m.hub.pages[MOD_ID].groups()) do
+			for _j, s in ipairs(group.settings) do if s.key == key then return s end end
+		end
+	end
+	local function show(m) return mock.render(m.studio.Window, {}).content.children[1] end
+
+	it("sets a switch at once, without a first Save and without renaming", function()
+		local m = start()
+		for _i, key in ipairs({ "auto.nameNew", "auto.follow", "auto.shared", "manager.arrows", "manager.scroll" }) do
+			local s = setting(m, key)
+			assert.is_true(s.get())
+			s.set(false)
+			assert.is_false(s.get())
+		end
+		assert.falsy(m.store.started())
+		assert.equal("Line 11", mock.world.names[11])
+		assert.is_false(mock.world.save[MOD_ID].settings.auto.follow)
+		assert.is_nil(next(mock.world.userdata)) -- not shared with other games before the first Save
+	end)
+	it("keeps the edits that are not applied yet, with the same switch", function()
+		local m = start()
+		local draft = m.store.settings()
+		draft = require(MOD_ID .. "::/line_name_studio/settings.lua").copy(draft)
+		draft.limit = 65
+		m.store.saveDraft(draft)
+		setting(m, "auto.follow").set(false)
+		assert.equal(65, m.store.draft().limit)
+		assert.is_false(m.store.draft().auto.follow)
+		assert.equal(60, m.store.settings().limit)
+	end)
+	it("shows the switch in the open window, which then has nothing unsaved", function()
+		local m = start()
+		m.studio.open()
+		show(m)
+		setting(m, "auto.follow").set(false)
+		for _i, fn in ipairs(mock.steps) do fn() end
+		local texts = mock.texts(show(m))
+		assert.falsy(texts:find("You have unsaved changes.", 1, true), texts)
+	end)
+	it("has a button on the Settings tab only while the panel runs, and it opens this mod's page", function()
+		local m = start()
+		m.studio.open()
+		mock.find(show(m), "Settings").onClick()
+		assert.falsy(mock.texts(show(m)):find("K247 Control Panel", 1, true))
+		local asked
+		m.hub.panel = { api = 1, ready = true, hide_icons = function() return true end, open = function(id) asked = id return true end }
+		local node = show(m)
+		assert.truthy(mock.texts(node):find("K247 Control Panel", 1, true))
+		local icon = require(MOD_ID .. "::/line_name_studio/tab_settings.lua").ICON_WINDOW
+		local function walk(n)
+			if type(n) ~= "table" then return nil end
+			if n.__kind == "Button" and n.content and n.content.path == icon then return n end
+			for k, v in pairs(n) do
+				local f = type(v) == "table" and k ~= "meta" and walk(v)
+				if f then return f end
+			end
+		end
+		walk(node).onClick()
+		assert.equal(MOD_ID, asked)
+		read_file("src/" .. MOD_ID .. "/content/line_name_studio/new_window@2x.tga")
+	end)
+	it("changes nothing after a failed read of the save", function()
+		local m = start()
+		local save = { v = 1, started = true, lines = { ["10"] = { role = "XF" } } }
+		mock.world.save[MOD_ID] = save
+		local real = api.gui.game.getGuiSaveData
+		api.gui.game.getGuiSaveData = function() error("not now") end
+		assert.truthy(m.hub.pages[MOD_ID].problem())
+		setting(m, "auto.follow").set(false)
+		setting(m, "auto.nameNew").set(false)
+		setting(m, "auto.nameNew").set(true)
+		api.gui.game.getGuiSaveData = real
+		assert.equal(save, mock.world.save[MOD_ID])
+		assert.same({ role = "XF" }, save.lines["10"])
+	end)
+	it("names only lines built after the switch was turned on", function()
+		local m = start()
+		m.store.saveSettings(m.store.settings())
+		for _i, e in ipairs({ 10, 11, 12 }) do m.naming.update(e) end
+		setting(m, "auto.nameNew").set(false)
+		mock.world.addLine(13, "My hand typed name", { 205, 206 }, mock.world.MODES.BUS, { 0 })
+		setting(m, "auto.nameNew").set(true)
+		mock.world.addLine(14, "Line 14", { 205, 206 }, mock.world.MODES.BUS, { 0 })
+		for _i = 1, 3 * m.auto.SCAN_EVERY do m.auto.tick() end
+		assert.equal("My hand typed name", mock.world.names[13])
+		assert.truthy(mock.world.names[14] ~= "Line 14")
+		assert.same({ 1, 1 }, { m.naming.lockCounts() })
+	end)
+	it("shares one switch, not this game's other settings, and keeps sharing off when it is off", function()
+		local m = start()
+		m.store.saveSettings(m.store.settings())
+		local file
+		for _p, f in pairs(mock.world.userdata) do file = f end
+		assert.truthy(file)
+		setting(m, "auto.shared").set(false)
+		local own = require(MOD_ID .. "::/line_name_studio/settings.lua").copy(m.store.settings())
+		own.limit = 80
+		m.store.saveSettings(own)
+		file.savedAt = file.savedAt + 100 -- another game saved since
+		setting(m, "auto.shared").set(true)
+		setting(m, "manager.arrows").set(false)
+		for _p, f in pairs(mock.world.userdata) do
+			assert.equal(60, f.settings.limit)
+			assert.is_false(f.settings.manager.arrows)
+		end
+		m.store.reset() -- the save loads again
+		assert.equal(80, m.store.settings().limit)
+	end)
+	it("keeps sharing off before the first Save, also when another game shares newer settings", function()
+		local m = start()
+		setting(m, "auto.shared").set(false)
+		setting(m, "manager.arrows").set(false)
+		app.saveUserdata(m.store.SHARED_DIR, m.store.SHARED_FILE, { v = 1, savedAt = 9e9, settings = { auto = { shared = true }, manager = { arrows = true } } })
+		m.store.reset()
+		assert.is_false(m.store.settings().auto.shared)
+		assert.is_false(m.store.settings().manager.arrows)
+	end)
+end)

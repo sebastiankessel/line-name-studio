@@ -33,7 +33,7 @@ row with its own and drawing pictures there; the stored name stays plain text.
 
 ## Other mods
 
-- Line Manager Stats replaces `ManagerNotificationWidget`; we never touch it.
+- Line Insights replaces `ManagerNotificationWidget`; we never touch it.
 - Visual Auto Namer draws its own lines before the game's TextView is reached, so those never get here.
 - If the game builds the row in another way, nothing is installed and one log line says so.
 

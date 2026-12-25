@@ -1,8 +1,9 @@
 # Changelog
 
 Only the latest version, with its type (major, minor, patch); older entries are in git history. The
-mod's name shows only vX.Y; the full vX.Y.Z goes here and in each description's changelog.
+mod's name shows only X.Y; the full vX.Y.Z goes here and in each description's changelog.
 
-## v1.3.1 (patch), revision 6, uploaded 2026-12-24
+## v2.0.0 (major), revision 7
 
-- Vehicle colors, Follow the line now works: vehicles get their line's color when you save, when they join a line and when the line's color changes. This also replaces colors you gave them yourself, except on lines with a locked color.
+- Introducing K247 Control Panel, a new mod with the settings of all my mods behind one icon. Install it, and the switches on the Settings tab are there too, with a new icon on that tab to open it. This mod keeps its own icon.
+- New name: K247: Line Names (before: Line Name Studio).

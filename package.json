@@ -1,7 +1,7 @@
 {
   "name": "line-name-studio",
   "private": true,
-  "description": "Dev tooling for the Line Name Studio TF3 mod: Lua specs on fengari.",
+  "description": "Dev tooling for the Line Names TF3 mod: Lua specs on fengari.",
   "scripts": {
     "test": "node tools/lua/run_specs.js",
     "deploy": "tools/deploy.sh"

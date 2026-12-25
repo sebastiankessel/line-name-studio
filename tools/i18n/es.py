@@ -1,6 +1,8 @@
 # Spanish texts for strings.json (dev only). Keys are the English texts.
 T = {
 "LNS_LANGUAGE_CODE": "es", "LNS_LANGUAGE_NAME": "Español",
+"The game could not read this mod's data from the save, so nothing can be changed here. Load the save again.": "El juego no pudo leer los datos de este mod en la partida, así que aquí no se puede cambiar nada. Carga la partida otra vez.",
+"Open these switches in K247 Control Panel. There they take effect at once.": "Abre estos interruptores en K247 Control Panel. Allí se aplican al instante.",
 "Use short names": "Usar nombres cortos", "Role": "Rol",
 "The role's code or visible name, as set on the Short names tab.": "El código o el nombre visible del rol, como en la pestaña Nombres cortos.",
 "Empty when the line has no role.": "Vacío cuando la línea no tiene rol.", "Write as": "Escribir como", "Type": "Tipo",
@@ -53,7 +55,7 @@ T = {
 "Freight": "Carga", "supplies industries": "abastece a las industrias",
 "Transfer": "Transferencia", "moves goods between terminals": "mueve mercancías entre terminales",
 "Distribution": "Distribución", "delivers goods into a town": "reparte mercancías dentro de una ciudad",
-"Line Name Studio": "Line Name Studio", "Rail": "Tren", "Bus": "Autobús", "Tram": "Tranvía", "Truck": "Camión", "Ship": "Barco", "Air": "Avión", "Helicopter": "Helicóptero",
+"Line Names": "Line Names", "Rail": "Tren", "Bus": "Autobús", "Tram": "Tranvía", "Truck": "Camión", "Ship": "Barco", "Air": "Avión", "Helicopter": "Helicóptero",
 "Saved. Renaming your lines, a few at a time.": "Guardado. Renombrando tus líneas, unas pocas a la vez.",
 "Renaming {done} of {total}": "Renombrando {done} de {total}", "Nothing to save": "Nada que guardar",
 "Save and rename {n} lines": "Guardar y renombrar {n} líneas",
@@ -65,7 +67,7 @@ T = {
 "Save also keeps these settings for your other games. Town short names stay in each game.": "Guardar también conserva estos ajustes para tus otras partidas. Los nombres cortos de ciudades quedan en cada partida.",
 "Close": "Cerrar", "Closes without saving your changes.": "Cierra sin guardar tus cambios.",
 "Nothing is renamed until you press Save. Lines whose name starts with a role code keep that role and their color.": "Nada se renombra hasta que pulses Guardar. Las líneas cuyo nombre empieza con un código de rol mantienen ese rol y su color.",
-"Line Name Studio hit an error. See stdout.txt.": "Line Name Studio tuvo un error. Mira stdout.txt.",
+"Line Names hit an error. See stdout.txt.": "Line Names tuvo un error. Mira stdout.txt.",
 "Line names": "Nombres de líneas", "Vehicle names": "Nombres de vehículos", "Short names": "Nombres cortos", "Colors": "Colores",
 "Line colors": "Colores de líneas",
 "Role colors are set on Short names → Roles. A line with Color locked keeps its color.": "Los colores de los roles se eligen en Nombres cortos → Roles. Una línea con Color bloqueado mantiene su color.",
@@ -105,7 +107,7 @@ T = {
 "In the game": "En el juego", "Short name": "Nombre corto", "Nothing matches.": "Nada coincide.",
 "When you rename a line yourself, its name is locked.": "Si cambias tú el nombre de una línea, ese nombre queda bloqueado.",
 "Locked names: {n}. Unlock them under Settings, Locks.": "Nombres bloqueados: {n}. Desbloquéalos en Ajustes, Bloqueos.",
-"Line Name Studio is new in this game": "Line Name Studio es nuevo en esta partida",
+"Line Names is new in this game": "Line Names es nuevo en esta partida",
 "Your lines are locked ({n}). The mod won't change their names or colors.": "Tus líneas están bloqueadas ({n}). El mod no cambiará sus nombres ni sus colores.",
 "Unlock them if you want the mod to name and color them too. Even then, nothing changes until you press Save and rename all lines.": "Desbloquéalas si quieres que el mod también les ponga nombre y color. Aun así, nada cambia hasta que pulses Guardar y renombrar todas las líneas.",
 "After your first save, new lines get their names and colors from the mod.": "Después de tu primer guardado, las líneas nuevas reciben su nombre y su color del mod.",
@@ -125,7 +127,7 @@ T = {
 "Word": "Palabra", "Short": "Corto", "Remove this word": "Quitar esta palabra", "Remove": "Quitar", "+ Add a word": "+ Añadir una palabra",
 "Short names for goods, used by the Cargo block when its short names are on.": "Nombres cortos para las mercancías, que usa el bloque Carga cuando sus nombres cortos están activos.",
 "1 stop": "1 parada", "{n} stops": "{n} paradas", "1 town": "1 ciudad", "{n} towns": "{n} ciudades",
-"Line Name Studio: names and colors for your lines.": "Line Name Studio: nombres y colores para tus líneas.",
+"Line Names: names and colors for your lines.": "Line Names: nombres y colores para tus líneas.",
 }
 
 # block help, rewritten 2026-12-22

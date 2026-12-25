@@ -5,7 +5,7 @@
 -- replaced by itself plus a note of the line, and the next TextView of that row becomes our name.
 -- TextView is only watched from that note until that call: every other text in the game stays direct.
 --
--- Other mods: Line Manager Stats replaces another piece (ManagerNotificationWidget), which this never
+-- Other mods: Line Insights replaces another piece (ManagerNotificationWidget), which this never
 -- touches. Visual Auto Namer puts its own name in before the game's TextView is reached, so a line it
 -- draws never gets here. A mod that already replaced ColorWidget is called as before.
 local MOD = "kesso247_line_name_studio"
