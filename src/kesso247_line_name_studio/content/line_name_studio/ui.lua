@@ -136,6 +136,13 @@ function ui.button(label, onClick, opts)
 	return builtin.Button{ meta = meta, content = content, onClick = safe(type(label) == "string" and label or "button", onClick) }
 end
 
+--- How a lock button looks: a closed amber lock on blue, or an open white one on gray, so the state shows
+-- without the words. Options for ui.button. The game squeezes buttons in entity windows, so these bring their own padding.
+function ui.lockLook(locked, tooltip)
+	return { primary = locked, padding = { 6, 10, 6, 10 }, icon = locked and ui.ICON_LOCK or ui.ICON_UNLOCK,
+		iconColor = locked and ui.AMBER or ui.WHITE, tooltip = tooltip }
+end
+
 --- Estimated widths of chips and gaps, for wrapping rows by hand (ui.wrapRow).
 ui.WIDTH_OF = setmetatable({}, { __mode = "k" })
 

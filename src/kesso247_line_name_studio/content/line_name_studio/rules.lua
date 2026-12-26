@@ -16,6 +16,10 @@ local rules = {}
 
 rules.MAX, rules.MAX_CONDITIONS = 20, 6
 
+-- Values of the type condition besides the type codes: a rule can tell light rail from other trams (type TM).
+rules.LIGHT_RAIL = "LR"
+rules.TRAM_OR_LIGHT_RAIL = "TM+LR"
+
 rules.CONDITIONS = {
 	{ k = "type", form = "choice", name = "Vehicle type", first = "B" },
 	{ k = "kind", form = "choice", name = "Passengers or freight", first = "pax" },
@@ -87,7 +91,11 @@ local function atStops(c, f, has)
 end
 
 local TEST = {
-	type = function(c, f) return f.typeCode == c.v end,
+	type = function(c, f)
+		if c.v == rules.LIGHT_RAIL then return f.light == true end
+		if c.v == rules.TRAM_OR_LIGHT_RAIL then return f.typeCode == "TM" or f.light == true end
+		return f.typeCode == c.v and not (c.v == "TM" and f.light)
+	end,
 	kind = function(c, f) return f.kind == c.v end,
 	cargo = function(c, f)
 		for _i, g in ipairs(f.cargos or {}) do if g.key == c.v then return true end end

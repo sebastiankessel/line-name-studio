@@ -1,9 +1,11 @@
---- The Rules list on the Short names tab: the player's own rules for picking a role (rules.lua). Left the rules in
--- the order they are checked, right the one being edited and the lines it fits.
+--- The Rules list on the Roles and names tab: the player's own rules for picking a role (rules.lua). Left the rules in
+-- the order they are checked, right the one being edited and the lines it fits. Pick every role again opens a list of
+-- the lines that get another role, where the player can leave lines out.
 local MOD = "kesso247_line_name_studio"
 local ui = require(MOD .. "::/line_name_studio/ui.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local roles = require(MOD .. "::/line_name_studio/roles.lua")
+local list = require(MOD .. "::/line_name_studio/list_view.lua")
 local rules = require(MOD .. "::/line_name_studio/rules.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
@@ -22,7 +24,13 @@ local FEW = 4 -- names shown of the lines a rule fits
 local function choicesOf(k)
 	local out = {}
 	if k == "type" then
-		for _i, t in ipairs(settings.TYPES) do out[#out + 1] = { value = t.code, label = tr(t.name) } end
+		for _i, t in ipairs(settings.TYPES) do
+			out[#out + 1] = { value = t.code, label = tr(t.name) }
+			if t.code == "TM" then
+				out[#out + 1] = { value = rules.LIGHT_RAIL, label = tr("Light rail") }
+				out[#out + 1] = { value = rules.TRAM_OR_LIGHT_RAIL, label = tr("Tram or light rail") }
+			end
+		end
 	elseif k == "kind" then
 		out = { { value = "pax", label = tr("Passenger") }, { value = "freight", label = tr("Freight") } }
 	elseif k == "level" then
@@ -243,17 +251,71 @@ function M.show(ctx, role)
 	ctx.update(function(x) x.rules[#x.rules + 1] = { to = role, when = {} } end)
 end
 
+-- The lines that get another role when every role is picked again. off: { [entity] = true }, the ones that keep theirs.
+local function review(ctx, off)
+	local d, lang = ctx.d, ctx.lang
+	local c = counts(d)
+	c.repick = c.repick or naming.listRepicked(d)
+	local lines, n = c.repick, 0
+	for _i, l in ipairs(lines) do if not off[l.entity] then n = n + 1 end end
+	local function leave() list.reset(ctx.st); ctx.st.repick:set(false) end
+	local function setOff(fn)
+		local new = {}
+		for e in pairs(off) do new[e] = true end
+		fn(new)
+		ctx.st.repick:set({ off = new })
+	end
+	local function column(label, width, value, color)
+		return { label = label, space = width, value = value, cell = function(l)
+			return ui.text(value(l), off[l.entity] and ui.DIM or color, { width = width })
+		end }
+	end
+	local function roleText(key)
+		local view = key and naming.role(key, d, lang)
+		return view and view.code .. "  " .. view.name or "–"
+	end
+	local _done, total = auto.progress()
+	local tools = {}
+	if #lines > 0 then
+		tools[1] = ui.button(tr("Change these roles: {n}", { n = n }), function()
+			-- the roles the list shows, also when a line changed since it was drawn
+			local picked = {}
+			for _i, l in ipairs(lines) do if not off[l.entity] then picked[l.entity] = l.to end end
+			leave()
+			ctx.repick(picked)
+		end, { primary = true, enabled = n > 0 and total == 0 })
+	end
+	tools[#tools + 1] = ui.button(tr("Cancel"), leave, { width = 110 })
+	if #lines > 0 then
+		tools[#tools + 1] = ui.button(n > 0 and tr("Uncheck all") or tr("Check all"), function()
+			setOff(function(new) for _i, l in ipairs(lines) do new[l.entity] = n > 0 or nil end end)
+		end)
+	end
+	return list.render(ctx.st, {
+		items = lines,
+		columns = 1,
+		help = ui.wrap(#lines > 0 and tr("These lines get another role. Uncheck the ones that should keep theirs. The button also saves your settings and renames your lines. You can undo it.")
+			or tr("Every line already has the role your rules give it, or its name is locked."), 150),
+		tools = tools,
+		fields = {
+			list.cell(tr("Change"), 90, function(l)
+				return ui.block({ size = { 90, -1 } }, ui.toggle("", not off[l.entity], function(on)
+					setOff(function(new) new[l.entity] = not on or nil end)
+				end))
+			end),
+			column(tr("Line"), 580, function(l) return l.name end, ui.WHITE),
+			column(tr("Role now"), 260, function(l) return roleText(l.from) end, ui.WHITE),
+			column(tr("New role"), 260, function(l) return roleText(l.to) end, ui.AMBER),
+		},
+	})
+end
+
 function M.render(ctx)
 	local d = ctx.d
+	local reviewing = ctx.st.repick:old()
+	if reviewing then return review(ctx, reviewing.off) end
 	local at = math.max(1, math.min(#d.rules, ctx.st.rule:old() or 1))
 	local _done, total = auto.progress()
-	local sure = ctx.st.repick:old()
-	local n = nil
-	if sure then
-		local c = counts(d)
-		c.repick = c.repick or naming.countRepicked(d)
-		n = c.repick
-	end
 	local km = d.intercity / 1000
 	local function setKm(v) return function() ctx.update(function(x) x.intercity = v * 1000 end) end end
 	local rows = {
@@ -265,13 +327,11 @@ function M.render(ctx)
 				ctx.st.rule:set(#d.rules + 1)
 			end, { enabled = #d.rules < rules.MAX }),
 			ui.gap(16, 1),
-			ui.button(sure and tr("Click again: lines that get another role: {n}", { n = n }) or tr("Pick every role again"), function()
-				ctx.st.repick:set(not sure)
-				if sure then ctx.repick() end
-			end, { primary = sure, enabled = total == 0,
-				tooltip = ui.wrap(tr("Saves your settings and picks the role of every line again, also roles you chose by hand. Lines with Name locked keep theirs. You can undo it. The first click only counts."), 70) }),
-			sure and ui.gap(8, 1) or ui.gap(1, 1),
-			sure and ui.button(tr("Cancel"), function() ctx.st.repick:set(false) end, { width = 110 }) or ui.gap(1, 1),
+			ui.button(tr("Pick every role again"), function()
+				list.reset(ctx.st)
+				ctx.st.repick:set({ off = {} })
+			end, { enabled = total == 0,
+				tooltip = ui.wrap(tr("Shows the lines that would get another role, also roles you chose by hand. You pick which ones change. Lines with Name locked keep theirs."), 70) }),
 			ui.gap(24, 1),
 			ui.small(tr("Intercity starts at this distance in km:")),
 			ui.gap(8, 1),

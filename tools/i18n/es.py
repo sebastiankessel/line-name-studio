@@ -68,7 +68,7 @@ T = {
 "Close": "Cerrar", "Closes without saving your changes.": "Cierra sin guardar tus cambios.",
 "Nothing is renamed until you press Save. Lines whose name starts with a role code keep that role and their color.": "Nada se renombra hasta que pulses Guardar. Las líneas cuyo nombre empieza con un código de rol mantienen ese rol y su color.",
 "Line Name Studio hit an error. See stdout.txt.": "Line Name Studio tuvo un error. Mira stdout.txt.",
-"Line names": "Nombres de líneas", "Vehicle names": "Nombres de vehículos", "Short names": "Nombres cortos", "Colors": "Colores",
+"Line names": "Nombres de líneas", "Vehicle names": "Nombres de vehículos", "Colors": "Colores",
 "Line colors": "Colores de líneas",
 "Role colors are set on Short names → Roles. A line with Color locked keeps its color.": "Los colores de los roles se eligen en Nombres cortos → Roles. Una línea con Color bloqueado mantiene su color.",
 "Color of {type} lines": "Color de las líneas de {type}", "Color of lines that carry {cargo}": "Color de las líneas que llevan {cargo}",
@@ -77,7 +77,7 @@ T = {
 "Vehicle colors": "Colores de vehículos",
 "Colors change when you press Save, and on new lines after that.": "Los colores cambian cuando pulsas Guardar, y en las líneas nuevas después.",
 "By role": "Por rol", "Each role's color, set on Short names → Roles.": "El color de cada rol, elegido en Nombres cortos → Roles.",
-"By vehicle type": "Por tipo de vehículo", "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "Tren, autobús, tranvía, camión, barco, avión y helicóptero tienen cada uno un color.",
+"By vehicle type": "Por tipo de vehículo",
 "By cargo": "Por carga", "The color of the first good the line loads.": "El color de la primera mercancía que carga la línea.",
 "Game colors": "Colores del juego", "The mod leaves line colors alone.": "El mod no toca los colores de las líneas.",
 "Follow the line": "Seguir la línea", "Vehicles take their line's color.": "Los vehículos toman el color de su línea.",
@@ -106,7 +106,6 @@ T = {
 "Page {page} of {pages}": "Página {page} de {pages}", "Search": "Buscar", "{n} towns on this map": "{n} ciudades en este mapa",
 "In the game": "En el juego", "Short name": "Nombre corto", "Nothing matches.": "Nada coincide.",
 "When you rename a line yourself, its name is locked.": "Si cambias tú el nombre de una línea, ese nombre queda bloqueado.",
-"Locked names: {n}. Unlock them under Settings, Locks.": "Nombres bloqueados: {n}. Desbloquéalos en Ajustes, Bloqueos.",
 "Line Name Studio is new in this game": "Line Name Studio es nuevo en esta partida",
 "Your lines are locked ({n}). The mod won't change their names or colors.": "Tus líneas están bloqueadas ({n}). El mod no cambiará sus nombres ni sus colores.",
 "Unlock them if you want the mod to name and color them too. Even then, nothing changes until you press Save and rename all lines.": "Desbloquéalas si quieres que el mod también les ponga nombre y color. Aun así, nada cambia hasta que pulses Guardar y renombrar todas las líneas.",
@@ -132,7 +131,7 @@ T = {
 
 # block help, rewritten 2026-12-22
 T.update({
-    "Puts the line's role in the name: its code, such as FR for Freight, or its visible name (pick under Options). You set codes and names on Short names, Roles.": 'Pone el rol de la línea en el nombre: su código, como FR para Carga, o su nombre visible (elígelo en Opciones). Los códigos y nombres se definen en Nombres cortos, Roles.',
+
     'Left out while the line has no role.': 'Se omite mientras la línea no tenga rol.',
     'Puts what runs on the line in the name: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter.': 'Pone en el nombre qué circula por la línea: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero.',
     'Always filled in.': 'Siempre tiene valor.',
@@ -150,7 +149,6 @@ T.update({
     'Left out when the first stop serves no industry.': 'Se omite si la primera parada no atiende ninguna industria.',
     'The industry or warehouse at the last stop, such as Refinery. Freight lines only.': 'La industria o el depósito de la última parada, como Refinería. Solo líneas de carga.',
     'Left out when the last stop serves no industry.': 'Se omite si la última parada no atiende ninguna industria.',
-    'The goods the line carries, in stop order, such as Fuel, Crude Oil. Short names for goods are on Short names, Cargo.': 'Las mercancías que lleva la línea, en orden de paradas, como Combustible, Petróleo. Los nombres cortos están en Nombres cortos, Carga.',
     'Left out while the line carries nothing.': 'Se omite mientras la línea no lleve nada.',
     'Your own words, such as to or via. Type them under Options.': 'Tus propias palabras, como a o vía. Escríbelas en Opciones.',
     'Goes between two blocks, such as – or |. Pick one under Options or type your own, up to 5 characters (spaces count).': 'Va entre dos bloques, como – o |. Elige uno en Opciones o escribe el tuyo, hasta 5 caracteres (los espacios cuentan).',
@@ -173,7 +171,6 @@ T.update({"Shuttle lines: end at the nearest hub": "Líneas de traslado: termina
 "The name of the line's first stop, such as Neuquén Plaza.": "El nombre de la primera parada de la línea, como Neuquén Plaza.",
 "The name of the line's last stop, such as Cipolletti Depot.": "El nombre de la última parada de la línea, como Cipolletti Depósito.",
 "First town": "Primera ciudad", "Last town": "Última ciudad",
-"The town of the line's first stop: its name, such as Buenos Aires, or its code, such as BA (pick under Options). You set short names and codes on Short names, Towns.": "La ciudad de la primera parada: su nombre, como Buenos Aires, o su código, como BA (elige en Opciones). Los nombres cortos y códigos se definen en Nombres cortos, Ciudades.",
 "The town of the line's last stop: its name, such as Córdoba, or its code, such as COR (pick under Options). You set short names and codes on Short names, Towns.": "La ciudad de la última parada: su nombre, como Córdoba, o su código, como COR (elige en Opciones). Los nombres cortos y códigos se definen en Nombres cortos, Ciudades."})
 T.update({"Settings": "Ajustes", "Automatic": "Automático", "Refresh": "Actualizar", "Locks": "Bloqueos",
 "These switches take effect when you press Save.": "Estos interruptores se aplican al pulsar Guardar.",
@@ -186,7 +183,6 @@ T.update({"Settings": "Ajustes", "Automatic": "Automático", "Refresh": "Actuali
 "Every line is unlocked. Press Rename and recolor all lines now to apply your settings to them.": "Todas las líneas están desbloqueadas. Pulsa Renombrar y recolorear todas ahora para aplicarles tus ajustes.",
 "Takes Name locked and Color locked off every line. This takes effect at once and does not wait for Save.": "Quita el bloqueo de nombre y de color de todas las líneas. Se aplica al instante, sin esperar a Guardar.",
 "Cancel": "Cancelar"})
-
 # saving without renaming, the draft that stays, and Direction's own text before and after
 T.update({
 "You have unsaved changes.": "Tienes cambios sin guardar.",
@@ -218,8 +214,7 @@ T.update({
 "What the Type block writes. Under its options you pick the code or the visible name.": "Lo que escribe el bloque Tipo. En sus opciones eliges el código o el nombre visible.",
 "Back to the default codes and names for this language.": "Vuelve a los códigos y nombres predeterminados de este idioma.",
 "Until you change them, short names follow the Words list and codes are the first letters. Empty a field to go back to that.": "Mientras no los cambies, los nombres cortos siguen la lista Palabras y los códigos son las primeras letras. Vacía un campo para volver a eso.",
-"Puts what runs on the line in the name: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Short names, Types.": "Pone en el nombre qué circula por la línea: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero. Puedes cambiar estos códigos y nombres en Nombres cortos, Tipos.",
-"What the vehicle is: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Short names, Types.": "Qué es el vehículo: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero. Puedes cambiar estos códigos y nombres en Nombres cortos, Tipos.",
+
 "A running number that keeps names apart: your first FR truck line gets 001, the next 002. Without it, two lines can get the same name.": "Un número correlativo que distingue los nombres: tu primera línea de camiones FR recibe 001, la siguiente 002. Sin él, dos líneas pueden llamarse igual.",
 "The vehicle's place on its line: 01 for the first, 02 for the next. Without it, two vehicles can get the same name.": "El lugar del vehículo en su línea: 01 para el primero, 02 para el siguiente. Sin él, dos vehículos pueden llamarse igual.",
 "A name needs at least one block besides separators.": "Un nombre necesita al menos un bloque además de los separadores.",
@@ -229,7 +224,6 @@ T.update({
 T.update({
 "Where the line goes, from the first stop to the last, such as Chubut – Río Negro. Pick towns, stops or town codes under Options. It shortens itself when the name is over the length limit. On a line that goes out and back, the last stop is where it turns back.": "Adónde va la línea, de la primera parada a la última, como Chubut – Río Negro. Elige ciudades, paradas o códigos en Opciones. Se acorta sola si el nombre supera el límite de largo. En una línea de ida y vuelta, la última parada es donde da la vuelta.",
 "The name of the line's last stop, such as Cipolletti Depot. On a line that goes out and back, the last stop is where it turns back.": "El nombre de la última parada de la línea, como Cipolletti Depósito. En una línea de ida y vuelta, la última parada es donde da la vuelta.",
-"The town of the line's last stop: its name, such as Córdoba, or its code, such as COR (pick under Options). You set short names and codes on Short names, Towns. On a line that goes out and back, the last stop is where it turns back.": "La ciudad de la última parada: su nombre, como Córdoba, o su código, como COR (elige en Opciones). Los nombres cortos y códigos se definen en Nombres cortos, Ciudades. En una línea de ida y vuelta, la última parada es donde da la vuelta.",
 "The industry or warehouse at the last stop, such as Refinery. Freight lines only. On a line that goes out and back, the last stop is where it turns back.": "La industria o el depósito de la última parada, como Refinería. Solo líneas de carga. En una línea de ida y vuelta, la última parada es donde da la vuelta."
 })
 
@@ -248,7 +242,6 @@ T.update({
 "How the mod picks a role": "Cómo elige el mod un rol",
 "Shows when a line gets each role by itself.": "Muestra cuándo recibe una línea cada rol por sí sola.",
 "A line gets this role when": "Una línea recibe este rol cuando",
-"The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "El tipo es el que tiene la mayoría de los vehículos de la línea. Si la línea nunca tuvo vehículos, el mod se guía por sus paradas.",
 # version 2.0
 "Count": "Contar",
 "Via": "Vía",
@@ -307,9 +300,7 @@ T.update({
 "No rules yet. For example: trams with Subway in a stop's name become a role of your own.": "Todavía no hay reglas. Por ejemplo: los tranvías con Subte en el nombre de una parada reciben un rol tuyo.",
 "A line that fits none of your rules gets its role as described under Roles, How the mod picks a role.": "Una línea que no cumple ninguna de tus reglas recibe su rol como se explica en Roles, Cómo elige el mod un rol.",
 "+ Add a rule": "+ Añadir una regla",
-"Click again: lines that get another role: {n}": "Haz clic otra vez: líneas que cambian de rol: {n}",
 "Pick every role again": "Elegir todos los roles otra vez",
-"Saves your settings and picks the role of every line again, also roles you chose by hand. Lines with Name locked keep theirs. You can undo it. The first click only counts.": "Guarda tu configuración y elige otra vez el rol de cada línea, también los que elegiste a mano. Las líneas con Nombre bloqueado mantienen el suyo. Se puede deshacer. El primer clic solo cuenta.",
 "Intercity starts at this distance in km:": "Interurbano empieza a esta distancia en km:",
 "The mod checks your rules from the top, and the first one that fits gives a line its role. New lines follow them after you save; Pick every role again uses them for all lines.": "El mod revisa tus reglas desde arriba, y la primera que se cumple le da su rol a la línea. Las líneas nuevas las siguen después de guardar; Elegir todos los roles otra vez las usa para todas.",
 "Undo the last rename": "Deshacer el último cambio de nombres",
@@ -330,4 +321,36 @@ T.update({
     "On the ground": "A nivel del suelo",
     "Elevated": "Elevada",
     "Shows this role's rules. If it has none yet, this starts one.": "Muestra las reglas de este rol. Si aún no tiene ninguna, empieza una.",
+})
+
+# 2.1
+T.update({
+    "Light rail": "Tren ligero",
+    "Roles and names": "Roles y nombres",
+    "Tram or light rail": "Tranvía o tren ligero",
+    "Locked names: {n}. Show them": "Nombres bloqueados: {n}. Mostrar",
+    "Change these roles: {n}": "Cambiar estos roles: {n}",
+    "Uncheck all": "Desmarcar todas",
+    "Check all": "Marcar todas",
+    "These lines get another role. Uncheck the ones that should keep theirs. The button also saves your settings and renames your lines. You can undo it.": "Estas líneas cambian de rol. Desmarca las que deben mantener el suyo. El botón también guarda tu configuración y renombra tus líneas. Se puede deshacer.",
+    "Every line already has the role your rules give it, or its name is locked.": "Todas las líneas ya tienen el rol que les dan tus reglas, o su nombre está bloqueado.",
+    "Change": "Cambiar",
+    "Line": "Línea",
+    "Role now": "Rol actual",
+    "Shows the lines that would get another role, also roles you chose by hand. You pick which ones change. Lines with Name locked keep theirs.": "Muestra las líneas que cambiarían de rol, también las que tienen un rol elegido a mano. Tú decides cuáles cambian. Las líneas con Nombre bloqueado mantienen el suyo.",
+    "Click a lock to take it off or put it back. It takes effect at once. The line keeps its name and color until you press Rename and recolor all lines now.": "Haz clic en un candado para quitarlo o volver a ponerlo. Se aplica al instante. La línea mantiene su nombre y su color hasta que pulses Renombrar y recolorear todas ahora.",
+    "No line is locked.": "No hay líneas bloqueadas.",
+    "Back to Settings": "Volver a Ajustes",
+    "A locked name stays when the mod renames lines.": "Un nombre bloqueado no cambia cuando el mod renombra líneas.",
+    "A locked color stays when the mod recolors lines.": "Un color bloqueado no cambia cuando el mod recolorea líneas.",
+    "Show locked lines": "Mostrar líneas bloqueadas",
+    "Lists the lines with a lock, so you can unlock them one by one.": "Muestra las líneas con bloqueo para que las desbloquees una por una.",
+    "Puts the line's role in the name: its code, such as FR for Freight, or its visible name (pick under Options). You set codes and names on Roles and names, Roles.": "Pone el rol de la línea en el nombre: su código, como FR para Carga, o su nombre visible (elígelo en Opciones). Los códigos y nombres se definen en Roles y nombres, Roles.",
+    "The town of the line's first stop: its name, such as Buenos Aires, or its code, such as BA (pick under Options). You set short names and codes on Roles and names, Towns.": "La ciudad de la primera parada: su nombre, como Buenos Aires, o su código, como BA (elige en Opciones). Los nombres cortos y códigos se definen en Roles y nombres, Ciudades.",
+    "The town of the line's last stop: its name, such as Córdoba, or its code, such as COR (pick under Options). You set short names and codes on Roles and names, Towns. On a line that goes out and back, the last stop is where it turns back.": "La ciudad de la última parada: su nombre, como Córdoba, o su código, como COR (elige en Opciones). Los nombres cortos y códigos se definen en Roles y nombres, Ciudades. En una línea de ida y vuelta, la última parada es donde da la vuelta.",
+    "The goods the line carries, in stop order, such as Fuel, Crude Oil. Short names for goods are on Roles and names, Cargo.": "Las mercancías que lleva la línea, en orden de paradas, como Combustible, Petróleo. Los nombres cortos están en Roles y nombres, Carga.",
+    "Puts what runs on the line in the name: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Roles and names, Types.": "Pone en el nombre qué circula por la línea: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero. Puedes cambiar estos códigos y nombres en Roles y nombres, Tipos.",
+    "What the vehicle is: R rail, B bus, TM tram, T truck, S ship, A air, H helicopter. You can change these codes and names on Roles and names, Types.": "Qué es el vehículo: R tren, B autobús, TM tranvía, T camión, S barco, A avión, H helicóptero. Puedes cambiar estos códigos y nombres en Roles y nombres, Tipos.",
+    "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "Tren, autobús, tranvía, camión, barco, avión y helicóptero tienen cada uno un color.",
+    "The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "El tipo es el que tiene la mayoría de los vehículos de la línea. Si la línea nunca tuvo vehículos, el mod se guía por sus paradas.",
 })

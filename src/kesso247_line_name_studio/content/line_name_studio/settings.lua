@@ -8,7 +8,7 @@ local guess = require(MOD .. "::/line_name_studio/guess.lua")
 
 local settings = {}
 
-settings.VERSION = 1
+settings.VERSION = 2 -- 2: rules tell light rail from trams (before, "Tram" was both)
 
 --- Vehicle types: code, name (English key) and the color used when lines are colored by type.
 settings.TYPES = {
@@ -102,6 +102,19 @@ local function cleanPatterns(stored, mode, own)
 	return out
 end
 
+--- Rules of an older version, so that they fit the lines they did: "Tram" had light rail in it. version: the
+-- settings.VERSION they were saved with.
+local function upgradeRules(list, version)
+	if version >= 2 or type(list) ~= "table" then return list end
+	list = copy(list)
+	for _i, r in ipairs(list) do
+		for _j, c in ipairs(type(r) == "table" and type(r.when) == "table" and r.when or {}) do
+			if type(c) == "table" and c.k == "type" and c.v == "TM" then c.v = rules.TRAM_OR_LIGHT_RAIL end
+		end
+	end
+	return list
+end
+
 --- A full, safe copy of stored settings (anything missing or broken gets its default).
 function settings.normalize(stored)
 	local d = settings.defaults()
@@ -110,7 +123,7 @@ function settings.normalize(stored)
 	local s = {
 		v = settings.VERSION,
 		ownRoles = own,
-		rules = rules.clean(stored.rules, own),
+		rules = rules.clean(upgradeRules(stored.rules, tonumber(stored.v) or settings.VERSION), own),
 		intercity = math.max(1000, math.min(20000, tonumber(stored.intercity) or d.intercity)),
 		patterns = cleanPatterns(stored.patterns, nil, own),
 		vehicle = cleanPatterns(stored.vehicle, "vehicle", own),
@@ -216,9 +229,11 @@ function settings.shared(s)
 	return out
 end
 
---- s with the shared fields taken from shared.
-function settings.adopt(s, shared)
+--- s with the shared fields taken from shared. version: the settings.VERSION shared was saved with.
+function settings.adopt(s, shared, version)
 	local out = copy(s)
+	shared = copy(shared)
+	shared.rules = upgradeRules(shared.rules, version or settings.VERSION)
 	for _i, k in ipairs(settings.SHARED) do
 		if shared[k] ~= nil then out[k] = copy(shared[k]) end
 	end

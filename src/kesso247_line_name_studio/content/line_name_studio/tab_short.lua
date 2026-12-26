@@ -1,4 +1,4 @@
---- The Short names tab: Roles (code, visible name and color per game language, next to each role's
+--- The Roles and names tab: Roles (code, visible name and color per game language, next to each role's
 -- fixed help text), Types (code and visible name per game language), Towns (from the save), Words and
 -- Cargo. All five are a list_view: each one here only says what its items and columns are.
 local MOD = "kesso247_line_name_studio"
@@ -213,7 +213,7 @@ local function subTabs(ctx)
 		{ value = "roles", label = tr("Roles") }, { value = "rules", label = tr("Rules") }, { value = "types", label = tr("Types") }, { value = "towns", label = tr("Towns") },
 		{ value = "words", label = tr("Words") }, { value = "cargo", label = tr("Cargo") },
 	}
-	return ui.choices(tabs, ctx.st.shortTab:old(), function(v) ctx.st.shortTab:set(v); list.reset(ctx.st) end, { width = 110 })
+	return ui.choices(tabs, ctx.st.shortTab:old(), function(v) ctx.st.shortTab:set(v); ctx.st.repick:set(false); list.reset(ctx.st) end, { width = 110 })
 end
 
 function M.render(ctx)
