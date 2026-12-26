@@ -3,7 +3,7 @@
 Only the latest version, with its type (major, minor, patch); older entries are in git history. The
 mod's name shows only X.Y; the full vX.Y.Z goes here and in each description's changelog.
 
-## v2.1.0 (minor), revision 10
+## v2.1.0 (minor), revision 10, uploaded 2026-12-26
 
 - Rules can tell light rail from trams. Light rail is a tram that can also run on train tracks, as in the game's vehicle store. In names, numbers and colors it still counts as a tram.
 - Your rules for trams still include light rail: they now say Tram or light rail. You can change them to one of the two.
