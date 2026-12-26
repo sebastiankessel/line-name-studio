@@ -243,6 +243,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			tabRow[#tabRow + 1] = ui.button(ui.text(tr(t.label), selected and ui.WHITE or ui.MUTED), function()
 				tab:set(t.key); sel:set(1); confirm:set(false); confirmDiscard:set(false); repick:set(false)
 				locks:set(nil); page:set(1); search:set("")
+				tabSetups.refresh()
 			end, { class = selected and "lns-tab-on" or "lns-tab", width = 150 })
 		end
 
@@ -356,6 +357,7 @@ function studio.open()
 	end
 	naming.clearCache()
 	tabShort.clearTowns()
+	tabSetups.refresh()
 	counted.draft = nil
 	store.data()
 	session.nonce = session.nonce + 1

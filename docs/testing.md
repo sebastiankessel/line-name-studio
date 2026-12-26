@@ -327,3 +327,21 @@ one. A line is a loop only when the straight way from its last stop to its first
 - [ ] R6. Footer, Locked names, Show them (or Settings, Show locked lines): every locked line is there. Click a lock: it
       opens, the line keeps its name, and the row stays. Click again: it is locked again.
 - [ ] R7. All texts and buttons fit in the window, also with long line names.
+
+## S. Version 2.2: setups (not run in the game yet)
+
+Use a copy of a save. The files are in `mod_presets/` of the game's local folder (`Open the folder`).
+
+- [ ] S1. The studio has a **Setups** tab. Its list starts with **Modder's choice**, which has no Overwrite and no Delete button.
+- [ ] S2. **Load** on Modder's choice: the other tabs show its patterns and the SW role (Roles and names, Roles). No line changes
+      until **Save and rename all lines**; **Discard changes** goes back.
+- [ ] S3. Type a name, **Save as a new setup**: it is in the list, says **Loaded**, and a file `kesso247_names_<name>.lua` is in the folder.
+- [ ] S4. Rename it in the list, change something on another tab, **Overwrite** (two clicks), then load Modder's choice and load
+      yours again: the change is there.
+- [ ] S5. With an unsaved change that no setup has, **Load** first says **Drop my changes**.
+- [ ] S6. Quit the game, start it, load another save: your setups are in its list.
+- [ ] S7. Tick **For new games** on one setup, then start a new game: its studio has that setup from the start, and
+      Settings, **Same settings in every game** is off there. Untick it: the next new game is as before.
+- [ ] S8. Copy a setup file under another name that starts with `kesso247_names_`, click the Setups tab again: it is in the list.
+- [ ] S9. **Delete** (two clicks): the file is gone, and games that used the setup keep their settings.
+- [ ] S10. `stdout.txt` has no `failed`, `could not` or `could no load` lines of this mod.

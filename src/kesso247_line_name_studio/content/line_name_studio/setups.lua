@@ -29,7 +29,22 @@ local function write(file, data)
 	return ok
 end
 
-local function cleanName(name) return type(name) == "string" and text.head(text.trim(name), setups.NAME) or "" end
+local function cleanName(name) return type(name) == "string" and text.trim(text.head(text.trim((name:gsub("%c", " "))), setups.NAME)) or "" end
+
+-- the names of all files in the folder, also those of others, without ".lua"
+local function files()
+	local ok, all = pcall(function() return app.getAllUserdata(setups.DIR) end)
+	if not ok then log.once("could not list the setups: " .. tostring(all)) end
+	local out = {}
+	for _i, file in ipairs(ok and type(all) == "table" and all or {}) do out[#out + 1] = (tostring(file):gsub("%.lua$", "")) end
+	return out
+end
+
+-- the game writes an error to its log when it reads a file that is not there
+local function exists(file)
+	for _i, f in ipairs(files()) do if f == file then return true end end
+	return false
+end
 
 local function readSetup(file)
 	local data = read(file)
@@ -37,18 +52,21 @@ local function readSetup(file)
 		log.once(file .. " is not a setup")
 		return nil
 	end
+	-- the file can come from anybody: one the settings can't be read from must not break the window or a new game
+	local ok, err = pcall(settings.adopt, settings.defaults(), data.settings, tonumber(data.v) or 1)
+	if not ok then
+		log.once(file .. " can't be read: " .. tostring(err))
+		return nil
+	end
 	local name = cleanName(data.name)
 	return { id = file, name = name ~= "" and name or file:sub(#setups.PREFIX + 1), v = tonumber(data.v) or 1, settings = data.settings }
 end
 
 --- Modder's choice, then the player's own setups by name: { id, name (nil: Modder's choice), fixed, v, settings }.
--- Read from the folder each time, so a file the player put there shows.
+-- Reads every file, so the Setups tab keeps the list until something changes.
 function setups.list()
-	local ok, files = pcall(function() return app.getAllUserdata(setups.DIR) end)
-	if not ok then log.once("could not list the setups: " .. tostring(files)) end
 	local own = {}
-	for _i, file in ipairs(ok and type(files) == "table" and files or {}) do
-		file = tostring(file):gsub("%.lua$", "")
+	for _i, file in ipairs(files()) do
 		local setup = file:sub(1, #setups.PREFIX) == setups.PREFIX and readSetup(file) or nil
 		if setup then setup.key = text.key(setup.name); own[#own + 1] = setup end
 	end
@@ -76,11 +94,23 @@ local function pack(name, s)
 	return { v = settings.VERSION, name = name, savedAt = tonumber(os.time()) or 0, settings = settings.shared(s) }
 end
 
--- a name or file nobody has yet: base, base 2, base 3 ...
-local function free(base, sep, taken)
+-- a name or file nobody has yet: base, base 2, base 3 ... max: its longest length
+local function free(base, sep, taken, max)
 	local out, n = base, 1
-	while taken[text.key(out)] do n = n + 1; out = base .. sep .. n end
+	while taken[text.key(out)] do
+		n = n + 1
+		local tail = sep .. n
+		out = (max and text.trim(text.head(base, max - #tail)) or base) .. tail
+	end
 	return out
+end
+
+local function freeName(name, modderName, but)
+	local names = { [text.key(modderName or setups.MODDER_NAME)] = true, [text.key(setups.MODDER_NAME)] = true }
+	for _i, setup in ipairs(setups.list()) do
+		if not setup.fixed and setup.id ~= but then names[setup.key] = true end
+	end
+	return free(name, " ", names, setups.NAME)
 end
 
 --- Keeps settings s as a new setup. modderName: what the list calls Modder's choice. Returns its name, or nil when the
@@ -88,16 +118,12 @@ end
 function setups.saveAs(name, s, modderName)
 	name = cleanName(name)
 	if name == "" then return nil end
-	local names, files = { [text.key(modderName or setups.MODDER_NAME)] = true }, {}
-	for _i, setup in ipairs(setups.list()) do
-		if not setup.fixed then names[setup.key] = true end
-	end
-	local ok, all = pcall(function() return app.getAllUserdata(setups.DIR) end)
+	name = freeName(name, modderName)
 	-- also the files that are no setups: none is written over
-	for _i, file in ipairs(ok and type(all) == "table" and all or {}) do files[text.key((tostring(file):gsub("%.lua$", "")))] = true end
-	name = free(name, " ", names)
+	local taken = {}
+	for _i, file in ipairs(files()) do taken[text.key(file)] = true end
 	local slug = text.key(name):gsub("[^a-z0-9]+", "_"):gsub("^_+", ""):gsub("_+$", "")
-	local file = free(setups.PREFIX .. (slug ~= "" and slug or "setup"), "_", files)
+	local file = free(setups.PREFIX .. (slug ~= "" and slug or "setup"), "_", taken)
 	return write(file, pack(name, s)) and name or nil
 end
 
@@ -107,16 +133,18 @@ function setups.overwrite(setup, s)
 	return write(setup.id, pack(setup.name, s))
 end
 
---- Gives one of the player's setups another name; its file keeps its own.
-function setups.rename(setup, name)
+--- Gives one of the player's setups another name; its file keeps its own. An empty name changes nothing.
+function setups.rename(setup, name, modderName)
 	name = cleanName(name)
-	if setup.fixed or name == "" or name == setup.name then return false end
+	if setup.fixed then return false end
+	if name == "" or name == setup.name then return true end
+	name = freeName(name, modderName, setup.id)
 	return write(setup.id, { v = setup.v, name = name, savedAt = tonumber(os.time()) or 0, settings = setup.settings })
 end
 
 --- The id of the setup new games start with, or nil.
 function setups.default()
-	local data = read(setups.DEFAULT_FILE)
+	local data = exists(setups.DEFAULT_FILE) and read(setups.DEFAULT_FILE)
 	return data and type(data.default) == "string" and data.default or nil
 end
 
@@ -137,7 +165,7 @@ end
 function setups.start()
 	local id = setups.default()
 	if id == nil then return nil end
-	local setup = id == setups.MODDER and modder or id:sub(1, #setups.PREFIX) == setups.PREFIX and readSetup(id) or nil
+	local setup = id == setups.MODDER and modder or id:sub(1, #setups.PREFIX) == setups.PREFIX and exists(id) and readSetup(id) or nil
 	if setup == nil then return nil end
 	local s = setups.apply(settings.defaults(), setup)
 	s.auto.shared = false
