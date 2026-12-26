@@ -31,13 +31,13 @@ end
 
 local function cleanName(name) return type(name) == "string" and text.trim(text.head(text.trim((name:gsub("%c", " "))), setups.NAME)) or "" end
 
--- the names of all files in the folder, also those of others, without ".lua"
+-- the names of all files in the folder, also those of others, without ".lua"; and false when the game can't list them
 local function files()
 	local ok, all = pcall(function() return app.getAllUserdata(setups.DIR) end)
 	if not ok then log.once("could not list the setups: " .. tostring(all)) end
 	local out = {}
 	for _i, file in ipairs(ok and type(all) == "table" and all or {}) do out[#out + 1] = (tostring(file):gsub("%.lua$", "")) end
-	return out
+	return out, ok and type(all) == "table"
 end
 
 -- the game writes an error to its log when it reads a file that is not there
@@ -120,23 +120,28 @@ function setups.saveAs(name, s, modderName)
 	if name == "" then return nil end
 	name = freeName(name, modderName)
 	-- also the files that are no setups: none is written over
-	local taken = {}
-	for _i, file in ipairs(files()) do taken[text.key(file)] = true end
+	local taken, all, known = {}, files()
+	if not known then return nil end
+	for _i, file in ipairs(all) do taken[text.key(file)] = true end
 	local slug = text.key(name):gsub("[^a-z0-9]+", "_"):gsub("^_+", ""):gsub("_+$", "")
 	local file = free(setups.PREFIX .. (slug ~= "" and slug or "setup"), "_", taken)
 	return write(file, pack(name, s)) and name or nil
 end
 
+-- a setup as its file is now: a click can come from a window drawn before the last change
+local function current(setup) return exists(setup.id) and readSetup(setup.id) or setup end
+
 --- Replaces what one of the player's setups holds.
 function setups.overwrite(setup, s)
 	if setup.fixed then return false end
-	return write(setup.id, pack(setup.name, s))
+	return write(setup.id, pack(current(setup).name, s))
 end
 
 --- Gives one of the player's setups another name; its file keeps its own. An empty name changes nothing.
 function setups.rename(setup, name, modderName)
 	name = cleanName(name)
 	if setup.fixed then return false end
+	setup = current(setup)
 	if name == "" or name == setup.name then return true end
 	name = freeName(name, modderName, setup.id)
 	return write(setup.id, { v = setup.v, name = name, savedAt = tonumber(os.time()) or 0, settings = setup.settings })

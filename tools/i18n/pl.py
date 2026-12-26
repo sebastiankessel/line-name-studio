@@ -392,4 +392,5 @@ T.update({
     "Keeps the settings of this window, also changes you have not saved yet.": "Zachowuje ustawienia z tego okna, także niezapisane jeszcze zmiany.",
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Każda konfiguracja to plik o nazwie zaczynającej się od {prefix}. Wyślij go innemu graczowi albo umieść otrzymany plik w tym folderze i otwórz tę kartę ponownie.",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Gra, w której mod jest nowy, zaczyna z tą konfiguracją. Opcja Te same ustawienia w każdej grze jest tam wyłączona, więc inne gry zachowują swoje.",
+    "Only add files from people you trust.": "Dodawaj tylko pliki od osób, którym ufasz.",
 })

@@ -392,4 +392,5 @@ T.update({
     "Keeps the settings of this window, also changes you have not saved yet.": "Bewaart de instellingen van dit venster, ook wijzigingen die je nog niet hebt opgeslagen.",
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Elke configuratie is een bestand waarvan de naam begint met {prefix}. Stuur het naar een andere speler, of zet een ontvangen bestand in deze map en open dit tabblad opnieuw.",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Een spel dat nieuw is voor de mod begint met deze configuratie. Dezelfde instellingen in elk spel staat daar uit, dus je andere spellen houden de hunne.",
+    "Only add files from people you trust.": "Voeg alleen bestanden toe van mensen die je vertrouwt.",
 })

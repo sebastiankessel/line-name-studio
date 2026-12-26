@@ -392,4 +392,5 @@ T.update({
     "Keeps the settings of this window, also changes you have not saved yet.": "まだ保存していない変更も含めて、このウィンドウの設定を保存します。",
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "構成は、名前が{prefix}で始まるファイルです。ほかのプレイヤーに送ることも、受け取ったファイルをこのフォルダーに入れてこのタブを開き直すこともできます。",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "このModを初めて使うゲームは、この構成で始まります。そこでは「すべてのゲームで同じ設定を使う」がオフになり、ほかのゲームの設定は変わりません。",
+    "Only add files from people you trust.": "信頼できる人のファイルだけを入れてください。",
 })

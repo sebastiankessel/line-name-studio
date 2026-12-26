@@ -392,4 +392,5 @@ T.update({
     "Keeps the settings of this window, also changes you have not saved yet.": "Сохраняет настройки этого окна, включая ещё не сохранённые изменения.",
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Каждый набор — это файл, название которого начинается с {prefix}. Отправьте его другому игроку или положите полученный файл в эту папку и снова откройте эту вкладку.",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Игра, в которой мод новый, начинается с этого набора. «Одни настройки во всех играх» там выключено, поэтому другие игры сохраняют свои настройки.",
+    "Only add files from people you trust.": "Добавляйте файлы только от людей, которым доверяете.",
 })

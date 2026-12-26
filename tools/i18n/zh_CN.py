@@ -392,4 +392,5 @@ T.update({
     "Keeps the settings of this window, also changes you have not saved yet.": "保存此窗口中的设置，包括你尚未保存的更改。",
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "每个方案都是一个名称以 {prefix} 开头的文件。你可以把它发给其他玩家，也可以把收到的文件放入此文件夹，然后重新打开此标签页。",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "首次使用本模组的游戏会以此方案开始。该游戏中“所有游戏使用相同设置”为关闭状态，因此你的其他游戏会保留各自的设置。",
+    "Only add files from people you trust.": "请只加入你信任的人提供的文件。",
 })

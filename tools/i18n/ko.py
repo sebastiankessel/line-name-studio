@@ -392,4 +392,5 @@ T.update({
     "Keeps the settings of this window, also changes you have not saved yet.": "아직 저장하지 않은 변경 내용까지 이 창의 설정을 보관합니다.",
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "각 구성은 이름이 {prefix}(으)로 시작하는 파일입니다. 다른 플레이어에게 보내거나, 받은 파일을 이 폴더에 넣고 이 탭을 다시 여세요.",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "모드를 처음 쓰는 게임은 이 구성으로 시작합니다. 그 게임에서는 '모든 게임에 같은 설정 사용'이 꺼져 있어 다른 게임의 설정은 그대로입니다.",
+    "Only add files from people you trust.": "믿을 수 있는 사람의 파일만 넣으세요.",
 })

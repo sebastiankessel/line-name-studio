@@ -4,6 +4,7 @@ local MOD = "kesso247_line_name_studio"
 local ui = require(MOD .. "::/line_name_studio/ui.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
 local setups = require(MOD .. "::/line_name_studio/setups.lua")
+local store = require(MOD .. "::/line_name_studio/store.lua")
 local list = require(MOD .. "::/line_name_studio/list_view.lua")
 
 local tr = i18n.tr
@@ -38,13 +39,14 @@ function M.render(ctx)
 		end, opts)
 	end
 
-	-- unsaved changes are lost by a load, unless a setup has just these settings
+	-- a load takes the place of unsaved changes, and of those kept with Save without renaming, unless a setup has just
+	-- these settings
 	local same, kept = {}, false
 	for _i, s in ipairs(shown.list) do
 		same[s.id] = setups.matches(d, s)
 		kept = kept or same[s.id]
 	end
-	local risky = ctx.unsaved and not kept
+	local risky = not kept and (ctx.unsaved or store.draft() ~= nil)
 
 	local function load(s)
 		if same[s.id] then return ui.text(tr("Loaded"), ui.GREEN) end
@@ -88,6 +90,7 @@ function M.render(ctx)
 	end
 	return list.render(ctx.st, {
 		items = shown.list,
+		key = function(s) return s.id end, -- a new name moves a setup in the list
 		columns = 1,
 		help = ui.wrap(help, 150),
 		tools = {
@@ -95,7 +98,8 @@ function M.render(ctx)
 			ui.button(tr("Save as a new setup"), saveNew, { width = 220, primary = true, enabled = typed:find("%S") ~= nil,
 				tooltip = tr("Keeps the settings of this window, also changes you have not saved yet.") }),
 			ui.button(tr("Open the folder"), function() if not setups.openFolder() then failed() end end, { width = 180,
-				tooltip = ui.wrap(tr("Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.", { prefix = setups.PREFIX }), 70) }),
+				tooltip = ui.wrap(tr("Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.", { prefix = setups.PREFIX })
+					.. " " .. tr("Only add files from people you trust."), 70) }),
 		},
 		fields = {
 			{ label = tr("Setup"), space = 330, value = nameOf, cell = function(s)
