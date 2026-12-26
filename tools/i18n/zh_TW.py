@@ -364,3 +364,32 @@ T.update({
     "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "鐵路、公車、電車、卡車、船、飛機和直升機各有一種顏色。",
     "The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "類型取路線上數量最多的車輛類型。從未有過車輛的路線，模組依停靠站判斷。",
 })
+
+# 2.2: setups
+T.update({
+    "Setups": "方案",
+    "Setup": "方案",
+    "Modder's choice": "模組作者之選",
+    "Loaded": "已載入",
+    "Load": "載入",
+    "Drop my changes": "放棄我的變更",
+    "Overwrite": "覆寫",
+    "Click again": "再按一次",
+    "Delete": "刪除",
+    "Open the folder": "開啟資料夾",
+    "Save as a new setup": "儲存為新方案",
+    "Name of the new setup": "新方案的名稱",
+    "For new games": "用於新遊戲",
+    "In this window": "在此視窗中",
+    "{name} is loaded. Your lines change when you press Save and rename all lines.": "已載入{name}。按下「儲存並重新命名所有路線」後，路線才會改變。",
+    "Part of the mod. To change it, load it and save it under another name.": "模組內建。如需修改，請先載入，再以其他名稱儲存。",
+    "{name} now has the settings of this window.": "{name}現在使用此視窗中的設定。",
+    "Puts the settings of this window into the setup.": "將此視窗中的設定寫入該方案。",
+    "{name} is deleted. Your games keep their settings.": "已刪除{name}。你的遊戲會保留各自的設定。",
+    "{name} is saved. You can load it in every game.": "已儲存{name}。你可以在任何遊戲中載入它。",
+    "A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game.": "方案包含你的模式、角色、規則、簡稱、詞語、顏色和開關，任何遊戲都可以載入。城鎮簡稱保留在各個遊戲中。",
+    "Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab.": "「所有遊戲使用相同設定」已開啟，因此「儲存並重新命名所有路線」也會把設定傳給你的其他遊戲。如需在每個遊戲中使用不同方案，請在「設定」標籤頁中將其關閉。",
+    "Keeps the settings of this window, also changes you have not saved yet.": "儲存此視窗中的設定，包括你尚未儲存的變更。",
+    "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "每個方案都是一個名稱以 {prefix} 開頭的檔案。你可以把它傳給其他玩家，也可以把收到的檔案放入此資料夾，然後重新開啟此標籤頁。",
+    "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "首次使用本模組的遊戲會以此方案開始。該遊戲中「所有遊戲使用相同設定」為關閉狀態，因此你的其他遊戲會保留各自的設定。",
+})

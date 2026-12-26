@@ -364,3 +364,32 @@ T.update({
     "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "철도, 버스, 트램, 트럭, 선박, 항공기, 헬리콥터에 색이 하나씩 있습니다.",
     "The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "유형은 노선에 가장 많은 운송 수단의 것입니다. 운송 수단이 한 번도 없던 노선은 역을 보고 정합니다.",
 })
+
+# 2.2: setups
+T.update({
+    "Setups": "구성",
+    "Setup": "구성",
+    "Modder's choice": "모드 제작자의 선택",
+    "Loaded": "불러옴",
+    "Load": "불러오기",
+    "Drop my changes": "변경 내용 버리기",
+    "Overwrite": "덮어쓰기",
+    "Click again": "다시 클릭",
+    "Delete": "삭제",
+    "Open the folder": "폴더 열기",
+    "Save as a new setup": "새 구성으로 저장",
+    "Name of the new setup": "새 구성의 이름",
+    "For new games": "새 게임용",
+    "In this window": "이 창",
+    "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name}: 불러왔습니다. '저장하고 모든 노선 이름 바꾸기'를 누르면 노선이 바뀝니다.",
+    "Part of the mod. To change it, load it and save it under another name.": "모드에 포함된 구성입니다. 바꾸려면 불러온 다음 다른 이름으로 저장하세요.",
+    "{name} now has the settings of this window.": "{name}: 이제 이 창의 설정이 들어 있습니다.",
+    "Puts the settings of this window into the setup.": "이 창의 설정을 구성에 넣습니다.",
+    "{name} is deleted. Your games keep their settings.": "{name}: 삭제했습니다. 게임의 설정은 그대로 유지됩니다.",
+    "{name} is saved. You can load it in every game.": "{name}: 저장했습니다. 모든 게임에서 불러올 수 있습니다.",
+    "A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game.": "구성에는 패턴, 역할, 규칙, 짧은 이름, 단어, 색, 스위치가 들어 있습니다. 모든 게임에서 불러올 수 있습니다. 도시의 짧은 이름은 각 게임에 남습니다.",
+    "Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab.": "'모든 게임에 같은 설정 사용'이 켜져 있어서 '저장하고 모든 노선 이름 바꾸기'를 누르면 다른 게임에도 설정이 전달됩니다. 게임마다 다른 구성을 쓰려면 설정 탭에서 끄세요.",
+    "Keeps the settings of this window, also changes you have not saved yet.": "아직 저장하지 않은 변경 내용까지 이 창의 설정을 보관합니다.",
+    "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "각 구성은 이름이 {prefix}(으)로 시작하는 파일입니다. 다른 플레이어에게 보내거나, 받은 파일을 이 폴더에 넣고 이 탭을 다시 여세요.",
+    "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "모드를 처음 쓰는 게임은 이 구성으로 시작합니다. 그 게임에서는 '모든 게임에 같은 설정 사용'이 꺼져 있어 다른 게임의 설정은 그대로입니다.",
+})

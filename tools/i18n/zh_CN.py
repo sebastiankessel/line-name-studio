@@ -364,3 +364,32 @@ T.update({
     "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "铁路、公交车、有轨电车、卡车、船、飞机和直升机各有一种颜色。",
     "The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "类型取线路上数量最多的车辆类型。对于从未有过车辆的线路，模组根据站点判断。",
 })
+
+# 2.2: setups
+T.update({
+    "Setups": "方案",
+    "Setup": "方案",
+    "Modder's choice": "模组作者之选",
+    "Loaded": "已载入",
+    "Load": "载入",
+    "Drop my changes": "放弃我的更改",
+    "Overwrite": "覆盖",
+    "Click again": "再次点击",
+    "Delete": "删除",
+    "Open the folder": "打开文件夹",
+    "Save as a new setup": "保存为新方案",
+    "Name of the new setup": "新方案的名称",
+    "For new games": "用于新游戏",
+    "In this window": "在此窗口中",
+    "{name} is loaded. Your lines change when you press Save and rename all lines.": "已载入{name}。点击“保存并重命名所有线路”后，线路才会改变。",
+    "Part of the mod. To change it, load it and save it under another name.": "模组自带。如需修改，请先载入，再以其他名称保存。",
+    "{name} now has the settings of this window.": "{name}现在使用此窗口中的设置。",
+    "Puts the settings of this window into the setup.": "将此窗口中的设置写入该方案。",
+    "{name} is deleted. Your games keep their settings.": "已删除{name}。你的游戏会保留各自的设置。",
+    "{name} is saved. You can load it in every game.": "已保存{name}。你可以在任何游戏中载入它。",
+    "A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game.": "方案包含你的模式、角色、规则、简称、词语、颜色和开关，任何游戏都可以载入。城镇简称保留在各个游戏中。",
+    "Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab.": "“所有游戏使用相同设置”已开启，因此“保存并重命名所有线路”也会把设置传给你的其他游戏。如需在每个游戏中使用不同方案，请在“设置”标签页中将其关闭。",
+    "Keeps the settings of this window, also changes you have not saved yet.": "保存此窗口中的设置，包括你尚未保存的更改。",
+    "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "每个方案都是一个名称以 {prefix} 开头的文件。你可以把它发给其他玩家，也可以把收到的文件放入此文件夹，然后重新打开此标签页。",
+    "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "首次使用本模组的游戏会以此方案开始。该游戏中“所有游戏使用相同设置”为关闭状态，因此你的其他游戏会保留各自的设置。",
+})

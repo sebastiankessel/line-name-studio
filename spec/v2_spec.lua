@@ -671,7 +671,7 @@ describe("the languages", function()
 			local m = load()
 			_ = function(s) return t[s] or s end -- luacheck: ignore 121
 			m.studio.open()
-			for _i, tab in ipairs({ "Settings", "Colors", "Vehicle names", "Roles and names", "Line names" }) do
+			for _i, tab in ipairs({ "Settings", "Setups", "Colors", "Vehicle names", "Roles and names", "Line names" }) do
 				press(m, t[tab])
 				local texts = mock.texts(show(m))
 				assert.falsy(texts:find(t["Line Name Studio hit an error. See stdout.txt."], 1, true), lang .. " " .. tab .. texts)

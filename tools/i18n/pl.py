@@ -364,3 +364,32 @@ T.update({
     "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "Kolej, autobus, tramwaj, ciężarówka, statek, samolot i helikopter mają po jednym kolorze.",
     "The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "Typ to ten, który ma większość pojazdów linii. Dla linii, która nigdy nie miała pojazdów, mod kieruje się przystankami.",
 })
+
+# 2.2: setups
+T.update({
+    "Setups": "Konfiguracje",
+    "Setup": "Konfiguracja",
+    "Modder's choice": "Wybór modera",
+    "Loaded": "Wczytana",
+    "Load": "Wczytaj",
+    "Drop my changes": "Odrzuć moje zmiany",
+    "Overwrite": "Nadpisz",
+    "Click again": "Kliknij ponownie",
+    "Delete": "Usuń",
+    "Open the folder": "Otwórz folder",
+    "Save as a new setup": "Zapisz jako nową",
+    "Name of the new setup": "Nazwa nowej konfiguracji",
+    "For new games": "Dla nowych gier",
+    "In this window": "W tym oknie",
+    "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name}: wczytano. Linie zmienią się, gdy naciśniesz Zapisz i zmień wszystkie nazwy.",
+    "Part of the mod. To change it, load it and save it under another name.": "Część moda. Aby ją zmienić, wczytaj ją i zapisz pod inną nazwą.",
+    "{name} now has the settings of this window.": "{name} ma teraz ustawienia z tego okna.",
+    "Puts the settings of this window into the setup.": "Zapisuje ustawienia z tego okna w konfiguracji.",
+    "{name} is deleted. Your games keep their settings.": "{name}: usunięto. Twoje gry zachowują swoje ustawienia.",
+    "{name} is saved. You can load it in every game.": "{name}: zapisano. Możesz ją wczytać w każdej grze.",
+    "A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game.": "Konfiguracja zawiera wzory, role, reguły, krótkie nazwy, słowa, kolory i przełączniki. Można ją wczytać w każdej grze. Krótkie nazwy miast pozostają w każdej grze osobno.",
+    "Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab.": "Opcja Te same ustawienia w każdej grze jest włączona, więc Zapisz i zmień wszystkie nazwy przekazuje ustawienia także innym grom. Aby każda gra miała inną konfigurację, wyłącz ją w karcie Ustawienia.",
+    "Keeps the settings of this window, also changes you have not saved yet.": "Zachowuje ustawienia z tego okna, także niezapisane jeszcze zmiany.",
+    "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Każda konfiguracja to plik o nazwie zaczynającej się od {prefix}. Wyślij go innemu graczowi albo umieść otrzymany plik w tym folderze i otwórz tę kartę ponownie.",
+    "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Gra, w której mod jest nowy, zaczyna z tą konfiguracją. Opcja Te same ustawienia w każdej grze jest tam wyłączona, więc inne gry zachowują swoje.",
+})

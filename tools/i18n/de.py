@@ -364,3 +364,32 @@ T.update({
     "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "Schiene, Bus, Straßenbahn, Lkw, Schiff, Flugzeug und Hubschrauber bekommen je eine Farbe.",
     "The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "Der Typ ist der, den die meisten Fahrzeuge der Linie haben. Bei einer Linie, die nie Fahrzeuge hatte, richtet sich der Mod nach ihren Haltestellen.",
 })
+
+# 2.2: setups
+T.update({
+    "Setups": "Setups",
+    "Setup": "Setup",
+    "Modder's choice": "Wahl des Modders",
+    "Loaded": "Geladen",
+    "Load": "Laden",
+    "Drop my changes": "Änderungen verwerfen",
+    "Overwrite": "Überschreiben",
+    "Click again": "Nochmal klicken",
+    "Delete": "Löschen",
+    "Open the folder": "Ordner öffnen",
+    "Save as a new setup": "Als neues Setup speichern",
+    "Name of the new setup": "Name des neuen Setups",
+    "For new games": "Für neue Spiele",
+    "In this window": "In diesem Fenster",
+    "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name} ist geladen. Deine Linien ändern sich, wenn du „Speichern und alle umbenennen“ drückst.",
+    "Part of the mod. To change it, load it and save it under another name.": "Teil des Mods. Zum Ändern lädst du es und speicherst es unter einem anderen Namen.",
+    "{name} now has the settings of this window.": "{name} hat jetzt die Einstellungen dieses Fensters.",
+    "Puts the settings of this window into the setup.": "Übernimmt die Einstellungen dieses Fensters in das Setup.",
+    "{name} is deleted. Your games keep their settings.": "{name} ist gelöscht. Deine Spiele behalten ihre Einstellungen.",
+    "{name} is saved. You can load it in every game.": "{name} ist gespeichert. Du kannst es in jedem Spiel laden.",
+    "A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game.": "Ein Setup enthält deine Muster, Rollen, Regeln, Kurznamen, Wörter, Farben und Schalter. Jedes Spiel kann es laden. Kurznamen von Städten bleiben in jedem Spiel für sich.",
+    "Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab.": "„Gleiche Einstellungen in jedem Spiel“ ist an, daher gibt „Speichern und alle umbenennen“ die Einstellungen auch an deine anderen Spiele weiter. Für ein eigenes Setup in jedem Spiel schaltest du es im Tab Einstellungen aus.",
+    "Keeps the settings of this window, also changes you have not saved yet.": "Behält die Einstellungen dieses Fensters, auch noch nicht gespeicherte Änderungen.",
+    "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Jedes Setup ist eine Datei, deren Name mit {prefix} beginnt. Schick sie einem anderen Spieler, oder leg eine erhaltene Datei in diesen Ordner und öffne diesen Tab erneut.",
+    "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Ein Spiel, das für den Mod neu ist, beginnt mit diesem Setup. „Gleiche Einstellungen in jedem Spiel“ ist dort aus, deine anderen Spiele behalten also ihre.",
+})

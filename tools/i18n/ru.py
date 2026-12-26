@@ -364,3 +364,32 @@ T.update({
     "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "У поезда, автобуса, трамвая, грузовика, корабля, самолёта и вертолёта по одному цвету.",
     "The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "Тип определяется большинством машин маршрута. Если транспорта на маршруте не было, мод смотрит на остановки.",
 })
+
+# 2.2: setups
+T.update({
+    "Setups": "Наборы",
+    "Setup": "Набор",
+    "Modder's choice": "Выбор автора мода",
+    "Loaded": "Загружен",
+    "Load": "Загрузить",
+    "Drop my changes": "Сбросить изменения",
+    "Overwrite": "Перезаписать",
+    "Click again": "Нажмите ещё раз",
+    "Delete": "Удалить",
+    "Open the folder": "Открыть папку",
+    "Save as a new setup": "Сохранить как новый",
+    "Name of the new setup": "Название нового набора",
+    "For new games": "Для новых игр",
+    "In this window": "В этом окне",
+    "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name}: загружено. Маршруты изменятся, когда вы нажмёте «Сохранить и переименовать все».",
+    "Part of the mod. To change it, load it and save it under another name.": "Часть мода. Чтобы изменить, загрузите его и сохраните под другим названием.",
+    "{name} now has the settings of this window.": "{name}: теперь здесь настройки из этого окна.",
+    "Puts the settings of this window into the setup.": "Записывает настройки этого окна в набор.",
+    "{name} is deleted. Your games keep their settings.": "{name}: удалено. Ваши игры сохраняют свои настройки.",
+    "{name} is saved. You can load it in every game.": "{name}: сохранено. Можно загрузить в любой игре.",
+    "A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game.": "Набор хранит шаблоны, роли, правила, короткие названия, слова, цвета и переключатели. Его можно загрузить в любой игре. Короткие названия городов остаются в каждой игре.",
+    "Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab.": "Включено «Одни настройки во всех играх», поэтому «Сохранить и переименовать все» передаёт настройки и другим играм. Чтобы в каждой игре был свой набор, выключите это на вкладке «Настройки».",
+    "Keeps the settings of this window, also changes you have not saved yet.": "Сохраняет настройки этого окна, включая ещё не сохранённые изменения.",
+    "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Каждый набор — это файл, название которого начинается с {prefix}. Отправьте его другому игроку или положите полученный файл в эту папку и снова откройте эту вкладку.",
+    "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Игра, в которой мод новый, начинается с этого набора. «Одни настройки во всех играх» там выключено, поэтому другие игры сохраняют свои настройки.",
+})

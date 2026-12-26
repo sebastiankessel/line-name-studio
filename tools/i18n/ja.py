@@ -364,3 +364,32 @@ T.update({
     "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "鉄道、バス、路面電車、トラック、船、飛行機、ヘリコプターにそれぞれ色が付きます。",
     "The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "種類は、路線で最も多い車両のものです。車両が一度もなかった路線では、停留所から判断します。",
 })
+
+# 2.2: setups
+T.update({
+    "Setups": "構成",
+    "Setup": "構成",
+    "Modder's choice": "Mod作者のおすすめ",
+    "Loaded": "読み込み済み",
+    "Load": "読み込む",
+    "Drop my changes": "変更を破棄",
+    "Overwrite": "上書き",
+    "Click again": "もう一度クリック",
+    "Delete": "削除",
+    "Open the folder": "フォルダーを開く",
+    "Save as a new setup": "新しい構成として保存",
+    "Name of the new setup": "新しい構成の名前",
+    "For new games": "新しいゲーム用",
+    "In this window": "このウィンドウ",
+    "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name}を読み込みました。「保存してすべての名前を変更」を押すと路線が変わります。",
+    "Part of the mod. To change it, load it and save it under another name.": "Modの一部です。変更するには、読み込んでから別の名前で保存してください。",
+    "{name} now has the settings of this window.": "{name}をこのウィンドウの設定で上書きしました。",
+    "Puts the settings of this window into the setup.": "このウィンドウの設定を構成に書き込みます。",
+    "{name} is deleted. Your games keep their settings.": "{name}を削除しました。ゲームの設定はそのまま残ります。",
+    "{name} is saved. You can load it in every game.": "{name}を保存しました。どのゲームでも読み込めます。",
+    "A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game.": "構成には、パターン、役割、ルール、短い名前、単語、色、スイッチが入ります。どのゲームでも読み込めます。町の短い名前は各ゲームに残ります。",
+    "Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab.": "「すべてのゲームで同じ設定を使う」がオンなので、「保存してすべての名前を変更」を押すと、ほかのゲームにも設定が渡されます。ゲームごとに別の構成を使うには、「設定」タブでオフにしてください。",
+    "Keeps the settings of this window, also changes you have not saved yet.": "まだ保存していない変更も含めて、このウィンドウの設定を保存します。",
+    "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "構成は、名前が{prefix}で始まるファイルです。ほかのプレイヤーに送ることも、受け取ったファイルをこのフォルダーに入れてこのタブを開き直すこともできます。",
+    "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "このModを初めて使うゲームは、この構成で始まります。そこでは「すべてのゲームで同じ設定を使う」がオフになり、ほかのゲームの設定は変わりません。",
+})

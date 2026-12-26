@@ -364,3 +364,32 @@ T.update({
     "Rail, bus, tram, truck, ship, air and helicopter each get a color.": "Rail, bus, tramway, camion, bateau, avion et hélicoptère ont chacun une couleur.",
     "The type is the one most of the line's vehicles have. For a line that never had vehicles, the mod goes by its stops.": "Le type est celui de la plupart des véhicules de la ligne. Pour une ligne qui n'a jamais eu de véhicules, le mod se fie à ses arrêts.",
 })
+
+# 2.2: setups
+T.update({
+    "Setups": "Configurations",
+    "Setup": "Configuration",
+    "Modder's choice": "Choix du moddeur",
+    "Loaded": "Chargée",
+    "Load": "Charger",
+    "Drop my changes": "Perdre mes modifs",
+    "Overwrite": "Remplacer",
+    "Click again": "Cliquez encore",
+    "Delete": "Supprimer",
+    "Open the folder": "Ouvrir le dossier",
+    "Save as a new setup": "Enregistrer comme nouvelle",
+    "Name of the new setup": "Nom de la nouvelle configuration",
+    "For new games": "Nouvelles parties",
+    "In this window": "Dans cette fenêtre",
+    "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name} : chargée. Vos lignes changent quand vous appuyez sur Enregistrer et tout renommer.",
+    "Part of the mod. To change it, load it and save it under another name.": "Fait partie du mod. Pour la modifier, chargez-la et enregistrez-la sous un autre nom.",
+    "{name} now has the settings of this window.": "{name} contient maintenant les réglages de cette fenêtre.",
+    "Puts the settings of this window into the setup.": "Met les réglages de cette fenêtre dans la configuration.",
+    "{name} is deleted. Your games keep their settings.": "{name} : supprimée. Vos parties gardent leurs réglages.",
+    "{name} is saved. You can load it in every game.": "{name} : enregistrée. Vous pouvez la charger dans toutes les parties.",
+    "A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game.": "Une configuration contient vos modèles, rôles, règles, noms courts, mots, couleurs et options. Toutes les parties peuvent la charger. Les noms courts des villes restent propres à chaque partie.",
+    "Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab.": "Mêmes réglages dans toutes les parties est activé : Enregistrer et tout renommer transmet donc aussi les réglages à vos autres parties. Pour une configuration différente par partie, désactivez cette option dans l'onglet Paramètres.",
+    "Keeps the settings of this window, also changes you have not saved yet.": "Garde les réglages de cette fenêtre, y compris les modifications pas encore enregistrées.",
+    "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Chaque configuration est un fichier dont le nom commence par {prefix}. Envoyez-le à un autre joueur, ou placez dans ce dossier un fichier reçu et rouvrez cet onglet.",
+    "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Une partie nouvelle pour le mod commence avec cette configuration. Mêmes réglages dans toutes les parties y est désactivé, vos autres parties gardent donc les leurs.",
+})
