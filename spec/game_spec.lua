@@ -299,7 +299,7 @@ describe("background work", function()
 		local sig = m.store.line(2150).sig
 		local stops = w.components[2150][1].stops
 		stops[#stops + 1] = { stationGroup = 200, station = 0, stopConfig = stops[1].stopConfig }
-		steps(m, m.auto.SCAN_EVERY * 4)
+		steps(m, m.auto.SCAN_EVERY * 8)
 		assert.truthy(m.store.line(2150).sig ~= sig)
 	end)
 
@@ -803,7 +803,7 @@ describe("studio window", function()
 		assert.equal("XF-TM-001 | Santa Cruz | Fuel, Stone, Fish", mock.world.names[10])
 		assert.truthy(mock.world.names[11]:find(" | Neuquén – Río Negro", 1, true), mock.world.names[11])
 		-- the other tabs
-		for _i, label in ipairs({ "Vehicle names", "Short names", "Colors" }) do
+		for _i, label in ipairs({ "Vehicle names", "Roles and names", "Colors" }) do
 			local again = mock.render(m.studio.Window, {}).content.children[1]
 			local tab = mock.find(again, label)
 			assert.truthy(tab, label)
@@ -946,7 +946,7 @@ describe("a draft that is not applied yet", function()
 		for _i, f in ipairs(fields(node)) do if f.value == value then return f end end
 	end
 	local function short(m, tab)
-		mock.find(show(m), "Short names").onClick()
+		mock.find(show(m), "Roles and names").onClick()
 		mock.find(show(m), tab).onClick()
 		return show(m)
 	end
@@ -972,7 +972,7 @@ describe("a draft that is not applied yet", function()
 		mock.find(show(m), "Save and rename").onClick()
 		assert.equal("SC", m.store.settings().towns["100"].short)
 	end)
-	it("keeps every Short names list at the top of the same space", function()
+	it("keeps every Roles and names list at the top of the same space", function()
 		local m = begin()
 		local function lists(node, out)
 			if type(node) ~= "table" then return out end

@@ -34,7 +34,7 @@ Spanish are translated with AI and share the role names in `partial.py`.
 
 Each game language that uses the Latin or Cyrillic alphabet has its own two-letter codes
 (`roles.lua`, `CODES`). Japanese, Korean and Chinese use the English codes. Players can change any
-code, name or color on Short names → Roles; edits are kept per language.
+code, name or color on Roles and names → Roles; edits are kept per language.
 
 ## License
 

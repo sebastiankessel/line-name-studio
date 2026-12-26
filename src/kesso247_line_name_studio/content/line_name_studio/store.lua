@@ -7,7 +7,8 @@
 --   code), n (number), g (the town the number counts in, nil: the whole map), nick (nickname), nameLock, colorLock, name (last name the mod wrote), prev (the name before it),
 --   sig (stops and cargo when last named), vsig (its vehicles when they were last named), vcol (the
 --   line color they were last painted in, with Follow the line), planned (the Auto-Rename dialog asked for name; true until the line has it), load (what its vehicles are for:
---   pax, freight or both), ran (what its vehicles are: a type code) } }, sharedAt,
+--   pax, freight or both), ran (what its vehicles are: a type code),
+--   light (was it light rail when it was named; nil: named before 2.1, which did not look) } }, sharedAt,
 --   draft = settings the player saved without renaming (nil when there are none). Only the window reads
 --   them: lines, new ones too, keep following settings until Save and rename.
 --   undo = what the last rename of all lines changed (undo.lua) }
@@ -147,7 +148,7 @@ local function share(d)
 	if d.settings.auto.shared then
 		local now = tonumber(os.time()) or 0
 		local ok, err = pcall(function()
-			app.saveUserdata(store.SHARED_DIR, store.SHARED_FILE, { v = 1, savedAt = now, settings = settings.shared(d.settings) })
+			app.saveUserdata(store.SHARED_DIR, store.SHARED_FILE, { v = settings.VERSION, savedAt = now, settings = settings.shared(d.settings) })
 		end)
 		if ok then
 			d.sharedAt = now
@@ -270,7 +271,7 @@ function store.adoptShared()
 	local at = tonumber(shared.savedAt) or 0
 	if at <= (d.sharedAt or 0) then return false end
 	local old = d.settings
-	d.settings = settings.adopt(old, shared.settings)
+	d.settings = settings.adopt(old, shared.settings, tonumber(shared.v) or 1)
 	if d.started and not settings.same(old, d.settings) then
 		store.changed = { colors = not settings.same(old.colors, d.settings.colors) }
 	end

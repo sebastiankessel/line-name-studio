@@ -1,4 +1,4 @@
---- The one list behind every list on the Short names tab. A list only says what its items and columns
+--- The one list behind every list on the Roles and names tab, the locked lines and the lines that get another role. A list only says what its items and columns
 -- are; the search field, the page buttons, the heads, the two columns and the sizes are made here, so
 -- a change here reaches all of them.
 local MOD = "kesso247_line_name_studio"

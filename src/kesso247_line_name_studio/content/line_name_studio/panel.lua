@@ -84,11 +84,7 @@ local function body(entity, version, bump)
 	end
 
 	local nameLocked, colorLocked = rec.nameLock == true, rec.colorLock == true
-	-- a closed amber lock on blue, or an open white one on gray: the state shows without the words
-	local function lockLook(locked, tooltip)
-		-- the game squeezes buttons in entity windows, so these bring their own padding
-		return { primary = locked, padding = { 6, 10, 6, 10 }, icon = locked and ui.ICON_LOCK or ui.ICON_UNLOCK, iconColor = locked and ui.AMBER or ui.WHITE, tooltip = tooltip }
-	end
+	local lockLook = ui.lockLook
 	-- Game colors on the Colors tab: a role click changes no line color, and the window says so. The lock
 	-- button stays on a locked line and while the mod colors vehicles: it protects their colors.
 	local gameColors = s.colors.line == "game" and not colorLocked
