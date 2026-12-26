@@ -33,14 +33,14 @@ SHOTS = {
     # lines of an own role; the crop stops before the tooltip on the right
     "names":    ("own_role.png", (408, 354, 1162, 784), "Line Manager: lines of an own role, one with a nickname"),
     "nickname": ("own_role.png", (408, 642, 1162, 712), "The row with the nickname"),
-    # without the preview: it says "no change" for every line in this shot
-    "studio":   ("studio.png", (177, 248, 2590, 1480), "Studio, Line names tab, below the title"),
+    # without the preview: there are no lines of this role in this shot
+    "studio":   ("studio.png", (180, 265, 2596, 1845), "Studio, Line names tab, below the title"),
     "via":      ("via.png", (306, 772, 1108, 852), "Line Manager: a line name with Via"),
-    "blocks":   ("studio.png", (1044, 490, 2350, 686), "Pattern strip"),
+    "blocks":   ("studio.png", (1037, 501, 2336, 717), "Pattern strip"),
     "preview":  ("preview.png", None, "Preview: old name, new name with changes in yellow"),
     "short":    ("short.png", (136, 26, 2982, 1526), "Studio, Roles and names tab, Roles"),
-    "rule":     ("rules.png", (1424, 796, 3330, 1845), "Studio, Roles and names tab, Rules: the rule being edited"),
-    "rulelist": ("rules.png", (178, 680, 1346, 868), "The same rule in the list on the left"),
+    "rule":     ("rules.png", (1356, 628, 3427, 1786), "Studio, Roles and names tab, Rules: the rule being edited"),
+    "rulelist": ("rules.png", (126, 628, 1289, 815), "The same rule in the list on the left"),
     "vehicles": ("vehicles.png", (1132, 372, 3500, 1396), "Studio, Vehicle names tab"),
     "colors":   ("colors.png", (145, 440, 3040, 1500), "Studio, Colors tab"),
     "switches": ("settings.png", (190, 656, 1390, 940), "Settings tab, Line Manager switches"),

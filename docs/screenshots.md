@@ -24,19 +24,24 @@ a new crop. Taken 2026-12-23 on the v1.2.0 build, unless it says otherwise.
 
 1. `manager.png`: the Line Manager with arrows. Only the names are used: the icons beside them come
    from other mods. The crop stops above LC-B-004, which stood one space further right in this shot.
-2. `studio.png`: Line names tab, SW Subway, with the Nickname block. Taken 2026-12-25 on the v2.0.0 build.
-   The crop leaves out the preview, which says "no change" for every line.
+2. `studio.png`: Line names tab, SW Subway, with the Nickname block. Taken 2026-12-26 on the v2.1.0 build, in another
+   save without Subway lines, so the crop leaves out the preview.
 3. `preview.png`: the preview from the shot of 2026-12-21 (LC Local). It looks the same in v1.2.0.
-4. `short.png`: Roles and names tab (Short names until 2.1), Roles, with the own role SW Subway. Taken 2026-12-25 on the v2.0.0 build.
+4. `short.png`: Roles and names tab (Short names until 2.1), Roles, with the own role SW Subway. Taken 2026-12-25 on
+   the v2.0.0 build. The row of tabs with the old name is not in the shot.
 5. `vehicles.png`: Vehicle names tab, switched on, with Year in the pattern. Taken 2026-12-21, with
    the older buttons.
 6. `colors.png`: Colors tab, By role. Taken 2026-12-21, with the older buttons.
 7. `settings.png`: Settings tab.
 8. `panel.png`: a Subway line's window with a nickname. Taken 2026-12-25 on the v2.0.0 build.
-9. `rules.png`: Roles and names tab (Short names until 2.1), Rules, with the rule for Subway. Same day and build.
-10. `own_role.png`: the Line Manager with the Subway lines. Same day and build. Only the names are used,
+9. `rules.png`: Roles and names tab, Rules, with the rule for Subway and Light rail among the vehicle types. Taken
+   2026-12-26 on the v2.1.0 build. The crop stops above the row that is cut off.
+10. `own_role.png`: the Line Manager with the Subway lines. Taken 2026-12-25 on the v2.0.0 build. Only the names are used,
     and the crop stops before the tooltip on the right.
 11. `via.png`: the Line Manager with IC-R-003, whose pattern has the Via block. Same day and build. Only the
     name is used.
+
+Close every other window first (such as the Loading Report): the studio is see-through, and its text shows on the cards.
+The cards don't show every feature. The lists of 2.1 (roles that would change, locked lines) have none, on purpose.
 
 Rebuild with `python3 tools/mod_images.py`.
