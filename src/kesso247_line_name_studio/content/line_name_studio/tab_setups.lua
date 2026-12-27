@@ -10,11 +10,19 @@ local list = require(MOD .. "::/line_name_studio/list_view.lua")
 local tr = i18n.tr
 local M = {}
 
-local typed = "" -- the name for a new setup
+local typed = nil -- the name for a new setup, while the tab asks for it
 local seen = nil -- { list, default } as last read from the folder: a render must not read files
 
---- Reads the folder again at the next render: the window calls it when the tab or the window opens.
+--- Reads the folder again at the next render.
 function M.refresh() seen = nil end
+
+--- The same, and no longer asks for a name.
+function M.reset() typed = nil; M.refresh() end
+
+--- Asks for the name of a new setup, with one filled in.
+function M.begin() typed = setups.suggest(tr("My setup"), tr("Modder's choice")) end
+
+function M.saveTip() return tr("Keeps the settings of this window, also changes you have not saved yet.") end
 
 function M.render(ctx)
 	local d, confirm = ctx.d, ctx.st.confirm
@@ -48,6 +56,11 @@ function M.render(ctx)
 	end
 	local risky = not kept and (ctx.unsaved or store.draft() ~= nil)
 
+	local tip = risky and tr("You have unsaved changes.") or nil
+	if d.auto.shared then
+		tip = ui.wrap((tip and tip .. " " or "") .. tr("Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab."), 70)
+	end
+
 	local function load(s)
 		if same[s.id] then return ui.text(tr("Loaded"), ui.GREEN) end
 		return twice("load " .. s.id, tr("Load"), tr("Drop my changes"), risky, function()
@@ -57,7 +70,7 @@ function M.render(ctx)
 				for k, v in pairs(new) do x[k] = v end
 			end)
 			ctx.note({ text = tr("{name} is loaded. Your lines change when you press Save and rename all lines.", { name = nameOf(s) }), color = ui.GREEN })
-		end, { width = 180, tooltip = risky and tr("You have unsaved changes.") or nil })
+		end, { width = 180, tooltip = tip })
 	end
 	local function overwrite(s)
 		if s.fixed then return ui.small(ui.wrap(tr("Part of the mod. To change it, load it and save it under another name."), 60), ui.MUTED) end
@@ -76,7 +89,7 @@ function M.render(ctx)
 		local s = ctx.current()
 		local name = setups.saveAs(typed, s, tr("Modder's choice"))
 		if name then
-			typed = ""
+			typed = nil
 			ctx.note({ text = tr("{name} is saved. You can load it in every game.", { name = name }), color = ui.GREEN })
 		else failed() end
 		M.refresh()
@@ -84,19 +97,33 @@ function M.render(ctx)
 		ctx.redraw()
 	end
 
-	local help = tr("A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game.")
-	if d.auto.shared then
-		help = help .. " " .. tr("Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab.")
+	-- one button; it asks for the name, with one filled in, so a second click is enough
+	local tools
+	if typed then
+		tools = {
+			ui.field(typed, function(v) typed = v; ctx.redraw() end, { width = 300, maxLength = setups.NAME, placeholder = tr("Name of the new setup"), live = true }),
+			ui.button(tr("Save"), saveNew, { width = 130, primary = true, enabled = typed:find("%S") ~= nil }),
+			ui.button(tr("Cancel"), function() typed = nil; ctx.redraw() end, { width = 110 }),
+		}
+	else
+		local current = tr("Your current settings are not saved as a setup.")
+		for _i, s in ipairs(shown.list) do
+			if same[s.id] then current = tr("Your current settings are the setup {name}.", { name = nameOf(s) }); break end
+		end
+		tools = {
+			ui.button(tr("Save as a new setup"), function() M.begin(); ctx.redraw() end, { width = 220, primary = true, tooltip = M.saveTip() }),
+			ui.text(current, kept and ui.MUTED or ui.AMBER),
+		}
 	end
 	return list.render(ctx.st, {
 		items = shown.list,
 		key = function(s) return s.id end, -- a new name moves a setup in the list
 		columns = 1,
-		help = ui.wrap(help, 150),
-		tools = {
-			ui.field(typed, function(v) typed = v; ctx.redraw() end, { width = 260, maxLength = setups.NAME, placeholder = tr("Name of the new setup"), live = true }),
-			ui.button(tr("Save as a new setup"), saveNew, { width = 220, primary = true, enabled = typed:find("%S") ~= nil,
-				tooltip = tr("Keeps the settings of this window, also changes you have not saved yet.") }),
+		search = #shown.list > list.ROWS,
+		help = ui.wrap(tr("A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game."), 150),
+		tools = tools,
+		foot = {
+			ui.gap(1, 12),
 			ui.button(tr("Open the folder"), function() if not setups.openFolder() then failed() end end, { width = 180,
 				tooltip = ui.wrap(tr("Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.", { prefix = setups.PREFIX })
 					.. " " .. tr("Only add files from people you trust."), 70) }),
@@ -117,7 +144,7 @@ function M.render(ctx)
 					ctx.redraw()
 				end, { tooltip = ui.wrap(tr("A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs."), 70) }))
 			end),
-			list.cell(tr("In this window"), 220, function(s)
+			list.cell("", 220, function(s)
 				return ui.block({ size = { 220, -1 } }, load(s))
 			end),
 			list.cell("", 160, function(s) return s.fixed and overwrite(s) or ui.block({ size = { 160, -1 } }, overwrite(s)) end),

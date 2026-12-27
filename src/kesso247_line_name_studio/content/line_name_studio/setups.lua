@@ -113,6 +113,9 @@ local function freeName(name, modderName, but)
 	return free(name, " ", names, setups.NAME)
 end
 
+--- A name nobody has yet, to start from: base, base 2 ...
+function setups.suggest(base, modderName) return freeName(base, modderName) end
+
 --- Keeps settings s as a new setup. modderName: what the list calls Modder's choice. Returns its name, or nil when the
 -- name is empty or the game did not write the file.
 function setups.saveAs(name, s, modderName)

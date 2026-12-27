@@ -135,9 +135,10 @@ end
 --   items, fields (columns, see above), help (a line under the search),
 --   columns (blocks of rows side by side, 2 unless given),
 --   key(item) (what tells an item from the others, for lists that sort themselves anew while they are searched),
+--   search (false: no search field),
 --   group(item) (a gap where it changes), tools (widgets next to the search), foot (widgets below).
 function list.render(st, spec)
-	local search = st.search:old() or ""
+	local search = spec.search ~= false and st.search:old() or ""
 	local needle = text.key(text.trim(search))
 	local hits = found(spec.items, spec.fields, needle, spec.key)
 	local columns = spec.columns or 2
@@ -145,9 +146,14 @@ function list.render(st, spec)
 	local pages = math.max(1, math.ceil(#hits / per))
 	local page = math.max(1, math.min(pages, st.page:old() or 1))
 
-	local top = { ui.field(search, function(v) st.search:set(v); st.page:set(1) end,
-		{ width = 260, placeholder = tr("Search"), live = true }) }
-	local function add(node) top[#top + 1] = ui.gap(16, 1); top[#top + 1] = node end
+	local top = {}
+	local function add(node)
+		if #top > 0 then top[#top + 1] = ui.gap(16, 1) end
+		top[#top + 1] = node
+	end
+	if spec.search ~= false then
+		add(ui.field(search, function(v) st.search:set(v); st.page:set(1) end, { width = 260, placeholder = tr("Search"), live = true }))
+	end
 	for _i, node in ipairs(spec.tools or {}) do add(node) end
 	if pages > 1 then add(pager(st, page, pages)) end
 

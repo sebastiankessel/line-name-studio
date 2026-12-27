@@ -380,7 +380,6 @@ T.update({
     "Save as a new setup": "새 구성으로 저장",
     "Name of the new setup": "새 구성의 이름",
     "For new games": "새 게임용",
-    "In this window": "이 창",
     "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name}: 불러왔습니다. '저장하고 모든 노선 이름 바꾸기'를 누르면 노선이 바뀝니다.",
     "Part of the mod. To change it, load it and save it under another name.": "모드에 포함된 구성입니다. 바꾸려면 불러온 다음 다른 이름으로 저장하세요.",
     "{name} now has the settings of this window.": "{name}: 이제 이 창의 설정이 들어 있습니다.",
@@ -393,4 +392,8 @@ T.update({
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "각 구성은 이름이 {prefix}(으)로 시작하는 파일입니다. 다른 플레이어에게 보내거나, 받은 파일을 이 폴더에 넣고 이 탭을 다시 여세요.",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "모드를 처음 쓰는 게임은 이 구성으로 시작합니다. 그 게임에서는 '모든 게임에 같은 설정 사용'이 꺼져 있어 다른 게임의 설정은 그대로입니다.",
     "Only add files from people you trust.": "믿을 수 있는 사람의 파일만 넣으세요.",
+    "Save": "저장",
+    "My setup": "내 구성",
+    "Your current settings are not saved as a setup.": "현재 설정은 구성으로 저장되지 않았습니다.",
+    "Your current settings are the setup {name}.": "현재 설정은 '{name}' 구성과 같습니다.",
 })

@@ -380,7 +380,6 @@ T.update({
     "Save as a new setup": "Сохранить как новый",
     "Name of the new setup": "Название нового набора",
     "For new games": "Для новых игр",
-    "In this window": "В этом окне",
     "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name}: загружено. Маршруты изменятся, когда вы нажмёте «Сохранить и переименовать все».",
     "Part of the mod. To change it, load it and save it under another name.": "Часть мода. Чтобы изменить, загрузите его и сохраните под другим названием.",
     "{name} now has the settings of this window.": "{name}: теперь здесь настройки из этого окна.",
@@ -393,4 +392,8 @@ T.update({
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Каждый набор — это файл, название которого начинается с {prefix}. Отправьте его другому игроку или положите полученный файл в эту папку и снова откройте эту вкладку.",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Игра, в которой мод новый, начинается с этого набора. «Одни настройки во всех играх» там выключено, поэтому другие игры сохраняют свои настройки.",
     "Only add files from people you trust.": "Добавляйте файлы только от людей, которым доверяете.",
+    "Save": "Сохранить",
+    "My setup": "Мой набор",
+    "Your current settings are not saved as a setup.": "Текущие настройки не сохранены как набор.",
+    "Your current settings are the setup {name}.": "Текущие настройки — это набор {name}.",
 })

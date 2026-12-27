@@ -380,7 +380,6 @@ T.update({
     "Save as a new setup": "Opslaan als nieuwe",
     "Name of the new setup": "Naam van de nieuwe configuratie",
     "For new games": "Voor nieuwe spellen",
-    "In this window": "In dit venster",
     "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name} is geladen. Je lijnen veranderen als je op Opslaan en alles hernoemen drukt.",
     "Part of the mod. To change it, load it and save it under another name.": "Hoort bij de mod. Wil je hem wijzigen, laad hem dan en sla hem op onder een andere naam.",
     "{name} now has the settings of this window.": "{name} heeft nu de instellingen van dit venster.",
@@ -393,4 +392,8 @@ T.update({
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Elke configuratie is een bestand waarvan de naam begint met {prefix}. Stuur het naar een andere speler, of zet een ontvangen bestand in deze map en open dit tabblad opnieuw.",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Een spel dat nieuw is voor de mod begint met deze configuratie. Dezelfde instellingen in elk spel staat daar uit, dus je andere spellen houden de hunne.",
     "Only add files from people you trust.": "Voeg alleen bestanden toe van mensen die je vertrouwt.",
+    "Save": "Opslaan",
+    "My setup": "Mijn configuratie",
+    "Your current settings are not saved as a setup.": "Je huidige instellingen zijn niet als configuratie opgeslagen.",
+    "Your current settings are the setup {name}.": "Je huidige instellingen zijn de configuratie {name}.",
 })

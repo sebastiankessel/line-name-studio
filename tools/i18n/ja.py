@@ -380,7 +380,6 @@ T.update({
     "Save as a new setup": "新しい構成として保存",
     "Name of the new setup": "新しい構成の名前",
     "For new games": "新しいゲーム用",
-    "In this window": "このウィンドウ",
     "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name}を読み込みました。「保存してすべての名前を変更」を押すと路線が変わります。",
     "Part of the mod. To change it, load it and save it under another name.": "Modの一部です。変更するには、読み込んでから別の名前で保存してください。",
     "{name} now has the settings of this window.": "{name}をこのウィンドウの設定で上書きしました。",
@@ -393,4 +392,8 @@ T.update({
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "構成は、名前が{prefix}で始まるファイルです。ほかのプレイヤーに送ることも、受け取ったファイルをこのフォルダーに入れてこのタブを開き直すこともできます。",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "このModを初めて使うゲームは、この構成で始まります。そこでは「すべてのゲームで同じ設定を使う」がオフになり、ほかのゲームの設定は変わりません。",
     "Only add files from people you trust.": "信頼できる人のファイルだけを入れてください。",
+    "Save": "保存",
+    "My setup": "マイ構成",
+    "Your current settings are not saved as a setup.": "現在の設定は構成として保存されていません。",
+    "Your current settings are the setup {name}.": "現在の設定は構成「{name}」と同じです。",
 })

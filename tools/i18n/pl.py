@@ -380,7 +380,6 @@ T.update({
     "Save as a new setup": "Zapisz jako nową",
     "Name of the new setup": "Nazwa nowej konfiguracji",
     "For new games": "Dla nowych gier",
-    "In this window": "W tym oknie",
     "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name}: wczytano. Linie zmienią się, gdy naciśniesz Zapisz i zmień wszystkie nazwy.",
     "Part of the mod. To change it, load it and save it under another name.": "Część moda. Aby ją zmienić, wczytaj ją i zapisz pod inną nazwą.",
     "{name} now has the settings of this window.": "{name} ma teraz ustawienia z tego okna.",
@@ -393,4 +392,8 @@ T.update({
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Każda konfiguracja to plik o nazwie zaczynającej się od {prefix}. Wyślij go innemu graczowi albo umieść otrzymany plik w tym folderze i otwórz tę kartę ponownie.",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Gra, w której mod jest nowy, zaczyna z tą konfiguracją. Opcja Te same ustawienia w każdej grze jest tam wyłączona, więc inne gry zachowują swoje.",
     "Only add files from people you trust.": "Dodawaj tylko pliki od osób, którym ufasz.",
+    "Save": "Zapisz",
+    "My setup": "Moja konfiguracja",
+    "Your current settings are not saved as a setup.": "Bieżące ustawienia nie są zapisane jako konfiguracja.",
+    "Your current settings are the setup {name}.": "Bieżące ustawienia to konfiguracja {name}.",
 })

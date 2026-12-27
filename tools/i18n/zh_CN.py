@@ -380,7 +380,6 @@ T.update({
     "Save as a new setup": "保存为新方案",
     "Name of the new setup": "新方案的名称",
     "For new games": "用于新游戏",
-    "In this window": "在此窗口中",
     "{name} is loaded. Your lines change when you press Save and rename all lines.": "已载入{name}。点击“保存并重命名所有线路”后，线路才会改变。",
     "Part of the mod. To change it, load it and save it under another name.": "模组自带。如需修改，请先载入，再以其他名称保存。",
     "{name} now has the settings of this window.": "{name}现在使用此窗口中的设置。",
@@ -393,4 +392,8 @@ T.update({
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "每个方案都是一个名称以 {prefix} 开头的文件。你可以把它发给其他玩家，也可以把收到的文件放入此文件夹，然后重新打开此标签页。",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "首次使用本模组的游戏会以此方案开始。该游戏中“所有游戏使用相同设置”为关闭状态，因此你的其他游戏会保留各自的设置。",
     "Only add files from people you trust.": "请只加入你信任的人提供的文件。",
+    "Save": "保存",
+    "My setup": "我的方案",
+    "Your current settings are not saved as a setup.": "当前设置尚未保存为方案。",
+    "Your current settings are the setup {name}.": "当前设置就是方案“{name}”。",
 })

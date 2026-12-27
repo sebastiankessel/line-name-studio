@@ -243,12 +243,21 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			tabRow[#tabRow + 1] = ui.button(ui.text(tr(t.label), selected and ui.WHITE or ui.MUTED), function()
 				tab:set(t.key); sel:set(1); confirm:set(false); confirmDiscard:set(false); repick:set(false)
 				locks:set(nil); page:set(1); search:set("")
-				tabSetups.refresh()
+				tabSetups.reset()
 			end, { class = selected and "lns-tab-on" or "lns-tab", width = 150 })
 		end
 
 		local body
 		local which = tab:old()
+		if which ~= "setups" then -- there the tab has the button itself
+			tabRow[#tabRow + 1] = ui.gap(8, 1)
+			tabRow[#tabRow + 1] = ui.button(tr("Save as a new setup"), function()
+				ui.commitTyping()
+				tab:set("setups"); sel:set(1); confirm:set(false); confirmDiscard:set(false); repick:set(false)
+				locks:set(nil); page:set(1); search:set("")
+				tabSetups.reset(); tabSetups.begin()
+			end, { width = 205, tooltip = tabSetups.saveTip() })
+		end
 		if which == "vehicles" then ctx.mode = "vehicle"; body = tabNames.render(ctx)
 		elseif which == "short" then body = tabShort.render(ctx)
 		elseif which == "colors" then body = tabColors.render(ctx)
@@ -357,7 +366,7 @@ function studio.open()
 	end
 	naming.clearCache()
 	tabShort.clearTowns()
-	tabSetups.refresh()
+	tabSetups.reset()
 	counted.draft = nil
 	store.data()
 	session.nonce = session.nonce + 1

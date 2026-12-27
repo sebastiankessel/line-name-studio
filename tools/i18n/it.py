@@ -380,7 +380,6 @@ T.update({
     "Save as a new setup": "Salva come nuova",
     "Name of the new setup": "Nome della nuova configurazione",
     "For new games": "Per nuove partite",
-    "In this window": "In questa finestra",
     "{name} is loaded. Your lines change when you press Save and rename all lines.": "{name}: caricata. Le tue linee cambiano quando premi Salva e rinomina tutte.",
     "Part of the mod. To change it, load it and save it under another name.": "Fa parte del mod. Per modificarla, caricala e salvala con un altro nome.",
     "{name} now has the settings of this window.": "{name} ora ha le impostazioni di questa finestra.",
@@ -393,4 +392,8 @@ T.update({
     "Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.": "Ogni configurazione è un file il cui nome inizia con {prefix}. Invialo a un altro giocatore, oppure metti in questa cartella un file ricevuto e riapri questa scheda.",
     "A game that is new to the mod starts with this setup. Same settings in every game is off there, so your other games keep theirs.": "Una partita nuova per il mod inizia con questa configurazione. Lì Stesse impostazioni in ogni partita è disattivato, quindi le altre partite mantengono le loro.",
     "Only add files from people you trust.": "Aggiungi solo file di persone di cui ti fidi.",
+    "Save": "Salva",
+    "My setup": "La mia configurazione",
+    "Your current settings are not saved as a setup.": "Le impostazioni attuali non sono salvate come configurazione.",
+    "Your current settings are the setup {name}.": "Le impostazioni attuali sono la configurazione {name}.",
 })

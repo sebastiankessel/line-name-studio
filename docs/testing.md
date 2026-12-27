@@ -335,7 +335,7 @@ Use a copy of a save. The files are in `mod_presets/` of the game's local folder
 - [ ] S1. The studio has a **Setups** tab. Its list starts with **Modder's choice**, which has no Overwrite and no Delete button.
 - [ ] S2. **Load** on Modder's choice: the other tabs show its patterns and the SW role (Roles and names, Roles). No line changes
       until **Save and rename all lines**; **Discard changes** goes back.
-- [ ] S3. Type a name, **Save as a new setup**: it is in the list, says **Loaded**, and a file `kesso247_names_<name>.lua` is in the folder.
+- [ ] S3. On any tab, **Save as a new setup** (right of the tabs) opens Setups with a name filled in. Change it or not, **Save**: it is in the list, says **Loaded**, and a file `kesso247_names_<name>.lua` is in the folder.
 - [ ] S4. Rename it in the list, change something on another tab, **Overwrite** (two clicks), then load Modder's choice and load
       yours again: the change is there.
 - [ ] S5. With an unsaved change that no setup has, **Load** first says **Drop my changes**.
