@@ -1,4 +1,4 @@
---- The setup "Modder's choice": the settings of Kesso247's own game, taken from the save on 2026-12-25. It is part of
+--- The setup "Kesso's choice": the settings of Kesso247's own game, taken from the save on 2026-12-25. It is part of
 -- the mod, so players can load it but not change it (setups.lua).
 return {
 	cargo = {},

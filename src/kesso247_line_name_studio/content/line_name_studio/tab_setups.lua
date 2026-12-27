@@ -1,4 +1,4 @@
---- The Setups tab: named copies of the settings (setups.lua). Load puts one into the window; like every other change
+--- The Personal Setups tab: named copies of the settings (setups.lua). Load puts one into the window; like every other change
 -- there, it reaches the lines with Save and rename all lines.
 local MOD = "kesso247_line_name_studio"
 local ui = require(MOD .. "::/line_name_studio/ui.lua")
@@ -20,16 +20,23 @@ function M.refresh() seen = nil end
 function M.reset() typed = nil; M.refresh() end
 
 --- Asks for the name of a new setup, with one filled in.
-function M.begin() typed = setups.suggest(tr("My setup"), tr("Modder's choice")) end
+function M.begin() typed = setups.suggest(tr("My setup"), tr("Kesso's choice")) end
 
 function M.saveTip() return tr("Keeps the settings of this window, also changes you have not saved yet.") end
 
 function M.render(ctx)
 	local d, confirm = ctx.d, ctx.st.confirm
-	if seen == nil then seen = { list = setups.list(), default = setups.default() } end
+	if seen == nil then seen = { list = setups.list(), default = setups.default(), others = store.others() } end
 	local shown = seen
 	local default = shown.default
-	local function nameOf(s) return s.fixed and tr("Modder's choice") or s.name end
+	-- what the other games share, while this game keeps its settings to itself: loading it joins them
+	local others = shown.others and not d.auto.shared and { id = "shared", fixed = true, shared = true, v = tonumber(shown.others.v) or 1, settings = shown.others.settings } or nil
+	local items = {}
+	for i, s in ipairs(shown.list) do
+		items[#items + 1] = s
+		if i == 1 then items[#items + 1] = others end
+	end
+	local function nameOf(s) return s.shared and tr("Settings of my other games") or s.fixed and tr("Kesso's choice") or s.name end
 	local function failed() ctx.note({ text = tr("Could not save your changes. See stdout.txt."), color = ui.RED }) end
 	local function said(ok, message)
 		M.refresh()
@@ -54,25 +61,33 @@ function M.render(ctx)
 		same[s.id] = setups.matches(d, s)
 		kept = kept or same[s.id]
 	end
-	local risky = not kept and (ctx.unsaved or store.draft() ~= nil)
+	kept = kept or others ~= nil and setups.matches(d, others)
+	local plain = setups.matches(d, setups.NONE) -- the mod's defaults: nothing to lose, nothing to go back from
+	local risky = not kept and not plain and (ctx.unsaved or store.draft() ~= nil)
 
 	local tip = risky and tr("You have unsaved changes.") or nil
 	if d.auto.shared then
 		tip = ui.wrap((tip and tip .. " " or "") .. tr("Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Options tab."), 70)
 	end
 
+	local function put(s)
+		ctx.update(function(x)
+			local new = setups.apply(x, s)
+			for k in pairs(x) do x[k] = nil end
+			for k, v in pairs(new) do x[k] = v end
+			if s.shared then x.auto.shared = true end
+		end)
+	end
 	local function load(s)
 		if same[s.id] then return ui.text(tr("Loaded"), ui.GREEN) end
 		return twice("load " .. s.id, tr("Load"), tr("Drop my changes"), risky, function()
-			ctx.update(function(x)
-				local new = setups.apply(x, s)
-				for k in pairs(x) do x[k] = nil end
-				for k, v in pairs(new) do x[k] = v end
-			end)
-			ctx.note({ text = tr("{name} is loaded. Your lines change when you press Save and rename all lines.", { name = nameOf(s) }), color = ui.GREEN })
+			put(s)
+			ctx.note({ text = s.shared and tr("This game has the settings of your other games. Your lines change when you press Save and rename all lines.")
+				or tr("{name} is loaded. Your lines change when you press Save and rename all lines.", { name = nameOf(s) }), color = ui.GREEN })
 		end, { width = 180, tooltip = tip })
 	end
 	local function overwrite(s)
+		if s.shared then return ui.small(ui.wrap(tr("Loading them also turns on Same settings in every game."), 60), ui.MUTED) end
 		if s.fixed then return ui.small(ui.wrap(tr("Part of the mod. To change it, load it and save it under another name."), 60), ui.MUTED) end
 		return twice("save " .. s.id, tr("Overwrite"), tr("Click again"), true, function()
 			said(setups.overwrite(s, ctx.current()), tr("{name} now has the settings of this window.", { name = nameOf(s) }))
@@ -87,7 +102,7 @@ function M.render(ctx)
 
 	local function saveNew()
 		local s = ctx.current()
-		local name = setups.saveAs(typed, s, tr("Modder's choice"))
+		local name = setups.saveAs(typed, s, tr("Kesso's choice"))
 		if name then
 			typed = nil
 			ctx.note({ text = tr("{name} is saved. You can load it in every game.", { name = name }), color = ui.GREEN })
@@ -106,32 +121,38 @@ function M.render(ctx)
 			ui.button(tr("Cancel"), function() typed = nil; ctx.redraw() end, { width = 110 }),
 		}
 	else
-		local current = tr("Your current settings are not saved as a setup.")
+		local current = plain and tr("Your current settings are the default settings.") or tr("Your current settings are not saved as a setup.")
 		for _i, s in ipairs(shown.list) do
 			if same[s.id] then current = tr("Your current settings are the setup {name}.", { name = nameOf(s) }); break end
 		end
 		tools = {
 			ui.button(tr("Save as a new setup"), function() M.begin(); ctx.redraw() end, { width = 220, primary = true, tooltip = M.saveTip() }),
-			ui.text(current, kept and ui.MUTED or ui.AMBER),
+			-- a loaded setup is taken off here; it also works after the player changed something in it
+			twice("defaults", tr("Back to the default settings"), tr("Drop my changes"), risky, function()
+				put(setups.NONE)
+				ctx.note({ text = tr("The default settings are back. Your lines change when you press Save and rename all lines."), color = ui.GREEN })
+			end, { width = 280, enabled = not plain, tooltip = ui.wrap(tr("Takes a loaded setup off. The setup stays in the list.") .. (tip and " " .. tip:gsub("\n", " ") or ""), 70) }),
+			ui.text(current, (kept or plain) and ui.MUTED or ui.AMBER),
 		}
 	end
 	return list.render(ctx.st, {
-		items = shown.list,
+		items = items,
 		key = function(s) return s.id end, -- a new name moves a setup in the list
 		columns = 1,
-		search = #shown.list > list.ROWS,
+		search = #items > list.ROWS,
 		help = ui.wrap(tr("A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game."), 150),
 		tools = tools,
 		fields = {
 			{ label = tr("Setup"), space = 330, value = nameOf, cell = function(s)
 				if s.fixed then return ui.text(nameOf(s), ui.WHITE, { width = 330 }) end
 				return ui.hbox({ ui.field(s.name, function(v)
-					if not setups.rename(s, v, tr("Modder's choice")) then failed() end
+					if not setups.rename(s, v, tr("Kesso's choice")) then failed() end
 					M.refresh()
 					ctx.redraw()
 				end, { width = 300, maxLength = setups.NAME }), ui.gap(24, 1) })
 			end },
 			list.cell(tr("For new games"), 180, function(s)
+				if s.shared then return ui.gap(180, 1) end
 				return ui.block({ size = { 180, -1 } }, ui.toggle("", default == s.id, function(on)
 					if not setups.setDefault(on and s.id or nil) then failed() end
 					M.refresh()

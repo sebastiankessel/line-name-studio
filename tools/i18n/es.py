@@ -357,9 +357,8 @@ T.update({
 
 # 2.2: setups
 T.update({
-    "Setups": "Configuraciones",
+    "Personal Setups": "Configuraciones personales",
     "Setup": "Configuración",
-    "Modder's choice": "Elección del modder",
     "Loaded": "Cargada",
     "Load": "Cargar",
     "Drop my changes": "Descartar mis cambios",
@@ -383,4 +382,17 @@ T.update({
     "My setup": "Mi configuración",
     "Your current settings are not saved as a setup.": "Tus ajustes actuales no están guardados como configuración.",
     "Your current settings are the setup {name}.": "Tus ajustes actuales son la configuración {name}.",
+    "Kesso's choice": "Elección de Kesso",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Personal Setups tab.": "¿Quieres empezar con {name}, la configuración con la que juega el autor de este mod? Si no, el mod empieza con sus ajustes predeterminados. Puedes cambiarlo más tarde en la pestaña Configuraciones personales.",
+    "Yes, load {name}": "Sí, cargar {name}",
+    "Use the settings of my other games": "Usar los ajustes de mis otras partidas",
+    "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "Esta partida tiene los ajustes de tus otras partidas. Tus líneas cambian cuando pulsas Guardar y renombrar todas.",
+    "No, start with the default settings": "No, empezar con los ajustes predeterminados",
+    "Your current settings are the default settings.": "Tus ajustes actuales son los predeterminados.",
+    "Back to the default settings": "Volver a los predeterminados",
+    "The default settings are back. Your lines change when you press Save and rename all lines.": "Los ajustes predeterminados están de vuelta. Tus líneas cambian cuando pulsas Guardar y renombrar todas.",
+    "Takes a loaded setup off. The setup stays in the list.": "Quita una configuración cargada. La configuración sigue en la lista.",
+    "Settings of my other games": "Ajustes de mis otras partidas",
+    "Loading them also turns on Same settings in every game.": "Al cargarlos también se activa Mismos ajustes en todas las partidas.",
+    "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "Ya guardaste ajustes en esta partida. Para cargar una configuración, usa la pestaña Configuraciones personales.",
 })

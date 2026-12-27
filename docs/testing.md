@@ -334,20 +334,32 @@ Use a copy of a save. The files are in `mod_presets/` of the game's local folder
 
 2026-12-27: Seb tested 2.2 in the game and approved it ("tested properly"), without going through the boxes one by one.
 
-- [ ] S1. The studio has a **Setups** tab. Its list starts with **Modder's choice**, which has no Overwrite and no Delete button.
-- [ ] S2. **Load** on Modder's choice: the other tabs show its patterns and the SW role (Roles and names, Roles). No line changes
+- [ ] S1. The studio has a **Personal Setups** tab. Its list starts with **Kesso's choice**, which has no Overwrite and no Delete button.
+- [ ] S2. **Load** on Kesso's choice: the other tabs show its patterns and the SW role (Roles and names, Roles). No line changes
       until **Save and rename all lines**; **Discard changes** goes back.
-- [ ] S3. On any tab, **Save as a new setup** (right of the tabs) opens Setups with a name filled in. Change it or not, **Save**: it is in the list, says **Loaded**, and a file `kesso247_names_<name>.lua` is in the folder.
-- [ ] S4. Rename it in the list, change something on another tab, **Overwrite** (two clicks), then load Modder's choice and load
+- [ ] S3. On any tab, **Save as a new setup** (right of the tabs) opens Personal Setups with a name filled in. Change it or not, **Save**: it is in the list, says **Loaded**, and a file `kesso247_names_<name>.lua` is in the folder.
+- [ ] S4. Rename it in the list, change something on another tab, **Overwrite** (two clicks), then load Kesso's choice and load
       yours again: the change is there.
 - [ ] S5. With an unsaved change that no setup has, **Load** first says **Drop my changes**.
 - [ ] S6. Quit the game, start it, load another save: your setups are in its list.
 - [ ] S7. Tick **For new games** on one setup, then start a new game: its studio has that setup from the start, and
       Options, **Same settings in every game** is off there. Untick it: the next new game is as before.
-- [ ] S8. Copy a setup file under another name that starts with `kesso247_names_`, click the Setups tab again: it is in the list.
+- [ ] S8. Copy a setup file under another name that starts with `kesso247_names_`, click the Personal Setups tab again: it is in the list.
 - [ ] S9. **Delete** (two clicks): the file is gone, and games that used the setup keep their settings.
 - [ ] S10. `stdout.txt` has no `failed`, `could not` or `could no load` lines of this mod.
 - [ ] S11. Without K247 Control Panel: Tools has Refresh and Locks, Options has the five switches. All tabs and Save as
       a new setup fit in one row.
 - [ ] S12. With K247 Control Panel: Options has a small icon, and a click opens the panel on this mod's page. The window
       stays on the tab it was on. Turn a switch off there, load another tab here: nothing is unsaved.
+
+Revision 12 (new games, Kesso's choice):
+
+- [ ] S13. No setup ticked under **For new games**. Start a new game: after some seconds a window offers Kesso's choice, and
+      the settings of your other games when they share theirs. **Yes** loads it (the studio has the SW role); **No**
+      leaves the default settings. The window does not come back when the game is loaded again.
+- [ ] S14. The same in an old save that never had the mod: the window has the offer and the locks, and no name changes.
+- [ ] S15. With a setup ticked under **For new games**, a new game starts with it and no window offers another.
+- [ ] S16. Personal Setups, **Load**, then **Back to the default settings**: the other tabs have the defaults, and the setup is
+      still in the list. After Save and rename all lines, the lines follow.
+- [ ] S17. In a game that keeps its settings to itself, while other games share theirs: the Personal Setups list has **Settings of my
+      other games**. Load it, then Save and rename all lines: both games have the same settings.

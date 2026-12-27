@@ -1,4 +1,4 @@
---- The Line Name Studio window: six tabs (Line names, Vehicle names, Roles and names, Colors, Setups, Settings) over one
+--- The Line Name Studio window: seven tabs (Line names, Vehicle names, Roles and names, Colors, Personal Setups, Tools, Options) over one
 -- draft of the settings, and the footer with Save. Nothing changes in the game until Save and rename.
 -- The draft outlives the window: right-click and Esc close it, and the next opening goes on from there.
 -- Save without renaming keeps the draft in the save too (store.saveDraft).
@@ -50,6 +50,10 @@ store.onSwitch = function(section, key, on)
 end
 
 -- so does a block added in the line window
+store.onBegin = function(drop)
+	if drop then session.draft = nil end
+	return session.draft ~= nil and not settings.same(session.draft, store.draft() or store.settings())
+end
 store.onEdit = function(fn)
 	if session.draft then
 		local copy = settings.copy(session.draft)
@@ -153,7 +157,7 @@ local TABS = {
 	{ key = "vehicles", label = "Vehicle names" },
 	{ key = "short", label = "Roles and names" },
 	{ key = "colors", label = "Colors" },
-	{ key = "setups", label = "Setups" },
+	{ key = "setups", label = "Personal Setups" },
 	{ key = "tools", label = "Tools" },
 	{ key = "options", label = "Options" },
 }
