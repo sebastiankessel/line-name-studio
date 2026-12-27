@@ -330,7 +330,7 @@ one. A line is a loop only when the straight way from its last stop to its first
 
 ## S. Version 2.2: setups (not run in the game yet)
 
-Use a copy of a save. The files are in `mod_presets/` of the game's local folder (`Open the folder`).
+Use a copy of a save. The files are in `mod_presets/` of the game's local folder.
 
 - [ ] S1. The studio has a **Setups** tab. Its list starts with **Modder's choice**, which has no Overwrite and no Delete button.
 - [ ] S2. **Load** on Modder's choice: the other tabs show its patterns and the SW role (Roles and names, Roles). No line changes

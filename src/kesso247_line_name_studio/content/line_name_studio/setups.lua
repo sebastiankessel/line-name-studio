@@ -180,11 +180,4 @@ function setups.start()
 	return s
 end
 
---- Opens the folder with the files.
-function setups.openFolder()
-	local ok, err = pcall(function() app.openUserDataSubFolder(setups.DIR) end)
-	if not ok then log.once("could not open the folder: " .. tostring(err)) end
-	return ok
-end
-
 return setups

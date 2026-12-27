@@ -122,12 +122,6 @@ function M.render(ctx)
 		search = #shown.list > list.ROWS,
 		help = ui.wrap(tr("A setup holds your patterns, roles, rules, short names, words, colors and switches. Every game can load it. Town short names stay in each game."), 150),
 		tools = tools,
-		foot = {
-			ui.gap(1, 12),
-			ui.button(tr("Open the folder"), function() if not setups.openFolder() then failed() end end, { width = 180,
-				tooltip = ui.wrap(tr("Each setup is a file whose name starts with {prefix}. Send it to another player, or put one you got into this folder and open this tab again.", { prefix = setups.PREFIX })
-					.. " " .. tr("Only add files from people you trust."), 70) }),
-		},
 		fields = {
 			{ label = tr("Setup"), space = 330, value = nameOf, cell = function(s)
 				if s.fixed then return ui.text(nameOf(s), ui.WHITE, { width = 330 }) end
