@@ -30,7 +30,8 @@ function data()
 	add("ScrollArea!lns-name-view ScrollBar!horizontal", { size = { -1, 0 }, minSize = { 0, 0 }, maxSize = { -1, 0 }, margin = { 0, 0, 0, 0 } })
 	add("ImageView!lns-loop", { size = { 14, 14 }, margin = { 0, 3, 0, 3 }, padding = { 0, 0, 0, 0 } })
 	add("ImageView!lns-last", { size = { 14, 14 }, margin = { 0, 0, 0, 3 }, padding = { 0, 0, 0, 0 } })
-	add("TextView!lns-ruler", { margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
+	add("TextView!lns-twin", { size = { -1, 1 }, alphaScale = 0, gravity = { 0, 0 }, margin = { 0, 0, 0, 0 }, padding = { 0, 1, 0, 1 } })
+	add("ImageView!lns-ruler", { alphaScale = 0, margin = { 0, 0, 0, 0 }, padding = { 0, 0, 0, 0 } })
 	-- Buttons (ui.button). A fill lighter than the window and an edge around it, so a button looks like
 	-- one before the mouse is on it. Fixed colors, from the game's palette, so they never go missing.
 	local button = { fill = { 0.263, 0.306, 0.349, 1 }, edge = { 0.451, 0.537, 0.627, 1 } }

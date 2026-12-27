@@ -17,6 +17,7 @@
         "line_name_studio/levels.lua",
         "line_name_studio/list_view.lua",
         "line_name_studio/log.lua",
+        "line_name_studio/looks.lua",
         "line_name_studio/loop_ccw@2x.tga",
         "line_name_studio/loop_cw@2x.tga",
         "line_name_studio/name_cell.lua",

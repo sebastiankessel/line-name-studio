@@ -27,6 +27,15 @@ row with its own and drawing pictures there; the stored name stays plain text.
    Then an arrow name, or a name with the mouse on it, is drawn in a ScrollArea of that width, and
    `glide.lua` moves it (seen working on 2026-12-22). An arrow at the end of the name stands next to the
    ScrollArea, so it always shows. When nothing can be measured, the plain text stays.
+   The room can change later, when Line Insights or SJ Line Manager UI shows or hides columns. An arrow name looks
+   at it twice a second and follows it after two equal looks; nothing runs on each frame. A cut name has a hidden copy of
+   the plain name under it, one pixel high, because its ScrollArea has a fixed width (measured in the game on
+   2026-12-27: the copy went 643, 503, 643 with the columns). A name that fits has no copy, since that would take
+   more room than the name needs; there the places of its first and last piece tell when the row squeezes it.
+   The game tells no places from a timer ("API is currently restricted"), so the timers leave their look to
+   `looks.lua`, which the step of the mod's button runs. The rulers are pictures: an empty TextView of 32 pixels comes
+   out about 33.8 wide, which made every long name stop 5% short of its end (also in 2.2.0).
+   Nodes that are no longer shown are never measured: the game can answer with the width of another node.
 5. The arrows (`loop_cw@2x.tga`, `loop_ccw@2x.tga`) come from `tools/art/make_arrows.py`. Nothing is
    copied from Visual Auto Namer or Line Roles.
 6. Two switches in Settings, Line Manager, both on by default.
