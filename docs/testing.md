@@ -150,6 +150,8 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       them; the other lines have ours.
 - [ ] I11. The Argentina save (196 lines): the Line Manager opens and scrolls as fast as before.
 
+2026-12-27: Seb tested the build of 2.2.1 with the arrow name below ("works perfect"), without going through the boxes one by one.
+
 A name follows the room of its row (the row must be full: use an arrow name of about 110 letters, since SJ Line
 Manager UI widens the window for shorter ones; leave without saving afterwards):
 
