@@ -3,7 +3,7 @@
 Only the latest version, with its type (major, minor, patch); older entries are in git history. The
 mod's name shows only X.Y; the full vX.Y.Z goes here and in each description's changelog.
 
-## v2.2.0 (minor), revision 12
+## v2.2.0 (minor), revision 12, uploaded 2026-12-27
 
 - A Personal Setups tab. Save your settings under a name, keep as many setups as you like, and load them in any game.
 - Kesso's choice, a setup with the settings I play with, my subway role included. You can load it and save your own version of it.
