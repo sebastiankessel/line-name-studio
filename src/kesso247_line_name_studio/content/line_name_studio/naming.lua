@@ -13,6 +13,7 @@ local settings = require(MOD .. "::/line_name_studio/settings.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local text = require(MOD .. "::/line_name_studio/text.lua")
+local undo = require(MOD .. "::/line_name_studio/undo.lua")
 
 local naming = {}
 
@@ -471,6 +472,10 @@ naming.PARTS_PER_LOOK = 5 -- vehicles of a line checked for it per look: the par
 naming.NOTES_PER_LOOK = 10 -- vehicles seen for the first time that are noted for it per look
 local partsAt = {} -- by line: the vehicle checked last
 
+-- Vehicles whose name is still to be checked (nameDue): { bought = when its oldest part was bought }, and for one the
+-- player replaced also replaced = true, model = the name of the model it was.
+local due = {}
+
 -- Paints vehicles; the ones that have the color already get no command.
 local function paint(vehicles, hex)
 	local r, g, b = roles.rgb(hex)
@@ -510,6 +515,7 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName, lineColor, joi
 	local write = s.vehicle.on and vehicleNamer(entity, f, rec, s, lang, lineName)
 	for i, v in ipairs(vehicles) do
 		if write then nameVehicle(v, write(i, facts.vehicleInfo(v))) end
+		due[v] = nil
 		if not before:find("," .. tostring(v) .. ",", 1, true) then toPaint[#toPaint + 1] = v end
 	end
 	if rec.colorLock or s.colors.vehicle ~= "line" then rec.vcol = nil end
@@ -540,24 +546,36 @@ local function readForVehicles(entity, rec)
 	return f
 end
 
--- Names vehicles the player replaced: they have another year and model now. at: their places in the line's list.
--- Returns false when the line can't be read this time.
-local function nameReplaced(entity, rec, vehicles, at)
-	local f = readForVehicles(entity, rec)
-	if f == nil then return false end
-	local s, lang, lineName = store.settings(), i18n.lang(), facts.name(entity)
-	local write, pattern = vehicleNamer(entity, f, rec, s, lang, lineName)
-	local names, taken = {}, {}
-	for _i, i in ipairs(at) do names[i] = write(i, facts.vehicleInfo(vehicles[i])) end
-	if blocks.has(pattern, "vehicle_number") then
-		for i, v in ipairs(vehicles) do if names[i] == nil then taken[facts.name(v) or ""] = true end end
+-- The place a vehicle's name was written for, when it is just what the mod writes for that place with any year; nil
+-- when it is another name. i: the place to try first; model: the model the name was written for.
+local function writtenPlace(write, name, i, model, count)
+	local function fits(place)
+		for year in name:gmatch("%d+") do
+			if write(place, { model = model, year = year }) == name then return true end
+		end
+		return write(place, { model = model }) == name
 	end
-	for _i, i in ipairs(at) do
-		-- the game lists the vehicles in another order than when they got their numbers: all get theirs again
-		if taken[names[i]] then naming.updateVehicles(entity, f, rec, s, lang, lineName, nil, true); return true end
+	if fits(i) then return i end
+	for digits in name:gmatch("%d+") do
+		local place = tonumber(digits)
+		if place ~= i and place >= 1 and place <= count and fits(place) then return place end
 	end
-	for _i, i in ipairs(at) do nameVehicle(vehicles[i], names[i]) end
-	return true
+	return nil
+end
+
+-- A place no other vehicle's name has: i when it is free. (The game can list the vehicles in another order than when
+-- they got their numbers.)
+local function freePlace(write, vehicles, i)
+	local taken = {}
+	for k, v in ipairs(vehicles) do
+		if k ~= i then
+			local place = writtenPlace(write, facts.name(v) or "", k, facts.vehicleInfo(v).model, #vehicles)
+			if place then taken[place] = true end
+		end
+	end
+	if not taken[i] then return i end
+	for k = 1, #vehicles do if not taken[k] then return k end end
+	return i
 end
 
 -- Does any vehicle pattern write the year?
@@ -567,80 +585,79 @@ local function writesYear(s)
 	return false
 end
 
--- Vehicles seen for the first time since the game was loaded (at: their places; bought: when, by place) can have been replaced before that.
--- One whose name is just what the mod writes, but for another year, gets the right year. Any other name stays.
-local function nameOutdated(entity, rec, vehicles, at, bought)
-	if #at == 0 or not writesYear(store.settings()) then return end
-	local write = nil
-	for _i, i in ipairs(at) do
-		local v = vehicles[i]
-		local name, now = facts.name(v) or "", facts.yearOf(bought[i])
-		-- (most names have their year: then nothing else is read)
-		if now and not name:find(now, 1, true) then
-			if write == nil then
-				local f = readForVehicles(entity, rec)
-				if f == nil then return end
-				write = vehicleNamer(entity, f, rec, store.settings(), i18n.lang(), facts.name(entity))
-			end
-			local info = facts.vehicleInfo(v)
-			-- it keeps the number it has: its place in the list can be another one since
-			local function rewrite(place)
-				for year in name:gmatch("%d+") do
-					if write(place, { model = info.model, year = year }) == name then
-						nameVehicle(v, write(place, info))
-						return true
-					end
-				end
-				return false
-			end
-			if not rewrite(i) then
-				for digits in name:gmatch("%d+") do
-					local place = tonumber(digits)
-					if place ~= i and place <= #vehicles and rewrite(place) then break end
-				end
-			end
+-- Checks the names that are due. A replaced vehicle gets its name by the pattern again. One seen for the first time
+-- since the game was loaded can have been replaced before that: when its name is just what the mod writes, but for
+-- another year, it gets the right year; any other name stays. A vehicle keeps the number it has. What can't be done
+-- yet stays due. Returns true when it named some.
+local function nameDue(entity, rec, vehicles)
+	local s = store.settings()
+	local todo, named = {}, false
+	for i, v in ipairs(vehicles) do
+		local d = due[v]
+		if d and not s.vehicle.on then due[v] = nil
+		elseif d and d.replaced then todo[#todo + 1] = i
+		elseif d then
+			-- (most names have their year: then nothing else is read)
+			local year = writesYear(s) and facts.yearOf(d.bought)
+			if year and not (facts.name(v) or ""):find(year, 1, true) then todo[#todo + 1] = i else due[v] = nil end
 		end
 	end
+	-- the Auto-Rename dialog is open or was canceled: the record is that of a name the line does not have
+	if #todo == 0 or rec.planned then return false end
+	local f = readForVehicles(entity, rec)
+	if f == nil then return false end
+	local write, pattern = vehicleNamer(entity, f, rec, s, i18n.lang(), facts.name(entity))
+	local numbered = blocks.has(pattern, "vehicle_number")
+	for _k, i in ipairs(todo) do
+		local v = vehicles[i]
+		local d, info, old = due[v], facts.vehicleInfo(v), facts.name(v) or ""
+		local place = writtenPlace(write, old, i, d.replaced and d.model or info.model, #vehicles)
+		if place == nil and d.replaced then place = numbered and freePlace(write, vehicles, i) or i end
+		local name = place and write(place, info) or old
+		if name ~= old then
+			nameVehicle(v, name)
+			undo.vehicleRenamed(entity, v, old, name)
+			named = true
+		end
+		due[v] = nil
+	end
+	return named
 end
 
--- Looks for replaced vehicles, a few per look, and names and paints them. Returns true when it named some, and true
+-- Looks for replaced vehicles, a few per look, and paints and names them. Returns true when it named some, and true
 -- as the second value while new vehicles are left to note: the line has another look in one of the next steps then.
 local function followReplaced(entity, rec, vehicles)
-	local s = store.settings()
 	-- every new vehicle is noted before the checks go on, so one that is replaced before its turn is still found
-	local noted, bought, left = {}, {}, false
-	for i, v in ipairs(vehicles) do
+	local noted, left = 0, false
+	for _i, v in ipairs(vehicles) do
 		if parts[v] == nil then
-			if #noted == naming.NOTES_PER_LOOK then left = true; break end
-			local key
-			key, bought[i] = facts.partsKey(v)
+			if noted == naming.NOTES_PER_LOOK then left = true; break end
+			local key, bought = facts.partsKey(v)
 			parts[v] = key or false
-			noted[#noted + 1] = i
+			due[v] = key and { bought = bought } or nil
+			noted = noted + 1
 		end
 	end
-	if #noted > 0 then -- (nothing to check right after they were noted)
-		if s.vehicle.on then nameOutdated(entity, rec, vehicles, noted, bought) end
-		return false, left
+	-- (nothing to check right after they were noted)
+	if noted == 0 then
+		local at, replaced = partsAt[entity] or 0, {}
+		for _k = 1, math.min(naming.PARTS_PER_LOOK, #vehicles) do
+			at = at % #vehicles + 1
+			local v = vehicles[at]
+			local key, bought = facts.partsKey(v)
+			if key and parts[v] and parts[v] ~= key then
+				replaced[#replaced + 1] = v
+				local before = due[v]
+				due[v] = { bought = bought, replaced = true, model = before and before.model or facts.modelName(tonumber(parts[v]:match("^[^:]+"))) }
+			end
+			parts[v] = key or parts[v]
+		end
+		partsAt[entity] = at
+		if #replaced > 0 and store.settings().colors.vehicle == "line" and not rec.colorLock then
+			paint(replaced, currentColor(entity))
+		end
 	end
-	local at, replaced, keys = partsAt[entity] or 0, {}, {}
-	for _k = 1, math.min(naming.PARTS_PER_LOOK, #vehicles) do
-		at = at % #vehicles + 1
-		local v = vehicles[at]
-		local key = facts.partsKey(v)
-		if key and parts[v] and parts[v] ~= key then replaced[#replaced + 1] = at; keys[v] = key
-		else parts[v] = key or parts[v] end
-	end
-	if #replaced == 0 then partsAt[entity] = at; return false end
-	-- when the line can't be read, the next look finds them again
-	if s.vehicle.on and not nameReplaced(entity, rec, vehicles, replaced) then return false end
-	partsAt[entity] = at
-	local toPaint = {}
-	for _i, i in ipairs(replaced) do
-		parts[vehicles[i]] = keys[vehicles[i]]
-		toPaint[#toPaint + 1] = vehicles[i]
-	end
-	if s.colors.vehicle == "line" and not rec.colorLock then paint(toPaint, currentColor(entity)) end
-	return s.vehicle.on
+	return nameDue(entity, rec, vehicles), left
 end
 
 -- Paints a line's vehicles when the line has another color than they got from it. A new color counts

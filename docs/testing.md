@@ -301,7 +301,7 @@ the number of lines and shrink with more frames per second. They are the same wh
 - [ ] W6. A replaced vehicle gets the line's color again within about 40 seconds on a line with up to 5 vehicles. Every 5
       more vehicles can add 40 seconds.
 - [ ] W6b. With Name vehicles too, a replaced vehicle gets its name again in the same time, with the new year. The other
-      vehicles of the line keep their names.
+      vehicles of the line keep their names. A name typed by hand for the replaced vehicle itself goes.
 - [ ] W6c. A minute or two after the save is loaded, vehicles that were replaced in an earlier session and still had the
       old year have the right one (IC-S-001 in Patagonia). Names typed by hand stay.
 - [ ] W7. A line renamed by hand shows Name locked after 20 to 40 seconds: two looks in a row must find the new name.

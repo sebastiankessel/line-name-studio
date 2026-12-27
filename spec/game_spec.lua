@@ -771,7 +771,7 @@ describe("vehicles the player replaced", function()
 		m.store.saveSettings(s)
 		api.engine.util.getCalendarDate = function(t) return { year = t } end
 		api.res.modelRep = { get = function() return { metadata = { description = { name = "Tram" } } } end }
-		w.vehicles[10] = { 1010, 1011, 1012 }
+		w.vehicles[10] = { 1010, 3011, 3012 }
 		for _i, v in ipairs(w.vehicles[10]) do w.setParts(v, { -1 }, 1906); w.names[v] = "Vehicle" end
 		m.naming.update(10)
 		return m, w
@@ -781,81 +781,153 @@ describe("vehicles the player replaced", function()
 
 	it("get their name again, with the new year, and the others keep theirs", function()
 		local m, w = start()
-		assert.equal("1906", year(w, 1011))
-		local before = w.names[1011]
+		assert.equal("1906", year(w, 3011))
+		local before = w.names[3011]
 		scan(m)
 		w.names[1010] = "My tram"
-		w.setParts(1011, { -1 }, 1950)
+		w.setParts(3011, { -1 }, 1950)
 		scan(m)
-		assert.equal((before:gsub("1906", "1950")), w.names[1011])
+		assert.equal((before:gsub("1906", "1950")), w.names[3011])
 		assert.equal("My tram", w.names[1010])
-		assert.equal("1906", year(w, 1012))
+		assert.equal("1906", year(w, 3012))
 	end)
 	it("get it with Game colors and with Color locked too", function()
 		local m, w = start(function(s) s.colors.vehicle = "game" end)
 		scan(m)
-		w.setParts(1011, { -1 }, 1950)
+		w.setParts(3011, { -1 }, 1950)
 		scan(m)
-		assert.equal("1950", year(w, 1011))
+		assert.equal("1950", year(w, 3011))
 		m, w = start()
 		m.store.line(10).colorLock = true
 		scan(m)
-		w.setParts(1011, { -1 }, 1950)
+		w.setParts(3011, { -1 }, 1950)
 		scan(m)
-		assert.equal("1950", year(w, 1011))
-		assert.equal(-1, api.engine.getComponent(1011, api.type.ComponentType.TRANSPORT_VEHICLE).transportVehicleConfig.vehicles[1].part.color.x)
+		assert.equal("1950", year(w, 3011))
+		assert.equal(-1, api.engine.getComponent(3011, api.type.ComponentType.TRANSPORT_VEHICLE).transportVehicleConfig.vehicles[1].part.color.x)
 	end)
 	it("before the game was loaded lose the old year, and names of the player's own stay", function()
 		local m, w = start()
-		w.names[1012] = "Old 1906"
-		w.setParts(1011, { -1 }, 1950) -- the mod has not looked at them yet
-		w.setParts(1012, { -1 }, 1950)
+		w.names[3012] = "Old 1906"
+		w.setParts(3011, { -1 }, 1950) -- the mod has not looked at them yet
+		w.setParts(3012, { -1 }, 1950)
 		scan(m)
-		assert.equal("1950", year(w, 1011))
-		assert.equal("Old 1906", w.names[1012])
+		assert.equal("1950", year(w, 3011))
+		assert.equal("Old 1906", w.names[3012])
 	end)
 	it("before the game was loaded keep their number when the game lists them in another order", function()
 		local m, w = start()
-		local before = w.names[1011]
-		w.setParts(1011, { -1 }, 1950)
-		w.vehicles[10] = { 1011, 1010, 1012 }
+		local before = w.names[3011]
+		w.setParts(3011, { -1 }, 1950)
+		w.vehicles[10] = { 3011, 1010, 3012 }
 		scan(m)
-		assert.equal((before:gsub("1906", "1950")), w.names[1011])
+		assert.equal((before:gsub("1906", "1950")), w.names[3011])
 		assert.equal("1906", year(w, 1010))
 	end)
 	it("keep their names while Name vehicles too is off", function()
 		local m, w = start(function(s) s.vehicle.on = false end)
 		scan(m)
-		w.setParts(1011, { -1 }, 1950)
+		w.setParts(3011, { -1 }, 1950)
 		scan(m)
-		assert.equal("Vehicle", w.names[1011])
+		assert.equal("Vehicle", w.names[3011])
 	end)
 	it("never share a name when the game lists them in another order", function()
 		local m, w = start()
 		scan(m)
 		w.setParts(1010, { -1 }, 1906.5)
 		api.engine.util.getCalendarDate = function(t) return { year = math.floor(t) } end
-		w.vehicles[10] = { 1011, 1012, 1010 }
+		w.vehicles[10] = { 3011, 3012, 1010 }
 		scan(m)
-		local a, b, c = w.names[1010], w.names[1011], w.names[1012]
+		local a, b, c = w.names[1010], w.names[3011], w.names[3012]
 		assert.truthy(a ~= b and b ~= c and a ~= c, a .. " " .. b .. " " .. c)
 	end)
 	it("wait for the next look when the line can't be read", function()
 		local m, w = start()
 		scan(m)
-		w.setParts(1011, { -1 }, 1950)
+		w.setParts(3011, { -1 }, 1950)
 		local read = m.naming.read
 		m.naming.read = function() return nil end
 		scan(m)
 		m.naming.read = read
-		assert.equal("1906", year(w, 1011))
+		assert.equal("1906", year(w, 3011))
 		scan(m)
-		assert.equal("1950", year(w, 1011))
+		assert.equal("1950", year(w, 3011))
+	end)
+	it("keep their number, whatever order the game lists them in", function()
+		local m, w = start()
+		scan(m)
+		local before = w.names[1010]
+		w.names[3012] = "My tram"
+		w.vehicles[10] = { 3011, 3012, 1010 }
+		w.setParts(1010, { -1 }, 1950)
+		scan(m)
+		assert.equal((before:gsub("1906", "1950")), w.names[1010])
+		assert.equal("My tram", w.names[3012])
+	end)
+	it("get a free number when their own name had none", function()
+		local m, w = start()
+		scan(m)
+		w.names[1010] = "My tram"
+		w.vehicles[10] = { 3011, 3012, 1010 } -- place 3 is taken by 3012
+		w.setParts(1010, { -1 }, 1950)
+		scan(m)
+		assert.truthy(w.names[1010]:find("#01", 1, true), w.names[1010])
+		assert.equal("1950", year(w, 1010))
+	end)
+	it("of an earlier session are looked at again when the line can't be read", function()
+		local m, w = start()
+		w.setParts(3011, { -1 }, 1950)
+		local read = m.naming.read
+		m.naming.read = function() return nil end
+		scan(m)
+		m.naming.read = read
+		assert.equal("1906", year(w, 3011))
+		scan(m)
+		assert.equal("1950", year(w, 3011))
+	end)
+	it("get their name from before back with Undo", function()
+		local m, w = start()
+		local undo = require(MOD_ID .. "::/line_name_studio/undo.lua")
+		for _i, v in ipairs(w.vehicles[10]) do w.names[v] = "Before " .. v end
+		m.auto.renameAll(m.facts.lines(), nil, undo.capture())
+		scan(m)
+		w.setParts(3011, { -1 }, 1950)
+		scan(m); scan(m)
+		assert.equal("1950", year(w, 3011))
+		m.auto.undoLast()
+		scan(m)
+		assert.equal("Before 1010", w.names[1010])
+		assert.equal("Before 3011", w.names[3011])
+	end)
+	it("wait while the Auto-Rename dialog planned a name the line does not have", function()
+		local m, w = start()
+		scan(m)
+		local rec = m.store.line(10)
+		local name, n = rec.name, rec.n
+		rec.planned, rec.n, rec.name = true, 99, "Planned"
+		w.setParts(3011, { -1 }, 1950)
+		scan(m); scan(m)
+		assert.equal("1906", year(w, 3011))
+		rec.planned, rec.n, rec.name = nil, n, name
+		scan(m)
+		assert.equal("1950", year(w, 3011))
+		assert.falsy(w.names[3011]:find("099", 1, true))
+	end)
+	it("lose the old model too, when the names have it", function()
+		local m, w = start(function(s)
+			s.vehicle.pax = { { b = "model" }, { b = "sep", text = " " }, { b = "vehicle_number", width = 2 }, { b = "sep", text = " " }, { b = "year", digits = "4" } }
+			s.vehicle.freight = s.vehicle.pax
+		end)
+		api.res.modelRep = { get = function(id) return { metadata = { description = { name = id == 2 and "Bus" or "Tram" } } } end }
+		scan(m)
+		w.vehicles[10] = { 3012, 1010, 3011 }
+		w.setParts(3011, { { -1, 2 } }, 1950)
+		scan(m)
+		assert.equal("Bus 02 1950", w.names[3011])
 	end)
 	it("cause no commands once they are named", function()
 		local m, w = start()
 		scan(m)
-		w.setParts(1011, { -1 }, 1950)
+		w.setParts(3011, { -1 }, 1950)
 		scan(m); scan(m)
 		local sent = #w.sent
 		scan(m); scan(m)

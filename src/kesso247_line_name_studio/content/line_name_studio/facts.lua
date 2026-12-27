@@ -652,6 +652,12 @@ function facts.yearOf(time)
 	return date and date.year and tostring(date.year) or nil
 end
 
+--- A model's name, as the game's vehicle list shows it; nil when the game does not say.
+function facts.modelName(modelId)
+	local ok, name = pcall(function() return api.res.modelRep.get(modelId).metadata.description.name end)
+	return ok and type(name) == "string" and name ~= "" and name or nil
+end
+
 --- What a vehicle is: { model = the model's name (first car or engine), year = the year the
 -- oldest part was bought }. Either can be nil when the game does not say.
 function facts.vehicleInfo(vehicle)
@@ -661,9 +667,7 @@ function facts.vehicleInfo(vehicle)
 		local parts = tv and tv.transportVehicleConfig and tv.transportVehicleConfig.vehicles
 		if not parts or not parts[1] then return end
 		local first = parts[1]
-		local model = api.res.modelRep.get(first.part.modelId)
-		local desc = model and model.metadata and model.metadata.description
-		if desc and type(desc.name) == "string" and desc.name ~= "" then out.model = desc.name end
+		out.model = facts.modelName(first.part.modelId)
 		local t = first.purchaseTime
 		for i = 2, #parts do if parts[i].purchaseTime < t then t = parts[i].purchaseTime end end
 		out.year = facts.yearOf(t)
