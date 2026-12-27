@@ -34,7 +34,8 @@ store.chosen = false
 function store.others()
 	if not setups.hasFile(store.SHARED_FILE) then return nil end -- reading a missing file writes an error to the game's log
 	local ok, shared = pcall(function() return app.loadUserdata(store.SHARED_DIR, store.SHARED_FILE) end)
-	return ok and type(shared) == "table" and type(shared.settings) == "table" and shared or nil
+	if not ok or type(shared) ~= "table" or type(shared.settings) ~= "table" then return nil end
+	return pcall(settings.adopt, settings.defaults(), shared.settings, tonumber(shared.v) or 1) and shared or nil
 end
 
 local function fresh()
@@ -309,9 +310,16 @@ function store.adoptShared()
 	return true
 end
 
+-- studio.lua: function(drop) that says whether the window has edits no save button has taken yet; drop: forgets them
+store.onBegin = nil
+
+--- Would startWith and startShared drop changes the player made?
+function store.hasEdits() return store.draft() ~= nil or store.onBegin ~= nil and store.onBegin(false) end
+
 -- other settings for a game that has not named a line yet: an open window shows them
 local function begin(s)
 	local d = store.data()
+	if store.onBegin then store.onBegin(true) end
 	d.settings, d.draft = settings.normalize(s), nil
 	store.looks = store.looks + 1
 	store.switches = store.switches + 1

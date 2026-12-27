@@ -402,4 +402,7 @@ T.update({
     "Back to the default settings": "恢复默认设置",
     "The default settings are back. Your lines change when you press Save and rename all lines.": "已恢复默认设置。点击“保存并重命名所有线路”后，线路才会改变。",
     "Takes a loaded setup off. The setup stays in the list.": "取消已载入的方案。方案仍保留在列表中。",
+    "Settings of my other games": "我其他游戏的设置",
+    "Loading them also turns on Same settings in every game.": "载入时也会开启“所有游戏使用相同设置”。",
+    "You already saved settings in this game. To load a setup, use the Setups tab.": "你已在此游戏中保存过设置。如需载入方案，请使用“方案”标签页。",
 })

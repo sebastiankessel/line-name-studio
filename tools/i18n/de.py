@@ -402,4 +402,7 @@ T.update({
     "Back to the default settings": "Zurück zum Standard",
     "The default settings are back. Your lines change when you press Save and rename all lines.": "Die Standardeinstellungen sind zurück. Deine Linien ändern sich, wenn du „Speichern und alle umbenennen“ drückst.",
     "Takes a loaded setup off. The setup stays in the list.": "Nimmt ein geladenes Setup heraus. Das Setup bleibt in der Liste.",
+    "Settings of my other games": "Einstellungen meiner anderen Spiele",
+    "Loading them also turns on Same settings in every game.": "Beim Laden wird auch „Gleiche Einstellungen in jedem Spiel“ eingeschaltet.",
+    "You already saved settings in this game. To load a setup, use the Setups tab.": "Du hast in diesem Spiel schon Einstellungen gespeichert. Ein Setup lädst du im Tab Setups.",
 })

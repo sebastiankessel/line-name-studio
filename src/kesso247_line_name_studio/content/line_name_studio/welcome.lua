@@ -80,33 +80,39 @@ local function changedRows(line)
 	return rows
 end
 
--- what to start with; picked: the state with the message of the choice made
+-- what to start with; picked: the state with the message of the choice made, or { sure } while a button asks for a
+-- second click because the player changed something in the studio already
 local function offerRows(line, picked)
 	if offer == nil then return {} end
 	local done = picked:old()
-	if done then return { ui.gap(1, 14), ui.text(ui.wrap(done.text, WRAP), done.color) } end
-	local function choose(start, message)
-		return function()
-			if start() then
+	local sure = done and done.sure
+	if done and not sure then return { ui.gap(1, 14), ui.text(ui.wrap(done.text, WRAP), done.color) } end
+	local function choose(id, label, start, message)
+		return ui.button(sure == id and tr("Drop my changes") or label, function()
+			if store.started() then
+				picked:set({ text = tr("You already saved settings in this game. To load a setup, use the Setups tab."), color = ui.AMBER })
+			elseif sure ~= id and store.hasEdits() then
+				picked:set({ sure = id })
+			elseif start() then
 				log.info("this game starts with a choice from the first message")
 				picked:set({ text = message, color = ui.GREEN })
 			else
 				picked:set({ text = tr("Could not save your changes. See stdout.txt."), color = ui.RED })
 			end
-		end
+		end, { width = 420, primary = sure == id })
 	end
 	local name = tr("Kesso's choice")
 	local rows = {
 		ui.gap(1, 14),
 		line(tr("Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.", { name = name })),
 		ui.gap(1, 8),
-		ui.button(tr("Yes, load {name}", { name = name }), choose(function() return store.startWith(setups.kesso()) end,
-			tr("{name} is loaded. Your lines change when you press Save and rename all lines.", { name = name })), { width = 420 }),
+		choose("kesso", tr("Yes, load {name}", { name = name }), function() return store.startWith(setups.kesso()) end,
+			tr("{name} is loaded. Your lines change when you press Save and rename all lines.", { name = name })),
 	}
 	if offer.shared then
 		rows[#rows + 1] = ui.gap(1, 6)
-		rows[#rows + 1] = ui.button(tr("Use the settings of my other games"), choose(store.startShared,
-			tr("This game has the settings of your other games. Your lines change when you press Save and rename all lines.")), { width = 420 })
+		rows[#rows + 1] = choose("shared", tr("Use the settings of my other games"), store.startShared,
+			tr("This game has the settings of your other games. Your lines change when you press Save and rename all lines."))
 	end
 	return rows
 end
@@ -119,7 +125,7 @@ local function emptyRows(line, picked)
 	}
 	for _i, r in ipairs(offerRows(line, picked)) do rows[#rows + 1] = r end
 	rows[#rows + 1] = ui.gap(1, 16)
-	if picked:old() then
+	if picked:old() and not picked:old().sure then
 		rows[#rows + 1] = ui.hbox({
 			ui.button(tr("Open the studio"), openStudio, { primary = true, width = 200 }),
 			ui.gap(10, 1),

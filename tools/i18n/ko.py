@@ -402,4 +402,7 @@ T.update({
     "Back to the default settings": "기본 설정으로 되돌리기",
     "The default settings are back. Your lines change when you press Save and rename all lines.": "기본 설정으로 되돌렸습니다. '저장하고 모든 노선 이름 바꾸기'를 누르면 노선이 바뀝니다.",
     "Takes a loaded setup off. The setup stays in the list.": "불러온 구성을 해제합니다. 구성은 목록에 남습니다.",
+    "Settings of my other games": "내 다른 게임의 설정",
+    "Loading them also turns on Same settings in every game.": "불러오면 '모든 게임에 같은 설정 사용'도 켜집니다.",
+    "You already saved settings in this game. To load a setup, use the Setups tab.": "이 게임에는 이미 저장한 설정이 있습니다. 구성은 구성 탭에서 불러올 수 있습니다.",
 })

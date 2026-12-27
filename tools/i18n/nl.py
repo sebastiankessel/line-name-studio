@@ -402,4 +402,7 @@ T.update({
     "Back to the default settings": "Terug naar standaard",
     "The default settings are back. Your lines change when you press Save and rename all lines.": "De standaardinstellingen zijn terug. Je lijnen veranderen wanneer je op Opslaan en alles hernoemen klikt.",
     "Takes a loaded setup off. The setup stays in the list.": "Haalt een geladen configuratie weg. De configuratie blijft in de lijst.",
+    "Settings of my other games": "Instellingen van mijn andere spellen",
+    "Loading them also turns on Same settings in every game.": "Als je ze laadt, gaat ook Dezelfde instellingen in elk spel aan.",
+    "You already saved settings in this game. To load a setup, use the Setups tab.": "Je hebt in dit spel al instellingen opgeslagen. Een configuratie laad je op het tabblad Configuraties.",
 })

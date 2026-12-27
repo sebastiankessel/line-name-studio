@@ -392,4 +392,7 @@ T.update({
     "Back to the default settings": "Volver a los predeterminados",
     "The default settings are back. Your lines change when you press Save and rename all lines.": "Los ajustes predeterminados están de vuelta. Tus líneas cambian cuando pulsas Guardar y renombrar todas.",
     "Takes a loaded setup off. The setup stays in the list.": "Quita una configuración cargada. La configuración sigue en la lista.",
+    "Settings of my other games": "Ajustes de mis otras partidas",
+    "Loading them also turns on Same settings in every game.": "Al cargarlos también se activa Mismos ajustes en todas las partidas.",
+    "You already saved settings in this game. To load a setup, use the Setups tab.": "Ya guardaste ajustes en esta partida. Para cargar una configuración, usa la pestaña Configuraciones.",
 })

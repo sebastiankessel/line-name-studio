@@ -402,4 +402,7 @@ T.update({
     "Back to the default settings": "恢復預設設定",
     "The default settings are back. Your lines change when you press Save and rename all lines.": "已恢復預設設定。點擊「儲存並重新命名所有路線」後，路線才會改變。",
     "Takes a loaded setup off. The setup stays in the list.": "取消已載入的方案。方案仍保留在清單中。",
+    "Settings of my other games": "我其他遊戲的設定",
+    "Loading them also turns on Same settings in every game.": "載入時也會開啟「所有遊戲使用相同設定」。",
+    "You already saved settings in this game. To load a setup, use the Setups tab.": "你已在此遊戲中儲存過設定。如需載入方案，請使用「方案」標籤頁。",
 })

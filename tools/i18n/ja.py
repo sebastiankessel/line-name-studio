@@ -402,4 +402,7 @@ T.update({
     "Back to the default settings": "初期設定に戻す",
     "The default settings are back. Your lines change when you press Save and rename all lines.": "初期設定に戻しました。「保存してすべての名前を変更」を押すと路線が変わります。",
     "Takes a loaded setup off. The setup stays in the list.": "読み込んだ構成を外します。構成は一覧に残ります。",
+    "Settings of my other games": "ほかのゲームの設定",
+    "Loading them also turns on Same settings in every game.": "読み込むと「すべてのゲームで同じ設定を使う」もオンになります。",
+    "You already saved settings in this game. To load a setup, use the Setups tab.": "このゲームにはすでに保存した設定があります。構成は「構成」タブで読み込めます。",
 })

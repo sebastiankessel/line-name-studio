@@ -50,6 +50,10 @@ store.onSwitch = function(section, key, on)
 end
 
 -- so does a block added in the line window
+store.onBegin = function(drop)
+	if drop then session.draft = nil end
+	return session.draft ~= nil and not settings.same(session.draft, store.draft() or store.settings())
+end
 store.onEdit = function(fn)
 	if session.draft then
 		local copy = settings.copy(session.draft)

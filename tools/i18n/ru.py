@@ -402,4 +402,7 @@ T.update({
     "Back to the default settings": "Вернуть настройки по умолчанию",
     "The default settings are back. Your lines change when you press Save and rename all lines.": "Настройки по умолчанию возвращены. Маршруты изменятся, когда вы нажмёте «Сохранить и переименовать все».",
     "Takes a loaded setup off. The setup stays in the list.": "Снимает загруженный набор. Набор остаётся в списке.",
+    "Settings of my other games": "Настройки других моих игр",
+    "Loading them also turns on Same settings in every game.": "При загрузке также включается «Одни настройки во всех играх».",
+    "You already saved settings in this game. To load a setup, use the Setups tab.": "В этой игре уже сохранены настройки. Загрузить набор можно на вкладке «Наборы».",
 })

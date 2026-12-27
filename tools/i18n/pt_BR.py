@@ -402,4 +402,7 @@ T.update({
     "Back to the default settings": "Voltar às configurações padrão",
     "The default settings are back. Your lines change when you press Save and rename all lines.": "As configurações padrão estão de volta. Suas linhas mudam quando você clica em Salvar e renomear todas.",
     "Takes a loaded setup off. The setup stays in the list.": "Retira um perfil carregado. O perfil continua na lista.",
+    "Settings of my other games": "Configurações dos meus outros jogos",
+    "Loading them also turns on Same settings in every game.": "Carregá-las também ativa Mesmas configurações em todos os jogos.",
+    "You already saved settings in this game. To load a setup, use the Setups tab.": "Você já salvou configurações neste jogo. Para carregar um perfil, use a aba Perfis.",
 })

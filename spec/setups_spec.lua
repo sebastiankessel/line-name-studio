@@ -337,6 +337,24 @@ describe("the Setups tab", function()
 		press(m, BACK); press(m, "Drop my changes")
 		assert.is_false(button(m, BACK).meta.enabled)
 	end)
+	it("lists the settings of the other games while this game keeps its own, and loading them joins the others", function()
+		local ROW = "Settings of my other games"
+		local m = load()
+		m.store.saveSettings(edited(m, 80))
+		m.studio.open(); press(m, "Setups")
+		assert.falsy(mock.texts(show(m)):find(ROW, 1, true)) -- shared already
+		m = newGame()
+		m.studio.open(); press(m, "Setups")
+		assert.truthy(mock.texts(show(m)):find(ROW, 1, true))
+		local loads = {}
+		for _i, b in ipairs(all(show(m), "Button")) do if mock.texts(b.content) == "Load" then loads[#loads + 1] = b end end
+		assert.equal(2, #loads) -- Kesso's choice, then this
+		loads[2].onClick()
+		press(m, "Save and rename all lines")
+		assert.equal(80, m.store.settings().limit)
+		assert.is_true(m.store.settings().auto.shared)
+		assert.equal(80, mock.world.userdata[DIR .. MOD_ID].settings.limit)
+	end)
 	it("keeps the town names and the sharing switch when a setup is taken off", function()
 		local m = load()
 		local s = edited(m, 40)

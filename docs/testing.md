@@ -361,3 +361,5 @@ Revision 12 (new games, Kesso's choice):
 - [ ] S15. With a setup ticked under **For new games**, a new game starts with it and no window offers another.
 - [ ] S16. Setups, **Load**, then **Back to the default settings**: the other tabs have the defaults, and the setup is
       still in the list. After Save and rename all lines, the lines follow.
+- [ ] S17. In a game that keeps its settings to itself, while other games share theirs: the Setups list has **Settings of my
+      other games**. Load it, then Save and rename all lines: both games have the same settings.
