@@ -632,16 +632,24 @@ function facts.vehicleSignature(vehicles)
 end
 
 --- What a vehicle is made of, to see that the player replaced it: the game keeps its id then. nil when
--- the game does not say.
+-- the game does not say. Also returns when its oldest part was bought (facts.yearOf).
 function facts.partsKey(vehicle)
-	local ok, key = pcall(function()
-		local out = {}
+	local ok, key, bought = pcall(function()
+		local out, oldest = {}, nil
 		for i, p in ipairs(api.engine.getComponent(vehicle, ct().TRANSPORT_VEHICLE).transportVehicleConfig.vehicles) do
 			out[i] = tostring(p.part.modelId) .. ":" .. tostring(p.purchaseTime)
+			if oldest == nil or p.purchaseTime < oldest then oldest = p.purchaseTime end
 		end
-		return table.concat(out, ",")
+		return table.concat(out, ","), oldest
 	end)
-	return ok and key or nil
+	if ok then return key, bought end
+	return nil
+end
+
+--- The year of a game time, as text; nil when the game does not say.
+function facts.yearOf(time)
+	local date = time and try(api.engine.util.getCalendarDate, time)
+	return date and date.year and tostring(date.year) or nil
 end
 
 --- What a vehicle is: { model = the model's name (first car or engine), year = the year the
@@ -658,8 +666,7 @@ function facts.vehicleInfo(vehicle)
 		if desc and type(desc.name) == "string" and desc.name ~= "" then out.model = desc.name end
 		local t = first.purchaseTime
 		for i = 2, #parts do if parts[i].purchaseTime < t then t = parts[i].purchaseTime end end
-		local date = api.engine.util.getCalendarDate(t)
-		if date and date.year then out.year = tostring(date.year) end
+		out.year = facts.yearOf(t)
 	end)
 	return out
 end
