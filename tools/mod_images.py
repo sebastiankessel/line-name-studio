@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the mod.io cards, 1920x1080, in src/kesso247_line_name_studio/_metadata/:
 0.png (cover) and 1.png (first gallery image, the same card), then one feature card each for
-Line names, own roles and rules, arrows and long names, roles and names, vehicles and colors, and the line window.
+Line names, setups, own roles and rules, arrows and long names, roles and names, vehicles and colors, and the line window.
 Same look as Line Insights and Warehouse Transfer: blue gradient, Lato, amber bar, Kesso247
 logo bottom-left (24 px in). The cover has no line of facts.
 
@@ -33,8 +33,8 @@ SHOTS = {
     # lines of an own role; the crop stops before the tooltip on the right
     "names":    ("own_role.png", (408, 354, 1162, 784), "Line Manager: lines of an own role, one with a nickname"),
     "nickname": ("own_role.png", (408, 642, 1162, 712), "The row with the nickname"),
-    # without the preview: there are no lines of this role in this shot
-    "studio":   ("studio.png", (180, 265, 2596, 1845), "Studio, Line names tab, below the title"),
+    # without the preview: there are no lines of this role in this shot; below the tabs, which are those of 2.1
+    "studio":   ("studio.png", (180, 372, 2596, 1845), "Studio, Line names tab, below the tabs"),
     "via":      ("via.png", (306, 772, 1108, 852), "Line Manager: a line name with Via"),
     "blocks":   ("studio.png", (1037, 501, 2336, 717), "Pattern strip"),
     "preview":  ("preview.png", None, "Preview: old name, new name with changes in yellow"),
@@ -43,7 +43,9 @@ SHOTS = {
     "rulelist": ("rules.png", (126, 628, 1289, 815), "The same rule in the list on the left"),
     "vehicles": ("vehicles.png", (1132, 372, 3500, 1396), "Studio, Vehicle names tab"),
     "colors":   ("colors.png", (145, 440, 3040, 1500), "Studio, Colors tab"),
-    "switches": ("settings.png", (190, 656, 1390, 940), "Settings tab, Line Manager switches"),
+    "switches": ("settings.png", (190, 656, 1390, 940), "Options tab, Line Manager switches"),
+    "setups":   ("setups.png", (76, 78, 2980, 900), "Studio, Setups tab"),
+    "setupbtn": ("setups.png", (84, 314, 1578, 438), "The two buttons of the Setups tab"),
     # from the role buttons down to the nickname
     "panel":    ("panel.png", (198, 343, 1085, 893), "Line window: roles, locks and nickname"),
 }
@@ -206,14 +208,18 @@ CARDS = [
      "The preview shows your own lines with their new names before anything is renamed.",
      ("studio", 16 / 9),
      [("blocks", 2.4, "Blocks"), ("via", 10, "With Via"), ("preview", 2.4, "Preview")]),
+    ("Setups",
+     "Save your settings under a name, as many as you like, and load them in any game. Kesso's choice comes "
+     "with the mod: the settings I play with. You can go back to the default settings at any time.",
+     ("setups", 3.5), [("setupbtn", 12, "Save yours, or go back")]),
     ("Your own roles and rules",
      "Add up to 12 roles of your own, such as Subway. Rules give lines their role, for example when every "
      "stop of a tram line is underground. The first rule that fits decides.",
      ("rule", 1.82), [("rulelist", 6.2, "The rule in your list")]),
     ("Arrows and long names",
      "In the Line Manager, Local loop lines show an arrow in place of CW or CCW. If a name is too long for "
-     "its row, point at it and it scrolls. You can switch off both on the Settings tab.",
-     ("manager", 3), [("switches", 4, "Settings tab")]),
+     "its row, point at it and it scrolls. You can switch off both on the Options tab.",
+     ("manager", 3), [("switches", 4, "Options tab")]),
     ("Roles and names",
      "Change the codes and names of roles and vehicle types. Give towns and goods short names, and "
      "shorten words such as Station to Sta. The Roles list can also show when a line gets each role.",
