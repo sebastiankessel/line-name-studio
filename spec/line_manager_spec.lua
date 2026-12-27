@@ -4,11 +4,12 @@ local mock = require("mock_game")
 local DIR = MOD_ID .. "::/line_name_studio/"
 local function mod(name) return require(DIR .. name .. ".lua") end
 
--- the kinds of a node tree, depth first, texts by their text
+-- the kinds of a node tree, depth first, texts by their text; without the hidden text that measures a row
+local function hidden(node) return node.meta ~= nil and (node.meta.class or ""):find("lns-twin", 1, true) ~= nil end
 local function flat(node, out)
 	out = out or {}
 	if type(node) ~= "table" then return out end
-	if node.__kind == "TextView" then if node.text ~= "" then out[#out + 1] = (node.text:gsub("\194\160", "")) end
+	if node.__kind == "TextView" then if node.text ~= "" and not hidden(node) then out[#out + 1] = (node.text:gsub("\194\160", "")) end
 	elseif node.__kind == "ImageView" then out[#out + 1] = node.path:match("loop_%w+") end
 	for _i, c in ipairs(node.children or {}) do flat(c, out) end
 	flat(node.content, out)
@@ -306,6 +307,136 @@ describe("the name in a row", function()
 		mock.mouse({ type = 1 }) -- before the timer: this width is the old look's
 		mock.render(Name, p)
 		assert.equal(1, #mock.steps)
+	end)
+	-- An arrow name of 300 pixels (without an arrow at its end), drawn and measured in a row with this much room.
+	-- After that, mock.widths says what the row gives: twin while the name is cut, TextView while it fits.
+	local LONG = { entity = 20, name = "LC-B-001 | CW | X", class = "font-scale-body, " }
+	local Name
+	local function drawn(room, name)
+		local w = mock.reset()
+		Name = mod("name_cell").Name
+		LONG.name = name or "LC-B-001 | CW | X"
+		loop(w, LONG.name, true)
+		mod("store").saveSettings(withDirection())
+		mock.widths = { TextView = room, twin = room, view = room, ruler = 0.032, strip = 0.332, ImageView = room }
+		mock.render(Name, LONG)
+		for _i = 1, 3 do mock.step() end
+		mock.render(Name, LONG)
+		for _i = 1, 3 do mock.step() end
+		return mock.render(Name, LONG)
+	end
+	-- the timers of the row, n times, with the row drawn again after each
+	local function wait(n)
+		local node
+		for _i = 1, n or 4 do
+			for _j, fn in ipairs(mock.timers) do fn() end
+			node = mock.render(Name, LONG)
+		end
+		return node
+	end
+	local function near(expected, value) assert.truthy(value and math.abs(value - expected) < 0.01, tostring(value) .. " instead of " .. expected) end
+	local function areaWidth(node)
+		local area = first(node, "ScrollArea")
+		return area and area.meta.styleSheet.size[1]
+	end
+	local function shift(node) return first(node, "ScrollArea").content.meta.styleSheet.padding[4] end
+
+	it("takes the new room when the row grows, without a hover", function()
+		near(200, areaWidth(drawn(0.2)))
+		mock.widths.twin = 0.25
+		near(250, areaWidth(wait()))
+		mock.widths.twin = 0.4
+		local node = wait()
+		assert.is_nil(first(node, "ScrollArea")) -- it fits now
+		assert.same({ "LC-B-001 |", "loop_cw", "| X" }, flat(node))
+	end)
+	it("takes less room when the row shrinks, without a hover", function()
+		assert.is_nil(first(drawn(0.4), "ScrollArea")) -- it fits
+		mock.widths.TextView, mock.widths.twin = 0.25, 0.25 -- its pieces are squeezed
+		near(250, areaWidth(wait()))
+		mock.widths.twin = 0.15 -- and again while it is cut
+		near(150, areaWidth(wait()))
+	end)
+	it("glides to the end of the name after the row grew with the mouse on it", function()
+		drawn(0.2)
+		mock.mouse({ type = 1 })
+		mock.render(Name, LONG)
+		mock.step()
+		mock.widths.twin = 0.25
+		near(250, areaWidth(wait()))
+		mock.time = 0.7 + 54 / 45 + 0.5
+		mock.step()
+		near(-54, shift(mock.render(Name, LONG))) -- 300 - 250, and the tail of 4
+		mock.widths.twin = 0.4
+		assert.is_nil(first(wait(), "ScrollArea"))
+	end)
+	it("glides to the end of the name after the row shrank with the mouse on it", function()
+		drawn(0.4)
+		mock.mouse({ type = 1 })
+		mock.render(Name, LONG)
+		mock.widths.TextView, mock.widths.twin = 0.15, 0.15
+		near(150, areaWidth(wait()))
+		mock.step()
+		mock.time = 0.7 + 154 / 45 + 0.5
+		mock.step()
+		near(-154, shift(mock.render(Name, LONG)))
+	end)
+	it("follows the room with an arrow at its end too", function()
+		near(183, areaWidth(drawn(0.2, "LC-B-001 | CW")))
+		mock.widths.twin = 0.25
+		near(233, areaWidth(wait()))
+		mock.widths.twin, mock.widths.ImageView = 0.4, 0.317
+		local node = wait()
+		assert.is_nil(first(node, "ScrollArea"))
+		assert.same({ "LC-B-001 |", "loop_cw" }, flat(node))
+		mock.widths.twin, mock.widths.ImageView = 0.2, 0.2
+		near(183, areaWidth(wait()))
+	end)
+	it("does not measure a text that is gone when the mouse comes", function()
+		drawn(0.2)
+		mock.widths.TextView = 0.5 -- the game answers for another node (seen in the game: 32 pixels)
+		mock.mouse({ type = 1 })
+		near(200, areaWidth(mock.render(Name, LONG)))
+	end)
+	it("waits until the row has settled, and is never drawn as plain text in between", function()
+		drawn(0.2)
+		mock.widths.twin = 0.1 -- one reading while the row is being laid out
+		near(200, areaWidth(wait(1)))
+		mock.widths.twin = 0.25
+		for _i = 1, 4 do assert.same({ "LC-B-001 |", "loop_cw", "| X" }, flat(wait(1))) end
+		near(250, areaWidth(wait(1)))
+	end)
+	it("does not go back and forth when the row gives the hidden text more than the name", function()
+		drawn(0.4)
+		mock.widths.TextView = 0.25 -- squeezed, while the hidden text still gets 400
+		near(250, areaWidth(wait()))
+		for _i = 1, 6 do near(250, areaWidth(wait(1))) end
+		mock.widths.TextView, mock.widths.twin = 0.45, 0.45 -- the row did change
+		assert.is_nil(first(wait(), "ScrollArea"))
+	end)
+	it("runs nothing on each frame after its room changed either", function()
+		drawn(0.2)
+		assert.equal(0, #mock.steps)
+		mock.widths.twin = 0.25
+		wait()
+		assert.equal(0, #mock.steps)
+		mock.widths.twin = 0.4
+		wait()
+		assert.equal(0, #mock.steps)
+	end)
+	it("has the hidden text only while an arrow name is cut", function()
+		local function twins(node)
+			if type(node) ~= "table" then return 0 end
+			local n = node.__kind == "TextView" and hidden(node) and 1 or 0
+			for _i, c in ipairs(node.children or {}) do n = n + twins(c) end
+			return n + twins(node.content) + twins(node.layout)
+		end
+		assert.equal(1, twins(drawn(0.2)))
+		assert.equal(0, twins(drawn(0.4)))
+		mock.hooks.list = {}
+		assert.equal(0, twins(mock.render(Name, PARAMS)))
+		mock.mouse({ type = 1 })
+		assert.equal(0, twins(mock.render(Name, PARAMS)))
 	end)
 	it("stays plain text when nothing can be measured", function()
 		local w = mock.reset()

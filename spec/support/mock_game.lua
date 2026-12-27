@@ -210,9 +210,13 @@ function mock.reset()
 			params = params or {}
 			params.__kind = kind
 			-- a referenced node is as wide as mock.widths says: its kind's width, in screen units
+			-- and follows it when it changes, as a row does without being drawn again
 			if ref then
-				local w = (mock.widths or {})[params.content and "view" or params.layout and "strip" or params.text == "" and "ruler" or kind]
-				ref.__ref:set(w and { getPosition = function(_s, h) return { x = 0.1 + h * w } end } or nil)
+				local class = params.meta and params.meta.class or ""
+				local key = class:find("lns-twin", 1, true) and "twin" or params.content and "view" or params.layout and "strip"
+					or params.text == "" and "ruler" or kind
+				local w = (mock.widths or {})[key]
+				ref.__ref:set(w and { getPosition = function(_s, h) return { x = 0.1 + h * (mock.widths[key] or w) } end } or nil)
 			end
 			return params
 		end
