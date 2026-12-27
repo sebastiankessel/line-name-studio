@@ -345,7 +345,7 @@ describe("the name in a row", function()
 		near(200, areaWidth(drawn(0.2)))
 		mock.widths.twin = 0.25
 		near(250, areaWidth(wait()))
-		mock.widths.twin = 0.4
+		mock.widths.twin, mock.widths.TextView = 0.4, 0.4
 		local node = wait()
 		assert.is_nil(first(node, "ScrollArea")) -- it fits now
 		assert.same({ "LC-B-001 |", "loop_cw", "| X" }, flat(node))
@@ -367,7 +367,7 @@ describe("the name in a row", function()
 		mock.time = 0.7 + 54 / 45 + 0.5
 		mock.step()
 		near(-54, shift(mock.render(Name, LONG))) -- 300 - 250, and the tail of 4
-		mock.widths.twin = 0.4
+		mock.widths.twin, mock.widths.TextView = 0.4, 0.4
 		assert.is_nil(first(wait(), "ScrollArea"))
 	end)
 	it("glides to the end of the name after the row shrank with the mouse on it", function()
@@ -414,13 +414,35 @@ describe("the name in a row", function()
 		mock.widths.TextView, mock.widths.twin = 0.45, 0.45 -- the row did change
 		assert.is_nil(first(wait(), "ScrollArea"))
 	end)
+	it("gets its room back when the row shrank and grew to the same width again", function()
+		drawn(0.4)
+		mock.widths.TextView, mock.widths.twin = 0.25, 0.25
+		near(250, areaWidth(wait()))
+		mock.widths.TextView, mock.widths.twin = 0.4, 0.4
+		assert.is_nil(first(wait(), "ScrollArea"))
+	end)
+	it("tries once more, and only once, when the row grew back before the hidden text was read", function()
+		drawn(0.4)
+		mock.widths.TextView = 0.25
+		near(250, areaWidth(wait(2)))
+		local fits = 0
+		for _i = 1, 60 do if first(wait(1), "ScrollArea") == nil then fits = fits + 1 end end
+		assert.equal(2, fits) -- drawn whole for two looks, then squeezed again
+		mock.widths.TextView = 0.4
+		mock.hooks.list = {}
+		drawn(0.4)
+		mock.widths.TextView = 0.25
+		wait(2)
+		mock.widths.TextView = 0.4
+		assert.is_nil(first(wait(14), "ScrollArea"))
+	end)
 	it("runs nothing on each frame after its room changed either", function()
 		drawn(0.2)
 		assert.equal(0, #mock.steps)
 		mock.widths.twin = 0.25
 		wait()
 		assert.equal(0, #mock.steps)
-		mock.widths.twin = 0.4
+		mock.widths.twin, mock.widths.TextView = 0.4, 0.4
 		wait()
 		assert.equal(0, #mock.steps)
 	end)

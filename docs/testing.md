@@ -150,6 +150,19 @@ Use a line whose name holds the Direction block, and one with a name too long fo
       them; the other lines have ours.
 - [ ] I11. The Argentina save (196 lines): the Line Manager opens and scrolls as fast as before.
 
+A name follows the room of its row (the row must be full: use an arrow name of about 110 letters, since SJ Line
+Manager UI widens the window for shorter ones; leave without saving afterwards):
+
+- [ ] I15. Mouse off the rows, switch all Line Insights columns on, then off. Within about two seconds the name is
+      shorter, then as long as before. The other columns stay in line.
+- [ ] I16. The same with the mouse on the name while the columns change (K247 Control Panel open beside it, or change
+      them and point at the name at once): the glide reaches the last letter with the columns on and with them off.
+- [ ] I17. An arrow name that just fits with the columns off is cut, not squeezed, with them on, and whole again after.
+- [ ] I18. The same with the arrow at the very end of the name: it always shows.
+- [ ] I19. No flicker and no plain `CW` while a name changes its room. No faint second text under it. Short arrow names and
+      names without an arrow stay as they were, and the columns are not pushed to the right.
+- [ ] I20. `stdout.txt` has no `could not` lines of this mod.
+
 ## K. Lines that go out and back
 
 - [x] K1. A line with the stops A, B, C, D, C, B is named A – D: in the Argentina save, unlock IC-R-002 and
