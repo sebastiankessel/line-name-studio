@@ -1,4 +1,4 @@
---- The Line Name Studio window: five tabs (Line names, Vehicle names, Roles and names, Colors, Settings) over one
+--- The Line Name Studio window: six tabs (Line names, Vehicle names, Roles and names, Colors, Setups, Settings) over one
 -- draft of the settings, and the footer with Save. Nothing changes in the game until Save and rename.
 -- The draft outlives the window: right-click and Esc close it, and the next opening goes on from there.
 -- Save without renaming keeps the draft in the save too (store.saveDraft).
@@ -24,7 +24,10 @@ local undo = require(MOD .. "::/line_name_studio/undo.lua")
 local tabNames = require(MOD .. "::/line_name_studio/tab_names.lua")
 local tabShort = require(MOD .. "::/line_name_studio/tab_short.lua")
 local tabColors = require(MOD .. "::/line_name_studio/tab_colors.lua")
+local tabSetups = require(MOD .. "::/line_name_studio/tab_setups.lua")
 local tabSettings = require(MOD .. "::/line_name_studio/tab_settings.lua")
+local text = require(MOD .. "::/line_name_studio/text.lua")
+local client = require(MOD .. "::/line_name_studio/k247_client.lua")
 
 local tr = i18n.tr
 local studio = {}
@@ -150,8 +153,25 @@ local TABS = {
 	{ key = "vehicles", label = "Vehicle names" },
 	{ key = "short", label = "Roles and names" },
 	{ key = "colors", label = "Colors" },
-	{ key = "settings", label = "Settings" },
+	{ key = "setups", label = "Setups" },
+	{ key = "tools", label = "Tools" },
+	{ key = "options", label = "Options" },
 }
+local TAB_GAP, SAVE_GAP, SAVE_W = 4, 8, 205
+local ICON_WINDOW = MOD .. "::/line_name_studio/new_window.tga"
+
+-- the tabs fill the row up to the save button; a longer label gets a wider tab
+local function tabWidths(panel)
+	local need, sum = {}, 0
+	for i, t in ipairs(TABS) do
+		need[i] = text.width(tr(t.label)) * 7.5 + (panel and t.key == "options" and 20 or 0)
+		sum = sum + need[i]
+	end
+	local room = BODY_W - SAVE_GAP - SAVE_W - ui.BUTTON_EXTRA - #TABS * ui.BUTTON_EXTRA - (#TABS - 1) * TAB_GAP
+	local spare = math.max(0, (room - sum) / #TABS)
+	for i, w in ipairs(need) do need[i] = math.floor(w + spare) end
+	return need
+end
 
 local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	-- hooks: always all of them, always in this order
@@ -174,7 +194,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local repick = react.useState(false) -- Roles and names, Rules: { off } while the list of lines that get another role shows
 	local switches = react.useState(store.switches) -- the switches of K247 Control Panel this window has
 
-	local locks = react.useState(nil) -- Settings, Locks: the list of locked lines (naming.locked), as it was when it opened
+	local locks = react.useState(nil) -- Tools, Locks: the list of locked lines (naming.locked), as it was when it opened
 
 	if react.onStep and steps then
 		react.onStep(function()
@@ -216,8 +236,10 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			showLocks = function()
 				page:set(1); search:set(""); repick:set(false); confirm:set(false)
 				locks:set(naming.locked())
-				tab:set("settings")
+				tab:set("tools")
 			end,
+			unsaved = not settings.same(d, store.draft() or store.settings()),
+			current = function() ui.commitTyping(); return session.draft or draft:old() end,
 			redraw = function() tick:set(tick:old() + 1) end,
 			undo = function() undoRename(note, draft) end,
 			update = function(fn)
@@ -233,28 +255,49 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 
 		-- tabs
 		local tabRow = {}
+		local panel = client.ready()
+		local widths = tabWidths(panel)
 		for i, t in ipairs(TABS) do
-			if i > 1 then tabRow[#tabRow + 1] = ui.gap(4, 1) end
+			if i > 1 then tabRow[#tabRow + 1] = ui.gap(TAB_GAP, 1) end
+			local opens = panel and t.key == "options" -- the switches are in K247 Control Panel: not twice
 			local selected = tab:old() == t.key
 			tabRow[#tabRow + 1] = ui.button(ui.text(tr(t.label), selected and ui.WHITE or ui.MUTED), function()
+				if opens then
+					if client.open() then return end
+					log.info("K247 Control Panel did not open; the switches show here")
+				end
 				tab:set(t.key); sel:set(1); confirm:set(false); confirmDiscard:set(false); repick:set(false)
 				locks:set(nil); page:set(1); search:set("")
-			end, { class = selected and "lns-tab-on" or "lns-tab", width = 150 })
+				tabSetups.reset()
+			end, { class = selected and "lns-tab-on" or "lns-tab", width = widths[i],
+				icon = opens and ICON_WINDOW or nil, iconColor = selected and ui.WHITE or ui.MUTED,
+				tooltip = opens and tr("Open these switches in K247 Control Panel. There they take effect at once.") or nil })
 		end
 
 		local body
 		local which = tab:old()
+		if which ~= "setups" then -- there the tab has the button itself
+			tabRow[#tabRow + 1] = ui.gap(SAVE_GAP, 1)
+			tabRow[#tabRow + 1] = ui.button(tr("Save as a new setup"), function()
+				ui.commitTyping()
+				tab:set("setups"); sel:set(1); confirm:set(false); confirmDiscard:set(false); repick:set(false)
+				locks:set(nil); page:set(1); search:set("")
+				tabSetups.reset(); tabSetups.begin()
+			end, { width = SAVE_W, tooltip = tabSetups.saveTip() })
+		end
 		if which == "vehicles" then ctx.mode = "vehicle"; body = tabNames.render(ctx)
 		elseif which == "short" then body = tabShort.render(ctx)
 		elseif which == "colors" then body = tabColors.render(ctx)
-		elseif which == "settings" then body = tabSettings.render(ctx)
+		elseif which == "setups" then body = ui.scroll(tabSetups.render(ctx), tabSettings.WIDTH, tabSettings.BODY_H)
+		elseif which == "tools" then body = tabSettings.tools(ctx)
+		elseif which == "options" then body = tabSettings.options(ctx)
 		else ctx.mode = "line"; body = tabNames.render(ctx) end
 
 		-- footer
 		local done, total = auto.progress()
 		if busy and total > 0 then busy:set(true) end
 		local dirty = not settings.same(d, store.settings())
-		local unsaved = not settings.same(d, store.draft() or store.settings())
+		local unsaved = ctx.unsaved
 		local n, more = changes(d, lang, total > 0)
 		local saveLabel
 		if total > 0 then
@@ -351,6 +394,7 @@ function studio.open()
 	end
 	naming.clearCache()
 	tabShort.clearTowns()
+	tabSetups.reset()
 	counted.draft = nil
 	store.data()
 	session.nonce = session.nonce + 1

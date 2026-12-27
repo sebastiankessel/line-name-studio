@@ -17,6 +17,7 @@ local log = require(MOD .. "::/line_name_studio/log.lua")
 local settings = require(MOD .. "::/line_name_studio/settings.lua")
 local blocks = require(MOD .. "::/line_name_studio/blocks.lua")
 local numbering = require(MOD .. "::/line_name_studio/numbering.lua")
+local setups = require(MOD .. "::/line_name_studio/setups.lua")
 
 local store = {}
 
@@ -48,6 +49,11 @@ function store.data()
 		else data.undo = nil end
 	else
 		data = fresh()
+		local start = ok and setups.start()
+		if start then
+			data.settings = start
+			log.info("this game starts with the setup chosen for new games")
+		end
 	end
 	store.adoptShared()
 	return data
@@ -224,7 +230,7 @@ function store.addBlock(roleKey, kind, id)
 	store.write()
 end
 
---- Sets one switch of the Settings tab at once, from K247 Control Panel. Everything else stays: the edits not
+--- Sets one switch of the Options tab at once, from K247 Control Panel. Everything else stays: the edits not
 -- applied yet get the same switch, and a game without a first Save still has none.
 function store.setSwitch(section, key, on)
 	local d = store.data()

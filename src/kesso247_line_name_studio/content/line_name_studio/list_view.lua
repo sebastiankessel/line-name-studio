@@ -62,7 +62,7 @@ end
 
 -- the list -----------------------------------------------------------------------------------------
 
--- What the search found: { needle, n (items in the list), heads (its columns), hit (by index) }. It stays
+-- What the search found: { needle, n (items in the list), heads (its columns), hit (by key(item), else by index) }. It stays
 -- until the search, the list, its columns or the number of items changes, so a row stays in place while its texts are edited.
 local memory = nil
 
@@ -80,7 +80,8 @@ function list.showLast(st, n, columns)
 end
 
 -- the items the search finds, each with its index in the whole list
-local function found(items, columns, needle)
+local function found(items, columns, needle, key)
+	local function id(item, i) return key and key(item) or i end
 	local function matches(item)
 		for _i, c in ipairs(columns) do
 			if c.value and text.key(c.value(item)):find(needle, 1, true) then return true end
@@ -93,11 +94,11 @@ local function found(items, columns, needle)
 	if needle == "" then memory = nil
 	elseif memory == nil or memory.needle ~= needle or memory.n ~= #items or memory.heads ~= heads then
 		memory = { needle = needle, n = #items, heads = heads, hit = {} }
-		for i, item in ipairs(items) do memory.hit[i] = matches(item) end
+		for i, item in ipairs(items) do memory.hit[id(item, i)] = matches(item) end
 	end
 	local out = {}
 	for i, item in ipairs(items) do
-		if memory == nil or memory.hit[i] then out[#out + 1] = { item = item, index = i } end
+		if memory == nil or memory.hit[id(item, i)] then out[#out + 1] = { item = item, index = i } end
 	end
 	return out
 end
@@ -133,19 +134,26 @@ end
 --- A whole list. st: the window's page and search states. spec:
 --   items, fields (columns, see above), help (a line under the search),
 --   columns (blocks of rows side by side, 2 unless given),
+--   key(item) (what tells an item from the others, for lists that sort themselves anew while they are searched),
+--   search (false: no search field),
 --   group(item) (a gap where it changes), tools (widgets next to the search), foot (widgets below).
 function list.render(st, spec)
-	local search = st.search:old() or ""
+	local search = spec.search ~= false and st.search:old() or ""
 	local needle = text.key(text.trim(search))
-	local hits = found(spec.items, spec.fields, needle)
+	local hits = found(spec.items, spec.fields, needle, spec.key)
 	local columns = spec.columns or 2
 	local per = list.ROWS * columns
 	local pages = math.max(1, math.ceil(#hits / per))
 	local page = math.max(1, math.min(pages, st.page:old() or 1))
 
-	local top = { ui.field(search, function(v) st.search:set(v); st.page:set(1) end,
-		{ width = 260, placeholder = tr("Search"), live = true }) }
-	local function add(node) top[#top + 1] = ui.gap(16, 1); top[#top + 1] = node end
+	local top = {}
+	local function add(node)
+		if #top > 0 then top[#top + 1] = ui.gap(16, 1) end
+		top[#top + 1] = node
+	end
+	if spec.search ~= false then
+		add(ui.field(search, function(v) st.search:set(v); st.page:set(1) end, { width = 260, placeholder = tr("Search"), live = true }))
+	end
 	for _i, node in ipairs(spec.tools or {}) do add(node) end
 	if pages > 1 then add(pager(st, page, pages)) end
 

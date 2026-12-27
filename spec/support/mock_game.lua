@@ -192,6 +192,12 @@ function mock.reset()
 	app = { -- luacheck: ignore 121
 		saveUserdata = function(dir, file, data) w.userdata[dir .. "/" .. file] = data end,
 		loadUserdata = function(dir, file) return w.userdata[dir .. "/" .. file] end,
+		removeUserdata = function(dir, file) w.userdata[dir .. "/" .. file] = nil end,
+		getAllUserdata = function(dir)
+			local out = {}
+			for path in pairs(w.userdata) do if path:sub(1, #dir + 1) == dir .. "/" then out[#out + 1] = path:sub(#dir + 2) end end
+			return out
+		end,
 	}
 	_ = function(s) return s end -- luacheck: ignore 121
 

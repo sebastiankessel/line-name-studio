@@ -82,7 +82,7 @@ D8 to D12: ticked on 2026-12-24 because Seb said to take them as passed.
 
 - [ ] E1. Line colors By role, By vehicle type, By cargo and Game colors switch the pickers shown.
 - [ ] E2. Vehicle colors Follow the line, By cargo, Game colors.
-- [ ] E3. With Follow the line, press Rename and recolor all lines now (Settings tab): the trams of
+- [ ] E3. With Follow the line, press Rename and recolor all lines now (Tools tab): the trams of
       DL-TM-009 turn purple like their line, every car that can be painted.
 - [ ] E4. Buy a vehicle for a colored line: within a few seconds it has the line's color.
 - [ ] E5. Change a line's color in the game: its vehicles follow. With Color locked they don't.
@@ -117,9 +117,9 @@ D8 to D12: ticked on 2026-12-24 because Seb said to take them as passed.
       Chips that don't fit the line are dimmed; the line's role has a ring.
 - [ ] G2. Click another role: the line is renamed (and recolored if Color auto).
 - [ ] G3. Rename the line by hand in the game: the mod leaves it, and Name locked shows.
-- [ ] G5. The same with the line window closed again: within some seconds the line has its lock (Settings,
+- [ ] G5. The same with the line window closed again: within some seconds the line has its lock (Tools,
       Locks counts it), and Save and rename all lines leaves its name.
-- [ ] G6. Settings, Locks, Unlock all lines: the counts go to 0 and stay there. Names only change with the
+- [ ] G6. Tools, Locks, Unlock all lines: the counts go to 0 and stay there. Names only change with the
       next Save and rename.
 - [ ] G4. Name auto gives the line back to the mod; Color locked keeps a color you set.
 
@@ -143,7 +143,7 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 - [ ] I5. Click, double-click, rename (pencil) and the color button still work on such rows. The mouse
       wheel over a name scrolls the list.
 - [ ] I6. While one line is being renamed, the other lines and the depots keep their right names.
-- [ ] I7. Settings, Line Manager: each switch turns its part off after Save and rename all lines.
+- [ ] I7. Options (without K247 Control Panel), Line Manager: each switch turns its part off after Save and rename all lines.
 - [ ] I8. The same with small, medium and large text, and in Spanish (H, AH).
 - [ ] I9. Line Insights on: its columns stay in line, and names with an arrow don't push them.
 - [ ] I10. Visual Auto Namer on, with and without Line Insights: its own names stay as it draws
@@ -228,7 +228,7 @@ Use a copy of a save. Nothing below changed a line when the save loaded.
 - [ ] K3. Vehicle paint: before a rename that changes colors, note one vehicle that was never painted, one painted
       in one color and one train whose cars have different colors. After the undo the first is unpainted again, the
       second has its color back, and the train keeps the new color.
-- [ ] K4. After a rename, rename one line by hand, lock another and build a third. Settings, Undo the last rename:
+- [ ] K4. After a rename, rename one line by hand, lock another and build a third. Tools, Undo the last rename:
       those three stay, the others go back.
 - [ ] K5. Rename, save the game, quit, load it: Undo the last rename still works.
 - [ ] K6. Line window: type a nickname and press Enter. The button Add the Nickname block to the names shows; press
@@ -324,6 +324,30 @@ one. A line is a loop only when the straight way from its last stop to its first
 - [ ] R4. Pick every role again opens the list of lines with the role now and the new role. Uncheck two and press
       Change these roles: those two keep their role, the others change, and Undo takes it back.
 - [ ] R5. The check boxes follow when you turn the page, search, and press Uncheck all or Check all.
-- [ ] R6. Footer, Locked names, Show them (or Settings, Show locked lines): every locked line is there. Click a lock: it
+- [ ] R6. Footer, Locked names, Show them (or Tools, Show locked lines): every locked line is there. Click a lock: it
       opens, the line keeps its name, and the row stays. Click again: it is locked again.
 - [ ] R7. All texts and buttons fit in the window, also with long line names.
+
+## S. Version 2.2: setups (not run in the game yet)
+
+Use a copy of a save. The files are in `mod_presets/` of the game's local folder.
+
+2026-12-27: Seb tested 2.2 in the game and approved it ("tested properly"), without going through the boxes one by one.
+
+- [ ] S1. The studio has a **Setups** tab. Its list starts with **Modder's choice**, which has no Overwrite and no Delete button.
+- [ ] S2. **Load** on Modder's choice: the other tabs show its patterns and the SW role (Roles and names, Roles). No line changes
+      until **Save and rename all lines**; **Discard changes** goes back.
+- [ ] S3. On any tab, **Save as a new setup** (right of the tabs) opens Setups with a name filled in. Change it or not, **Save**: it is in the list, says **Loaded**, and a file `kesso247_names_<name>.lua` is in the folder.
+- [ ] S4. Rename it in the list, change something on another tab, **Overwrite** (two clicks), then load Modder's choice and load
+      yours again: the change is there.
+- [ ] S5. With an unsaved change that no setup has, **Load** first says **Drop my changes**.
+- [ ] S6. Quit the game, start it, load another save: your setups are in its list.
+- [ ] S7. Tick **For new games** on one setup, then start a new game: its studio has that setup from the start, and
+      Options, **Same settings in every game** is off there. Untick it: the next new game is as before.
+- [ ] S8. Copy a setup file under another name that starts with `kesso247_names_`, click the Setups tab again: it is in the list.
+- [ ] S9. **Delete** (two clicks): the file is gone, and games that used the setup keep their settings.
+- [ ] S10. `stdout.txt` has no `failed`, `could not` or `could no load` lines of this mod.
+- [ ] S11. Without K247 Control Panel: Tools has Refresh and Locks, Options has the five switches. All tabs and Save as
+      a new setup fit in one row.
+- [ ] S12. With K247 Control Panel: Options has a small icon, and a click opens the panel on this mod's page. The window
+      stays on the tab it was on. Turn a switch off there, load another tab here: nothing is unsaved.
