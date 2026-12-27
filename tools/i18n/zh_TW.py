@@ -369,7 +369,6 @@ T.update({
 T.update({
     "Setups": "方案",
     "Setup": "方案",
-    "Modder's choice": "模組作者之選",
     "Loaded": "已載入",
     "Load": "載入",
     "Drop my changes": "放棄我的變更",
@@ -393,4 +392,14 @@ T.update({
     "My setup": "我的方案",
     "Your current settings are not saved as a setup.": "目前的設定尚未儲存為方案。",
     "Your current settings are the setup {name}.": "目前的設定就是方案「{name}」。",
+    "Kesso's choice": "Kesso 之選",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "要以「{name}」開始嗎？這是本模組作者自己使用的方案。否則模組將以預設設定開始。你之後可以在「方案」標籤頁中變更。",
+    "Yes, load {name}": "是，載入「{name}」",
+    "Use the settings of my other games": "使用我其他遊戲的設定",
+    "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "此遊戲現在使用你其他遊戲的設定。點擊「儲存並重新命名所有路線」後，路線才會改變。",
+    "No, start with the default settings": "否，以預設設定開始",
+    "Your current settings are the default settings.": "目前的設定就是預設設定。",
+    "Back to the default settings": "恢復預設設定",
+    "The default settings are back. Your lines change when you press Save and rename all lines.": "已恢復預設設定。點擊「儲存並重新命名所有路線」後，路線才會改變。",
+    "Takes a loaded setup off. The setup stays in the list.": "取消已載入的方案。方案仍保留在清單中。",
 })

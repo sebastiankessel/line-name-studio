@@ -369,7 +369,6 @@ T.update({
 T.update({
     "Setups": "구성",
     "Setup": "구성",
-    "Modder's choice": "모드 제작자의 선택",
     "Loaded": "불러옴",
     "Load": "불러오기",
     "Drop my changes": "변경 내용 버리기",
@@ -393,4 +392,14 @@ T.update({
     "My setup": "내 구성",
     "Your current settings are not saved as a setup.": "현재 설정은 구성으로 저장되지 않았습니다.",
     "Your current settings are the setup {name}.": "현재 설정은 '{name}' 구성과 같습니다.",
+    "Kesso's choice": "Kesso의 선택",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "이 모드의 제작자가 사용하는 구성 '{name}'(으)로 시작할까요? 그렇지 않으면 모드의 기본 설정으로 시작합니다. 나중에 구성 탭에서 바꿀 수 있습니다.",
+    "Yes, load {name}": "예, '{name}' 불러오기",
+    "Use the settings of my other games": "내 다른 게임의 설정 사용",
+    "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "이 게임은 다른 게임의 설정을 사용합니다. '저장하고 모든 노선 이름 바꾸기'를 누르면 노선이 바뀝니다.",
+    "No, start with the default settings": "아니요, 기본 설정으로 시작",
+    "Your current settings are the default settings.": "현재 설정은 기본 설정입니다.",
+    "Back to the default settings": "기본 설정으로 되돌리기",
+    "The default settings are back. Your lines change when you press Save and rename all lines.": "기본 설정으로 되돌렸습니다. '저장하고 모든 노선 이름 바꾸기'를 누르면 노선이 바뀝니다.",
+    "Takes a loaded setup off. The setup stays in the list.": "불러온 구성을 해제합니다. 구성은 목록에 남습니다.",
 })

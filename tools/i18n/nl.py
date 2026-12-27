@@ -369,7 +369,6 @@ T.update({
 T.update({
     "Setups": "Configuraties",
     "Setup": "Configuratie",
-    "Modder's choice": "Keuze van de modder",
     "Loaded": "Geladen",
     "Load": "Laden",
     "Drop my changes": "Wijzigingen weg",
@@ -393,4 +392,14 @@ T.update({
     "My setup": "Mijn configuratie",
     "Your current settings are not saved as a setup.": "Je huidige instellingen zijn niet als configuratie opgeslagen.",
     "Your current settings are the setup {name}.": "Je huidige instellingen zijn de configuratie {name}.",
+    "Kesso's choice": "Kesso's keuze",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "Wil je beginnen met {name}, de configuratie waarmee de maker van deze mod speelt? Anders begint de mod met de standaardinstellingen. Je kunt dit later wijzigen op het tabblad Configuraties.",
+    "Yes, load {name}": "Ja, laad {name}",
+    "Use the settings of my other games": "De instellingen van mijn andere spellen gebruiken",
+    "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "Dit spel heeft de instellingen van je andere spellen. Je lijnen veranderen wanneer je op Opslaan en alles hernoemen klikt.",
+    "No, start with the default settings": "Nee, met de standaardinstellingen beginnen",
+    "Your current settings are the default settings.": "Je huidige instellingen zijn de standaardinstellingen.",
+    "Back to the default settings": "Terug naar standaard",
+    "The default settings are back. Your lines change when you press Save and rename all lines.": "De standaardinstellingen zijn terug. Je lijnen veranderen wanneer je op Opslaan en alles hernoemen klikt.",
+    "Takes a loaded setup off. The setup stays in the list.": "Haalt een geladen configuratie weg. De configuratie blijft in de lijst.",
 })

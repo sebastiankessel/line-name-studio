@@ -1,5 +1,8 @@
 --- The first time the mod runs in a save that already has lines: every line gets both locks, so the mod
 -- changes nothing the player made, and a small window says so and offers to take the locks off.
+-- In every game that is new to the mod, also one without lines, the window offers to start with Kesso's choice or with
+-- the settings the other games share; else the game has the mod's defaults. No offer when the player chose a setup for
+-- new games: the game has that one already.
 -- A save where the player already pressed Save and rename never sees it. Such a save gets another message
 -- when its lines don't match the shared settings any more, because another game changed them.
 local MOD = "kesso247_line_name_studio"
@@ -15,6 +18,7 @@ local store = require(MOD .. "::/line_name_studio/store.lua")
 local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local auto = require(MOD .. "::/line_name_studio/auto.lua")
+local setups = require(MOD .. "::/line_name_studio/setups.lua")
 
 local tr = i18n.tr
 local welcome = {}
@@ -24,7 +28,8 @@ welcome.EMPTY = 5 -- looks in a row without a line before the save counts as a n
 
 local WIDTH = 640
 local WRAP = 95 -- characters per line of text
-local mode = "first" -- which message: "first" or "changed"
+local mode = "first" -- which message: "first", "empty" (no lines yet) or "changed"
+local offer = nil -- { shared = other games share settings } while the player can choose what to start with
 local step, decided, isOpen, count, empty = 0, false, false, 0, 0
 local Window
 
@@ -75,11 +80,64 @@ local function changedRows(line)
 	return rows
 end
 
+-- what to start with; picked: the state with the message of the choice made
+local function offerRows(line, picked)
+	if offer == nil then return {} end
+	local done = picked:old()
+	if done then return { ui.gap(1, 14), ui.text(ui.wrap(done.text, WRAP), done.color) } end
+	local function choose(start, message)
+		return function()
+			if start() then
+				log.info("this game starts with a choice from the first message")
+				picked:set({ text = message, color = ui.GREEN })
+			else
+				picked:set({ text = tr("Could not save your changes. See stdout.txt."), color = ui.RED })
+			end
+		end
+	end
+	local name = tr("Kesso's choice")
+	local rows = {
+		ui.gap(1, 14),
+		line(tr("Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.", { name = name })),
+		ui.gap(1, 8),
+		ui.button(tr("Yes, load {name}", { name = name }), choose(function() return store.startWith(setups.kesso()) end,
+			tr("{name} is loaded. Your lines change when you press Save and rename all lines.", { name = name })), { width = 420 }),
+	}
+	if offer.shared then
+		rows[#rows + 1] = ui.gap(1, 6)
+		rows[#rows + 1] = ui.button(tr("Use the settings of my other games"), choose(store.startShared,
+			tr("This game has the settings of your other games. Your lines change when you press Save and rename all lines.")), { width = 420 })
+	end
+	return rows
+end
+
+local function emptyRows(line, picked)
+	local rows = {
+		ui.text(tr("Line Name Studio is new in this game"), ui.AMBER),
+		ui.gap(1, 10),
+		line(tr("After your first save, new lines get their names and colors from the mod.")),
+	}
+	for _i, r in ipairs(offerRows(line, picked)) do rows[#rows + 1] = r end
+	rows[#rows + 1] = ui.gap(1, 16)
+	if picked:old() then
+		rows[#rows + 1] = ui.hbox({
+			ui.button(tr("Open the studio"), openStudio, { primary = true, width = 200 }),
+			ui.gap(10, 1),
+			ui.button(tr("Close"), close, { width = 120 }),
+		})
+	else
+		rows[#rows + 1] = ui.button(tr("No, start with the default settings"), close, { width = 420 })
+	end
+	return rows
+end
+
 welcome.Content = react.RegisterRecipe("Kesso247LineNameStudioWelcomeContent", function()
+	local picked = react.useState(nil)
 	local ok, node = pcall(function()
 		local function line(s) return ui.text(ui.wrap(s, WRAP), ui.WHITE) end
 		if mode == "changed" then return ui.blockOf({ size = { WIDTH, -1 }, padding = { 10, 14, 14, 14 } }, changedRows(line), true) end
-		return ui.blockOf({ size = { WIDTH, -1 }, padding = { 10, 14, 14, 14 } }, {
+		if mode == "empty" then return ui.blockOf({ size = { WIDTH, -1 }, padding = { 10, 14, 14, 14 } }, emptyRows(line, picked), true) end
+		local rows = {
 			ui.text(tr("Line Name Studio is new in this game"), ui.AMBER),
 			ui.gap(1, 10),
 			line(tr("Your lines are locked ({n}). The mod won't change their names or colors.", { n = count })),
@@ -89,13 +147,15 @@ welcome.Content = react.RegisterRecipe("Kesso247LineNameStudioWelcomeContent", f
 			line(tr("After your first save, new lines get their names and colors from the mod.")),
 			ui.gap(1, 8),
 			line(tr("You can lock or unlock one line in its window, or unlock all of them later under Tools, Locks.")),
-			ui.gap(1, 16),
-			ui.hbox({
-				ui.button(tr("Keep them locked"), close, { primary = true, width = 200 }),
-				ui.gap(10, 1),
-				ui.button(tr("Unlock all and open the studio"), unlockAndOpen, { width = 290 }),
-			}),
-		}, true)
+		}
+		for _i, r in ipairs(offerRows(line, picked)) do rows[#rows + 1] = r end
+		rows[#rows + 1] = ui.gap(1, 16)
+		rows[#rows + 1] = ui.hbox({
+			ui.button(tr("Keep them locked"), close, { primary = true, width = 200 }),
+			ui.gap(10, 1),
+			ui.button(tr("Unlock all and open the studio"), unlockAndOpen, { width = 290 }),
+		})
+		return ui.blockOf({ size = { WIDTH, -1 }, padding = { 10, 14, 14, 14 } }, rows, true)
 	end)
 	if ok then return ui.hbox({ node }) end
 	log.info("message window failed: " .. tostring(node))
@@ -148,9 +208,11 @@ local function look()
 	if #lines == 0 and empty + 1 < welcome.EMPTY then empty = empty + 1; return end
 	decided = true
 	d.welcomed = true
+	offer = not store.chosen and { shared = store.others() ~= nil } or nil
 	if #lines == 0 then -- a new game: nothing to protect, also not when it is loaded again
 		store.touch()
 		store.write()
+		if offer then show("empty", windows) end
 		return
 	end
 	count = naming.lockAll()

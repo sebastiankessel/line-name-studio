@@ -27,6 +27,16 @@ store.SHARED_FILE = MOD
 local data = nil
 local dirty = false
 
+-- true when this game is new to the mod and started with the setup the player chose for new games. Not saved.
+store.chosen = false
+
+--- What the games with "Same settings in every game" share: { v, savedAt, settings }, or nil.
+function store.others()
+	if not setups.hasFile(store.SHARED_FILE) then return nil end -- reading a missing file writes an error to the game's log
+	local ok, shared = pcall(function() return app.loadUserdata(store.SHARED_DIR, store.SHARED_FILE) end)
+	return ok and type(shared) == "table" and type(shared.settings) == "table" and shared or nil
+end
+
 local function fresh()
 	return { v = 1, started = false, settings = settings.normalize(nil), lines = {}, sharedAt = 0 }
 end
@@ -50,6 +60,10 @@ function store.data()
 	else
 		data = fresh()
 		local start = ok and setups.start()
+		store.chosen = start and true or false
+		-- without a setup for new games, a new game starts with the mod's defaults (Seb, 2026-12-27). It then keeps its
+		-- settings to itself when other games share theirs, or its first Save would replace them.
+		if ok and not start and store.others() then data.settings.auto.shared = false end
 		if start then
 			data.settings = start
 			log.info("this game starts with the setup chosen for new games")
@@ -295,7 +309,33 @@ function store.adoptShared()
 	return true
 end
 
+-- other settings for a game that has not named a line yet: an open window shows them
+local function begin(s)
+	local d = store.data()
+	d.settings, d.draft = settings.normalize(s), nil
+	store.looks = store.looks + 1
+	store.switches = store.switches + 1
+	return store.write()
+end
+
+--- Starts this game with a setup (welcome.lua). Only before the first Save; no line changes. Returns whether it did.
+function store.startWith(setup)
+	if store.readFailed or store.started() then return false end
+	return begin(setups.apply(store.settings(), setup))
+end
+
+--- Starts this game with the settings the other games share, and shares its own from now on. As startWith.
+function store.startShared()
+	if store.readFailed or store.started() then return false end
+	local d, shared = store.data(), store.others()
+	if shared == nil then return false end
+	local s = settings.adopt(d.settings, shared.settings, tonumber(shared.v) or 1)
+	s.auto.shared = true
+	d.sharedAt = tonumber(shared.savedAt) or 0
+	return begin(s)
+end
+
 --- For the specs: forget what was read.
-function store.reset() data = nil; store.changed = nil; dirty = false; pending = {} end
+function store.reset() data = nil; store.chosen = false; store.changed = nil; dirty = false; pending = {} end
 
 return store

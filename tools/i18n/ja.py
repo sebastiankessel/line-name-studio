@@ -369,7 +369,6 @@ T.update({
 T.update({
     "Setups": "構成",
     "Setup": "構成",
-    "Modder's choice": "Mod作者のおすすめ",
     "Loaded": "読み込み済み",
     "Load": "読み込む",
     "Drop my changes": "変更を破棄",
@@ -393,4 +392,14 @@ T.update({
     "My setup": "マイ構成",
     "Your current settings are not saved as a setup.": "現在の設定は構成として保存されていません。",
     "Your current settings are the setup {name}.": "現在の設定は構成「{name}」と同じです。",
+    "Kesso's choice": "Kessoのおすすめ",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "このModの作者が使っている構成「{name}」で始めますか？使わない場合は、Modの初期設定で始まります。あとで「構成」タブで変更できます。",
+    "Yes, load {name}": "はい、「{name}」を読み込む",
+    "Use the settings of my other games": "ほかのゲームの設定を使う",
+    "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "このゲームの設定は、ほかのゲームと同じになりました。「保存してすべての名前を変更」を押すと路線が変わります。",
+    "No, start with the default settings": "いいえ、初期設定で始める",
+    "Your current settings are the default settings.": "現在の設定は初期設定です。",
+    "Back to the default settings": "初期設定に戻す",
+    "The default settings are back. Your lines change when you press Save and rename all lines.": "初期設定に戻しました。「保存してすべての名前を変更」を押すと路線が変わります。",
+    "Takes a loaded setup off. The setup stays in the list.": "読み込んだ構成を外します。構成は一覧に残ります。",
 })

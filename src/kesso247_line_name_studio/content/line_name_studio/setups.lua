@@ -11,11 +11,13 @@ local setups = {}
 setups.DIR = "mod_presets"
 setups.PREFIX = "kesso247_names_" -- of the files; what comes after it is any name
 setups.DEFAULT_FILE = MOD .. "_default" -- { default = id or false }: the setup new games start with
-setups.MODDER = "modder" -- the id of Modder's choice; the id of the others is their file
-setups.MODDER_NAME = "Modder's choice" -- English key
+setups.MODDER = "modder" -- the id of Kesso's choice; the id of the others is their file
+setups.MODDER_NAME = "Kesso's choice" -- English key
+--- The mod's own settings, for going back from a setup. Not in the list.
+setups.NONE = { id = "none", fixed = true, v = settings.VERSION, settings = {} }
 setups.NAME = 40 -- the longest name, in characters
 
-local modder = { id = setups.MODDER, fixed = true, v = settings.VERSION, settings = require(MOD .. "::/line_name_studio/modders_choice.lua") }
+local modder = { id = setups.MODDER, fixed = true, v = settings.VERSION, settings = require(MOD .. "::/line_name_studio/kessos_choice.lua") }
 
 local function read(file)
 	local ok, data = pcall(function() return app.loadUserdata(setups.DIR, file) end)
@@ -62,7 +64,18 @@ local function readSetup(file)
 	return { id = file, name = name ~= "" and name or file:sub(#setups.PREFIX + 1), v = tonumber(data.v) or 1, settings = data.settings }
 end
 
---- Modder's choice, then the player's own setups by name: { id, name (nil: Modder's choice), fixed, v, settings }.
+--- The setup that is part of the mod.
+function setups.kesso() return modder end
+
+--- Is there a file in the folder? True also when the game can't say.
+function setups.hasFile(file)
+	local all, known = files()
+	if not known then return true end
+	for _i, f in ipairs(all) do if f == file then return true end end
+	return false
+end
+
+--- Kesso's choice, then the player's own setups by name: { id, name (nil: Kesso's choice), fixed, v, settings }.
 -- Reads every file, so the Setups tab keeps the list until something changes.
 function setups.list()
 	local own = {}
@@ -116,7 +129,7 @@ end
 --- A name nobody has yet, to start from: base, base 2 ...
 function setups.suggest(base, modderName) return freeName(base, modderName) end
 
---- Keeps settings s as a new setup. modderName: what the list calls Modder's choice. Returns its name, or nil when the
+--- Keeps settings s as a new setup. modderName: what the list calls Kesso's choice. Returns its name, or nil when the
 -- name is empty or the game did not write the file.
 function setups.saveAs(name, s, modderName)
 	name = cleanName(name)

@@ -369,7 +369,6 @@ T.update({
 T.update({
     "Setups": "Наборы",
     "Setup": "Набор",
-    "Modder's choice": "Выбор автора мода",
     "Loaded": "Загружен",
     "Load": "Загрузить",
     "Drop my changes": "Сбросить изменения",
@@ -393,4 +392,14 @@ T.update({
     "My setup": "Мой набор",
     "Your current settings are not saved as a setup.": "Текущие настройки не сохранены как набор.",
     "Your current settings are the setup {name}.": "Текущие настройки — это набор {name}.",
+    "Kesso's choice": "Выбор Kesso",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "Начать с набора «{name}», с которым играет автор этого мода? Иначе мод начнёт с настроек по умолчанию. Это можно изменить позже на вкладке «Наборы».",
+    "Yes, load {name}": "Да, загрузить «{name}»",
+    "Use the settings of my other games": "Взять настройки других моих игр",
+    "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "В этой игре настройки ваших других игр. Маршруты изменятся, когда вы нажмёте «Сохранить и переименовать все».",
+    "No, start with the default settings": "Нет, начать с настроек по умолчанию",
+    "Your current settings are the default settings.": "Текущие настройки — это настройки по умолчанию.",
+    "Back to the default settings": "Вернуть настройки по умолчанию",
+    "The default settings are back. Your lines change when you press Save and rename all lines.": "Настройки по умолчанию возвращены. Маршруты изменятся, когда вы нажмёте «Сохранить и переименовать все».",
+    "Takes a loaded setup off. The setup stays in the list.": "Снимает загруженный набор. Набор остаётся в списке.",
 })

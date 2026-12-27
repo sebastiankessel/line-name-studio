@@ -369,7 +369,6 @@ T.update({
 T.update({
     "Setups": "Perfis",
     "Setup": "Perfil",
-    "Modder's choice": "Escolha do modder",
     "Loaded": "Carregado",
     "Load": "Carregar",
     "Drop my changes": "Descartar alterações",
@@ -393,4 +392,14 @@ T.update({
     "My setup": "Meu perfil",
     "Your current settings are not saved as a setup.": "Suas configurações atuais não estão salvas como perfil.",
     "Your current settings are the setup {name}.": "Suas configurações atuais são o perfil {name}.",
+    "Kesso's choice": "Escolha de Kesso",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "Quer começar com {name}, o perfil com que o autor deste mod joga? Caso contrário, o mod começa com as configurações padrão. Você pode mudar isso depois na aba Perfis.",
+    "Yes, load {name}": "Sim, carregar {name}",
+    "Use the settings of my other games": "Usar as configurações dos meus outros jogos",
+    "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "Este jogo tem as configurações dos seus outros jogos. Suas linhas mudam quando você clica em Salvar e renomear todas.",
+    "No, start with the default settings": "Não, começar com as configurações padrão",
+    "Your current settings are the default settings.": "Suas configurações atuais são as configurações padrão.",
+    "Back to the default settings": "Voltar às configurações padrão",
+    "The default settings are back. Your lines change when you press Save and rename all lines.": "As configurações padrão estão de volta. Suas linhas mudam quando você clica em Salvar e renomear todas.",
+    "Takes a loaded setup off. The setup stays in the list.": "Retira um perfil carregado. O perfil continua na lista.",
 })

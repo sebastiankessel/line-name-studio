@@ -369,7 +369,6 @@ T.update({
 T.update({
     "Setups": "Setups",
     "Setup": "Setup",
-    "Modder's choice": "Wahl des Modders",
     "Loaded": "Geladen",
     "Load": "Laden",
     "Drop my changes": "Änderungen verwerfen",
@@ -393,4 +392,14 @@ T.update({
     "My setup": "Mein Setup",
     "Your current settings are not saved as a setup.": "Deine jetzigen Einstellungen sind nicht als Setup gespeichert.",
     "Your current settings are the setup {name}.": "Deine jetzigen Einstellungen sind das Setup {name}.",
+    "Kesso's choice": "Kessos Wahl",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "Möchtest du mit „{name}“ beginnen, dem Setup, mit dem der Autor dieses Mods spielt? Sonst beginnt der Mod mit seinen Standardeinstellungen. Du kannst das später im Tab Setups ändern.",
+    "Yes, load {name}": "Ja, „{name}“ laden",
+    "Use the settings of my other games": "Einstellungen meiner anderen Spiele verwenden",
+    "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "Dieses Spiel hat die Einstellungen deiner anderen Spiele. Deine Linien ändern sich, wenn du „Speichern und alle umbenennen“ drückst.",
+    "No, start with the default settings": "Nein, mit den Standardeinstellungen beginnen",
+    "Your current settings are the default settings.": "Deine jetzigen Einstellungen sind die Standardeinstellungen.",
+    "Back to the default settings": "Zurück zum Standard",
+    "The default settings are back. Your lines change when you press Save and rename all lines.": "Die Standardeinstellungen sind zurück. Deine Linien ändern sich, wenn du „Speichern und alle umbenennen“ drückst.",
+    "Takes a loaded setup off. The setup stays in the list.": "Nimmt ein geladenes Setup heraus. Das Setup bleibt in der Liste.",
 })

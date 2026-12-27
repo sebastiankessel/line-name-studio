@@ -20,7 +20,7 @@ function M.refresh() seen = nil end
 function M.reset() typed = nil; M.refresh() end
 
 --- Asks for the name of a new setup, with one filled in.
-function M.begin() typed = setups.suggest(tr("My setup"), tr("Modder's choice")) end
+function M.begin() typed = setups.suggest(tr("My setup"), tr("Kesso's choice")) end
 
 function M.saveTip() return tr("Keeps the settings of this window, also changes you have not saved yet.") end
 
@@ -29,7 +29,7 @@ function M.render(ctx)
 	if seen == nil then seen = { list = setups.list(), default = setups.default() } end
 	local shown = seen
 	local default = shown.default
-	local function nameOf(s) return s.fixed and tr("Modder's choice") or s.name end
+	local function nameOf(s) return s.fixed and tr("Kesso's choice") or s.name end
 	local function failed() ctx.note({ text = tr("Could not save your changes. See stdout.txt."), color = ui.RED }) end
 	local function said(ok, message)
 		M.refresh()
@@ -54,21 +54,25 @@ function M.render(ctx)
 		same[s.id] = setups.matches(d, s)
 		kept = kept or same[s.id]
 	end
-	local risky = not kept and (ctx.unsaved or store.draft() ~= nil)
+	local plain = setups.matches(d, setups.NONE) -- the mod's defaults: nothing to lose, nothing to go back from
+	local risky = not kept and not plain and (ctx.unsaved or store.draft() ~= nil)
 
 	local tip = risky and tr("You have unsaved changes.") or nil
 	if d.auto.shared then
 		tip = ui.wrap((tip and tip .. " " or "") .. tr("Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Options tab."), 70)
 	end
 
+	local function put(s)
+		ctx.update(function(x)
+			local new = setups.apply(x, s)
+			for k in pairs(x) do x[k] = nil end
+			for k, v in pairs(new) do x[k] = v end
+		end)
+	end
 	local function load(s)
 		if same[s.id] then return ui.text(tr("Loaded"), ui.GREEN) end
 		return twice("load " .. s.id, tr("Load"), tr("Drop my changes"), risky, function()
-			ctx.update(function(x)
-				local new = setups.apply(x, s)
-				for k in pairs(x) do x[k] = nil end
-				for k, v in pairs(new) do x[k] = v end
-			end)
+			put(s)
 			ctx.note({ text = tr("{name} is loaded. Your lines change when you press Save and rename all lines.", { name = nameOf(s) }), color = ui.GREEN })
 		end, { width = 180, tooltip = tip })
 	end
@@ -87,7 +91,7 @@ function M.render(ctx)
 
 	local function saveNew()
 		local s = ctx.current()
-		local name = setups.saveAs(typed, s, tr("Modder's choice"))
+		local name = setups.saveAs(typed, s, tr("Kesso's choice"))
 		if name then
 			typed = nil
 			ctx.note({ text = tr("{name} is saved. You can load it in every game.", { name = name }), color = ui.GREEN })
@@ -106,13 +110,18 @@ function M.render(ctx)
 			ui.button(tr("Cancel"), function() typed = nil; ctx.redraw() end, { width = 110 }),
 		}
 	else
-		local current = tr("Your current settings are not saved as a setup.")
+		local current = plain and tr("Your current settings are the default settings.") or tr("Your current settings are not saved as a setup.")
 		for _i, s in ipairs(shown.list) do
 			if same[s.id] then current = tr("Your current settings are the setup {name}.", { name = nameOf(s) }); break end
 		end
 		tools = {
 			ui.button(tr("Save as a new setup"), function() M.begin(); ctx.redraw() end, { width = 220, primary = true, tooltip = M.saveTip() }),
-			ui.text(current, kept and ui.MUTED or ui.AMBER),
+			-- a loaded setup is taken off here; it also works after the player changed something in it
+			twice("defaults", tr("Back to the default settings"), tr("Drop my changes"), risky, function()
+				put(setups.NONE)
+				ctx.note({ text = tr("The default settings are back. Your lines change when you press Save and rename all lines."), color = ui.GREEN })
+			end, { width = 280, enabled = not plain, tooltip = ui.wrap(tr("Takes a loaded setup off. The setup stays in the list.") .. (tip and " " .. tip:gsub("\n", " ") or ""), 70) }),
+			ui.text(current, (kept or plain) and ui.MUTED or ui.AMBER),
 		}
 	end
 	return list.render(ctx.st, {
@@ -126,7 +135,7 @@ function M.render(ctx)
 			{ label = tr("Setup"), space = 330, value = nameOf, cell = function(s)
 				if s.fixed then return ui.text(nameOf(s), ui.WHITE, { width = 330 }) end
 				return ui.hbox({ ui.field(s.name, function(v)
-					if not setups.rename(s, v, tr("Modder's choice")) then failed() end
+					if not setups.rename(s, v, tr("Kesso's choice")) then failed() end
 					M.refresh()
 					ctx.redraw()
 				end, { width = 300, maxLength = setups.NAME }), ui.gap(24, 1) })
