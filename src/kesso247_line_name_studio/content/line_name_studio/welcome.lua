@@ -88,7 +88,7 @@ welcome.Content = react.RegisterRecipe("Kesso247LineNameStudioWelcomeContent", f
 			ui.gap(1, 8),
 			line(tr("After your first save, new lines get their names and colors from the mod.")),
 			ui.gap(1, 8),
-			line(tr("You can lock or unlock one line in its window, or unlock all of them later under Settings, Locks.")),
+			line(tr("You can lock or unlock one line in its window, or unlock all of them later under Tools, Locks.")),
 			ui.gap(1, 16),
 			ui.hbox({
 				ui.button(tr("Keep them locked"), close, { primary = true, width = 200 }),

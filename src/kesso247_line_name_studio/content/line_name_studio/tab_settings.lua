@@ -1,5 +1,5 @@
---- The Settings tab: the switches (saved with Save), and two actions that run at once:
--- rename and recolor every line now, and unlock every line.
+--- Two tabs. Tools: what runs at once (rename and recolor every line now, undo, locks). Options: the switches, saved
+-- with Save; with K247 Control Panel in the game, that tab opens the panel's page with the same switches (studio.lua).
 local MOD = "kesso247_line_name_studio"
 local ui = require(MOD .. "::/line_name_studio/ui.lua")
 local i18n = require(MOD .. "::/line_name_studio/i18n.lua")
@@ -9,8 +9,6 @@ local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local auto = require(MOD .. "::/line_name_studio/auto.lua")
 local undo = require(MOD .. "::/line_name_studio/undo.lua")
 local list = require(MOD .. "::/line_name_studio/list_view.lua")
-local log = require(MOD .. "::/line_name_studio/log.lua")
-local client = require(MOD .. "::/line_name_studio/k247_client.lua")
 
 local tr = i18n.tr
 local M = {}
@@ -22,16 +20,6 @@ local function section(title, rows)
 	for _i, r in ipairs(rows) do out[#out + 1] = r end
 	out[#out + 1] = ui.gap(1, 20)
 	return out
-end
-
-M.ICON_WINDOW = MOD .. "::/line_name_studio/new_window.tga"
-
--- opens K247 Control Panel on this mod's page; nothing without the panel
-local function panelButton()
-	if not client.ready() then return nil end
-	return ui.button(ui.icon(M.ICON_WINDOW, 16, nil, ui.WHITE), function()
-		if not client.open() then log.info("K247 Control Panel did not open") end
-	end, { tooltip = tr("Open these switches in K247 Control Panel. There they take effect at once.") })
 end
 
 -- The locked lines, each with its two locks. A line whose lock was taken off here stays in the list, so a wrong
@@ -54,7 +42,7 @@ local function locksView(ctx, lines)
 		columns = 1,
 		help = ui.wrap(#alive > 0 and tr("Click a lock to take it off or put it back. It takes effect at once. The line keeps its name and color until you press Rename and recolor all lines now.")
 			or tr("No line is locked."), 150),
-		tools = { ui.button(tr("Back to Settings"), function() list.reset(ctx.st); ctx.st.locks:set(nil) end) },
+		tools = { ui.button(tr("Back to Tools"), function() list.reset(ctx.st); ctx.st.locks:set(nil) end) },
 		fields = {
 			list.text(tr("Line"), 640, function(l) return l.name end),
 			list.cell(tr("Name"), 240, lock("name", "nameLock", tr("Name locked"), tr("Name auto"), tr("A locked name stays when the mod renames lines."))),
@@ -63,18 +51,14 @@ local function locksView(ctx, lines)
 	})
 end
 
-function M.render(ctx)
-	local lockedLines = ctx.st.locks:old()
-	if lockedLines then return ui.scroll(locksView(ctx, lockedLines), M.WIDTH, M.BODY_H) end
+local function adder(rows)
+	return function(more) for _i, r in ipairs(more) do rows[#rows + 1] = r end end
+end
+
+function M.options(ctx)
 	local d = ctx.d
 	local rows = {}
-	local function add(list) for _i, r in ipairs(list) do rows[#rows + 1] = r end end
-
-	local panel = panelButton()
-	if panel then
-		rows[1] = ui.hbox({ panel, ui.gap(8, 1), ui.small("K247 Control Panel", ui.MUTED) })
-		rows[2] = ui.gap(1, 14)
-	end
+	local add = adder(rows)
 
 	add(section(tr("Automatic"), {
 		ui.toggle(tr("Name new lines by themselves"), d.auto.nameNew, function(on) ctx.update(function(x) x.auto.nameNew = on end) end,
@@ -96,7 +80,16 @@ function M.render(ctx)
 		ui.small(tr("These switches take effect when you press Save and rename all lines."), ui.MUTED),
 	}))
 
-	local done, total = auto.progress()
+	return ui.scroll(ui.vbox(rows), M.WIDTH, M.BODY_H)
+end
+
+function M.tools(ctx)
+	local lockedLines = ctx.st.locks:old()
+	if lockedLines then return ui.scroll(locksView(ctx, lockedLines), M.WIDTH, M.BODY_H) end
+	local rows = {}
+	local add = adder(rows)
+
+	local _done, total = auto.progress()
 	add(section(tr("Refresh"), {
 		ui.hbox({
 			ui.button(tr("Rename and recolor all lines now"), function()

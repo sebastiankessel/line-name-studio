@@ -58,7 +58,7 @@ function M.render(ctx)
 
 	local tip = risky and tr("You have unsaved changes.") or nil
 	if d.auto.shared then
-		tip = ui.wrap((tip and tip .. " " or "") .. tr("Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Settings tab."), 70)
+		tip = ui.wrap((tip and tip .. " " or "") .. tr("Same settings in every game is on, so Save and rename all lines also gives the settings to your other games. For another setup in each game, turn it off on the Options tab."), 70)
 	end
 
 	local function load(s)

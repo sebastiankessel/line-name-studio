@@ -230,7 +230,7 @@ function store.addBlock(roleKey, kind, id)
 	store.write()
 end
 
---- Sets one switch of the Settings tab at once, from K247 Control Panel. Everything else stays: the edits not
+--- Sets one switch of the Options tab at once, from K247 Control Panel. Everything else stays: the edits not
 -- applied yet get the same switch, and a game without a first Save still has none.
 function store.setSwitch(section, key, on)
 	local d = store.data()

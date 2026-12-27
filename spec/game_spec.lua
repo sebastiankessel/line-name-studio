@@ -1466,27 +1466,52 @@ describe("K247 Control Panel", function()
 		local texts = mock.texts(show(m))
 		assert.falsy(texts:find("You have unsaved changes.", 1, true), texts)
 	end)
-	it("has a button on the Settings tab only while the panel runs, and it opens this mod's page", function()
+	-- the Options tab, with the icon it has while the panel runs
+	local function optionsTab(m)
+		local icon = MOD_ID .. "::/line_name_studio/new_window.tga"
+		local tab = mock.find(show(m), "Options")
+		local function has(n)
+			if type(n) ~= "table" then return false end
+			if n.path == icon then return true end
+			for k, v in pairs(n) do if k ~= "meta" and has(v) then return true end end
+			return false
+		end
+		return tab, has(tab.content)
+	end
+	local SWITCH = "These switches take effect when you press" -- mock.texts leaves the labels of toggles out
+	it("without the panel the Options tab has the switches, and Tools never has them", function()
 		local m = start()
 		m.studio.open()
-		mock.find(show(m), "Settings").onClick()
-		assert.falsy(mock.texts(show(m)):find("K247 Control Panel", 1, true))
+		local tab, icon = optionsTab(m)
+		assert.is_false(icon)
+		tab.onClick()
+		assert.truthy(mock.texts(show(m)):find(SWITCH, 1, true))
+		assert.falsy(mock.texts(show(m)):find("Undo the last rename", 1, true))
+		mock.find(show(m), "Tools").onClick()
+		assert.falsy(mock.texts(show(m)):find(SWITCH, 1, true))
+		assert.truthy(mock.texts(show(m)):find("Undo the last rename", 1, true))
+		assert.truthy(mock.texts(show(m)):find("Unlock all lines", 1, true))
+	end)
+	it("with the panel the Options tab has an icon and opens this mod's page there; the window stays on its tab", function()
+		local m = start()
+		m.studio.open()
 		local asked
 		m.hub.panel = { api = 1, ready = true, hide_icons = function() return true end, open = function(id) asked = id return true end }
-		local node = show(m)
-		assert.truthy(mock.texts(node):find("K247 Control Panel", 1, true))
-		local icon = require(MOD_ID .. "::/line_name_studio/tab_settings.lua").ICON_WINDOW
-		local function walk(n)
-			if type(n) ~= "table" then return nil end
-			if n.__kind == "Button" and n.content and n.content.path == icon then return n end
-			for k, v in pairs(n) do
-				local f = type(v) == "table" and k ~= "meta" and walk(v)
-				if f then return f end
-			end
-		end
-		walk(node).onClick()
+		mock.find(show(m), "Tools").onClick()
+		local tab, icon = optionsTab(m)
+		assert.is_true(icon)
+		tab.onClick()
 		assert.equal(MOD_ID, asked)
+		assert.falsy(mock.texts(show(m)):find(SWITCH, 1, true))
+		assert.truthy(mock.texts(show(m)):find("Undo the last rename", 1, true))
 		read_file("src/" .. MOD_ID .. "/content/line_name_studio/new_window@2x.tga")
+	end)
+	it("shows the switches here when the panel can't open", function()
+		local m = start()
+		m.studio.open()
+		m.hub.panel = { api = 1, ready = true, hide_icons = function() return true end, open = function() error("broken") end }
+		optionsTab(m).onClick()
+		assert.truthy(mock.texts(show(m)):find(SWITCH, 1, true))
 	end)
 	it("changes nothing after a failed read of the save", function()
 		local m = start()

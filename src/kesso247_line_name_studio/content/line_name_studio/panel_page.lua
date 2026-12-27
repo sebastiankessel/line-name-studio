@@ -1,4 +1,4 @@
---- This mod's page in K247 Control Panel (k247_client.lua says what a page is): the switches of the Settings tab. Here
+--- This mod's page in K247 Control Panel (k247_client.lua says what a page is): the switches of the Options tab. Here
 -- they take effect at once, without Save and rename (store.setSwitch).
 local MOD = "kesso247_line_name_studio"
 local client = require(MOD .. "::/line_name_studio/k247_client.lua")
