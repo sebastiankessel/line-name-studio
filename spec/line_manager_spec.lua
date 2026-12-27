@@ -4,13 +4,14 @@ local mock = require("mock_game")
 local DIR = MOD_ID .. "::/line_name_studio/"
 local function mod(name) return require(DIR .. name .. ".lua") end
 
--- the kinds of a node tree, depth first, texts by their text; without the hidden text that measures a row
-local function hidden(node) return node.meta ~= nil and (node.meta.class or ""):find("lns-twin", 1, true) ~= nil end
+-- the kinds of a node tree, depth first, texts by their text; without the hidden text and picture that measure a row
+local function hidden(node) return node.meta ~= nil and ((node.meta.class or ""):find("lns-twin", 1, true)
+	or (node.meta.class or ""):find("lns-ruler", 1, true)) ~= nil end
 local function flat(node, out)
 	out = out or {}
 	if type(node) ~= "table" then return out end
 	if node.__kind == "TextView" then if node.text ~= "" and not hidden(node) then out[#out + 1] = (node.text:gsub("\194\160", "")) end
-	elseif node.__kind == "ImageView" then out[#out + 1] = node.path:match("loop_%w+") end
+	elseif node.__kind == "ImageView" and not hidden(node) then out[#out + 1] = node.path:match("loop_%w+") end
 	for _i, c in ipairs(node.children or {}) do flat(c, out) end
 	flat(node.content, out)
 	flat(node.layout, out)
@@ -330,6 +331,7 @@ describe("the name in a row", function()
 		local node
 		for _i = 1, n or 4 do
 			for _j, fn in ipairs(mock.timers) do fn() end
+			mod("looks").run() -- the step of the button
 			node = mock.render(Name, LONG)
 		end
 		return node
@@ -391,6 +393,25 @@ describe("the name in a row", function()
 		assert.same({ "LC-B-001 |", "loop_cw" }, flat(node))
 		mock.widths.twin, mock.widths.ImageView = 0.2, 0.2
 		near(183, areaWidth(wait()))
+	end)
+	it("glides to the last letter: the rulers are pictures, and long where there is room for it", function()
+		drawn(0.2)
+		mock.mouse({ type = 1 })
+		mock.render(Name, LONG)
+		mock.step()
+		mock.time = 0.7 + 104 / 45 + 0.5
+		mock.step()
+		near(-104, shift(mock.render(Name, LONG))) -- a text as ruler gave 200 as 189 and 300 as 284, so 99
+	end)
+	it("looks at the rows from the step of the button", function()
+		mock.reset()
+		local button = require(DIR .. "button.script.lua").ModButton
+		mock.render(button, {})
+		local n = 0
+		mod("looks").add(function() error("one that fails") end)
+		mod("looks").add(function() n = n + 1 end)
+		for _i = 1, 2 do for _j, fn in ipairs(mock.steps) do fn() end end
+		assert.equal(1, n)
 	end)
 	it("does not measure a text that is gone when the mouse comes", function()
 		drawn(0.2)

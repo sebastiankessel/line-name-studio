@@ -153,6 +153,7 @@ Use a line whose name holds the Direction block, and one with a name too long fo
 A name follows the room of its row (the row must be full: use an arrow name of about 110 letters, since SJ Line
 Manager UI widens the window for shorter ones; leave without saving afterwards):
 
+- [ ] I21. The glide reaches the last letter ("Aires" before an arrow at the end), with the columns on and off.
 - [ ] I15. Mouse off the rows, switch all Line Insights columns on, then off. Within about two seconds the name is
       shorter, then as long as before. The other columns stay in line.
 - [ ] I16. The same with the mouse on the name while the columns change (K247 Control Panel open beside it, or change

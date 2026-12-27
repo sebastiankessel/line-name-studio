@@ -28,8 +28,13 @@ local function greet()
 	if welcome then welcome.tick() end
 end
 
+-- what the rows of the Line Manager left for a step
+local okLooks, looks = pcall(require, MOD .. "::/line_name_studio/looks.lua")
+if not okLooks then log.once("the Line Manager's rows can't be looked at: " .. tostring(looks)) end
+
 local auto = nil
 local function tick()
+	if okLooks then looks.run() end
 	greet()
 	if auto == nil then
 		local ok, m = pcall(require, MOD .. "::/line_name_studio/auto.lua")

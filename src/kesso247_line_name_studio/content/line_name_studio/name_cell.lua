@@ -19,10 +19,12 @@ local log = require(MOD .. "::/line_name_studio/log.lua")
 local store = require(MOD .. "::/line_name_studio/store.lua")
 local arrows = require(MOD .. "::/line_name_studio/arrows.lua")
 local glide = require(MOD .. "::/line_name_studio/glide.lua")
+local looks = require(MOD .. "::/line_name_studio/looks.lua")
 
 local cell = {}
 
 local RULER = 32 -- pixels; see glide.measure
+local LONG = 320 -- the same inside the ScrollArea, where it takes no room from the row: long, so it measures better
 local ARROW = 17 -- pixels an arrow at the end takes with its margin, as !lns-last in studio.css.lua
 local TAIL = 4 -- pixels a long name glides further: a ScrollArea cut the last letter of a name that was
 -- measured to fit it exactly (seen in the game)
@@ -54,11 +56,12 @@ local function row(children, class)
 	return builtin.BoxLayout{ meta = { class = class }, orientation = builtin.type.Orientation.Horizontal, children = children }
 end
 
--- A TextView with a size, like ui.gap: an empty Component keeps no width of its own in the game, and
--- then nothing can be measured.
-local function ruler(ref)
-	return builtin.TextView(react.ref(ref), { text = "", meta = { class = "lns-ruler",
-		styleSheet = styleutil.makeStyle{ size = { RULER, 1 }, minSize = { RULER, 1 }, maxSize = { RULER, 1 } } } })
+-- A picture that is never seen. An empty Component keeps no width of its own in the game, and an empty TextView
+-- comes out almost 2 pixels wider than its size: long names stopped 5% short of their end (seen in the game).
+local function ruler(ref, long)
+	local size = { long or RULER, 1 }
+	return builtin.ImageView(react.ref(ref), { path = arrows.ICONS.cw, scaling = builtin.type.ImageViewScaling.AutoFit,
+		meta = { class = "lns-ruler", styleSheet = styleutil.makeStyle{ size = size, minSize = size, maxSize = size } } })
 end
 
 -- the plain name, one pixel high and never seen, for the room the row gives it
@@ -101,7 +104,8 @@ local function pieces(params)
 	return out
 end
 
---- params: name, class, arrow (arrows.locate), rest (pixels: the width of the TextView it replaces),
+--- params: name, class, arrow (arrows.locate), rest and raw (the width of the TextView it replaces, in pixels and as
+-- the game tells it),
 -- moving. No step once the name is measured and the mouse is elsewhere; an arrow name looks at its room on a timer.
 cell.View = react.RegisterRecipe("LnsNameView", function(params)
 	local viewRef, stripRef, rulerRef = react.useNodeRef(), react.useNodeRef(), react.useNodeRef()
@@ -118,11 +122,12 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 	local idle = known ~= nil and known.name == params.name and not params.moving and run:get() ~= nil and run:get().since == nil
 		and offset:old() == 0
 	local f = found:old()
-	local rest = f and f.name == params.name and f.from == params.rest and f.width or params.rest
+	local rest = f and f.name == params.name and f.from == params.rest and f.width
+		or known and known.name == params.name and params.raw / known.unit or params.rest
 	local space = last and math.max(1, rest - ARROW) or rest -- for the part that moves
 	-- from the room of now, so a new room needs no new measuring
-	local function distanceOf(m) return m.full > space and m.full - space + TAIL or 0 end
-	if params.arrow then react.onStepTimer(function()
+	local function distanceOf(m) return m.full > space + 0.5 and m.full - space + TAIL or 0 end
+	local function look()
 		local ok, err = pcall(function()
 			local m = size:old()
 			if m == nil or m.name ~= params.name then return end
@@ -138,7 +143,7 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 			else
 				local wide, ruled = widthOf(twinRef), widthOf(rulerRef)
 				if not (wide and ruled) then return end
-				local w = wide / ruled * RULER
+				local w = wide / ruled * LONG
 				if t and near(w, t.width) then
 					t.looks = t.looks + 1
 					if t.looks >= AGAIN and not t.again then
@@ -164,7 +169,8 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 			found:set({ name = params.name, from = params.rest, width = now })
 		end)
 		if not ok then log.once("could not look at the room of a name: " .. tostring(err)) end
-	end, LOOK) end
+	end
+	if params.arrow then react.onStepTimer(function() looks.add(look) end, LOOK) end
 	if not idle then react.onStep(function()
 		local ok, err = pcall(function()
 			local r = run:get()
@@ -177,11 +183,12 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 				r.steps = r.steps + 1
 				run:set(r)
 				if r.steps < SETTLE then return end
-				m = glide.measure(widthOf(viewRef), widthOf(stripRef), widthOf(rulerRef), RULER)
+				m = glide.measure(widthOf(viewRef), widthOf(stripRef), widthOf(rulerRef), LONG)
 				if m == nil then return end
 				m.name = params.name
 				if distanceOf(m) > 1 then
-					log.once(string.format("long names move: %.0f px of room, the first one needs %.0f", space, m.full))
+					log.once(string.format("long names move: %.0f px of room, the first one needs %.0f and is drawn %.0f wide",
+						space, m.full, m.view))
 				end
 				size:set(m)
 			end
@@ -215,7 +222,7 @@ cell.View = react.RegisterRecipe("LnsNameView", function(params)
 		end
 		local strip = {}
 		for i, make in ipairs(parts) do strip[i] = make() end
-		strip[#strip + 1] = ruler(rulerRef)
+		strip[#strip + 1] = ruler(rulerRef, LONG)
 		local x = m and math.min(offset:old(), distanceOf(m)) or 0
 		local shift = api.gui.StyleSheet.new()
 		shift.padding = api.type.Vec4f.new(0, x, 0, -x)
@@ -252,19 +259,19 @@ end)
 cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 	local hovered = react.useState(false)
 	local textRef, rulerRef = react.useNodeRef(), react.useNodeRef()
-	local rest = react.useState(nil) -- { name, width, looks }: the room this name has, measured on the plain text
+	local rest = react.useState(nil) -- { name, width, raw, looks }: the room this name has, measured on the plain text
 	local steps = react.useRef(nil)
 	local looks = react.useState(store.looks) -- the Line Manager switches this name was drawn with
 	local plain = false -- does this drawing have the plain text?
 	local drawn = store.looks -- what is measured belongs to these switches, not to ones changed since
 	local function measure()
 		local wide, ruled = widthOf(textRef), widthOf(rulerRef)
-		return wide and ruled and wide / ruled * RULER or nil
+		if wide and ruled then return wide / ruled * RULER, wide end
 	end
 	local function room()
 		local r = rest:old()
 		-- room measured for the look before does not count: an arrow needs more
-		return r and r.name == params.name and r.looks == store.looks and r.width or nil
+		return r and r.name == params.name and r.looks == store.looks and r or nil
 	end
 	-- Every row of the Line Manager has one of these, so nothing here runs on each frame unless it has to: the
 	-- switches are looked at twice a second, and only an arrow that waits for its room gets a step.
@@ -287,8 +294,8 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 			s.n = s.n + 1
 			steps:set(s)
 			if s.n < SETTLE then return end
-			local w = measure()
-			if w then rest:set({ name = params.name, width = w, looks = drawn })
+			local w, raw = measure()
+			if w then rest:set({ name = params.name, width = w, raw = raw, looks = drawn })
 			elseif s.n == 120 then log.once("could not measure a name; names stay as the game draws them") end
 		end)
 		if not ok then log.once("could not measure a name: " .. tostring(err)) end
@@ -298,8 +305,8 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 			local T = api.gui.mouse.Event.Type
 			if evt.type == T.Entered then
 				-- the row can have changed since: measure again while the plain text is there (cell.View looks for itself)
-				local ok, w = pcall(function() return plain and measure() end)
-				if ok and w then rest:set({ name = params.name, width = w, looks = drawn }) end
+				local ok, w, raw = pcall(function() if plain then return measure() end end)
+				if ok and w then rest:set({ name = params.name, width = w, raw = raw, looks = drawn }) end
 				hovered:set(true)
 			elseif evt.type == T.Exited then
 				hovered:set(false)
@@ -310,7 +317,8 @@ cell.Name = react.RegisterRecipe("LnsLineName", function(params)
 	local ok, node = pcall(function()
 		local moving = store.settings().manager.scroll and hovered:old()
 		if (arrow or moving) and room() then
-			return cell.View{ name = params.name, class = params.class, arrow = arrow, rest = room(), moving = moving }
+			return cell.View{ name = params.name, class = params.class, arrow = arrow, rest = room().width,
+				raw = room().raw, moving = moving }
 		end
 		plain = true
 		-- what an arrow name does not need of MORE goes back once its pieces are measured

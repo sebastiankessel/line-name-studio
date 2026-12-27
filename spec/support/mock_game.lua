@@ -213,10 +213,24 @@ function mock.reset()
 			-- and follows it when it changes, as a row does without being drawn again
 			if ref then
 				local class = params.meta and params.meta.class or ""
+				local isRuler = class:find("lns-ruler", 1, true) ~= nil
 				local key = class:find("lns-twin", 1, true) and "twin" or params.content and "view" or params.layout and "strip"
-					or params.text == "" and "ruler" or kind
+					or isRuler and "ruler" or kind
 				local w = (mock.widths or {})[key]
-				ref.__ref:set(w and { getPosition = function(_s, h) return { x = 0.1 + h * (mock.widths[key] or w) } end } or nil)
+				-- widths.ruler is for 32 pixels, and widths.strip has one of those at its end
+				local more = 0
+				local function longer(node) return (node.meta.styleSheet.size[1] / 32 - 1) * ((mock.widths or {}).ruler or 0) end
+				if isRuler then
+					-- a text comes out wider than its size (seen in the game: 32 pixels as 33.8), a picture does not
+					more = longer(params) + (kind == "TextView" and 0.0018 or 0)
+				elseif key == "strip" then
+					local kids = params.layout.children
+					more = longer(kids[#kids])
+				end
+				ref.__ref:set(w and { getPosition = function(_s, h)
+					if mock.restricted then error("API is currently restricted") end
+					return { x = 0.1 + h * ((mock.widths[key] or w) + more) }
+				end } or nil)
 			end
 			return params
 		end
@@ -257,7 +271,14 @@ function mock.reset()
 			mock.step = fn -- the innermost recipe's
 			mock.steps[#mock.steps + 1] = fn -- all of them, the outermost recipe's first
 		end,
-		onStepTimer = function(fn) mock.timers[#mock.timers + 1] = fn end,
+		onStepTimer = function(fn)
+			mock.timers[#mock.timers + 1] = function() -- the game tells no places here
+				mock.restricted = true
+				local ok, err = pcall(fn)
+				mock.restricted = false
+				if not ok then error(err, 0) end
+			end
+		end,
 		onEvent = function() end,
 	}
 	-- the Line Manager's pieces, and the game's table of replaced recipes

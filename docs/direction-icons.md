@@ -32,6 +32,9 @@ row with its own and drawing pictures there; the stored name stays plain text.
    the plain name under it, one pixel high, because its ScrollArea has a fixed width (measured in the game on
    2026-12-27: the copy went 643, 503, 643 with the columns). A name that fits has no copy, since that would take
    more room than the name needs; there the places of its first and last piece tell when the row squeezes it.
+   The game tells no places from a timer ("API is currently restricted"), so the timers leave their look to
+   `looks.lua`, which the step of the mod's button runs. The rulers are pictures: an empty TextView of 32 pixels comes
+   out about 33.8 wide, which made every long name stop 5% short of its end (also in 2.2.0).
    Nodes that are no longer shown are never measured: the game can answer with the width of another node.
 5. The arrows (`loop_cw@2x.tga`, `loop_ccw@2x.tga`) come from `tools/art/make_arrows.py`. Nothing is
    copied from Visual Auto Namer or Line Roles.
