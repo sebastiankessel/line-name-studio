@@ -367,7 +367,7 @@ T.update({
 
 # 2.2: setups
 T.update({
-    "Setups": "方案",
+    "Personal Setups": "個人方案",
     "Setup": "方案",
     "Loaded": "已載入",
     "Load": "載入",
@@ -393,7 +393,7 @@ T.update({
     "Your current settings are not saved as a setup.": "目前的設定尚未儲存為方案。",
     "Your current settings are the setup {name}.": "目前的設定就是方案「{name}」。",
     "Kesso's choice": "Kesso 之選",
-    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "要以「{name}」開始嗎？這是本模組作者自己使用的方案。否則模組將以預設設定開始。你之後可以在「方案」標籤頁中變更。",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Personal Setups tab.": "要以「{name}」開始嗎？這是本模組作者自己使用的方案。否則模組將以預設設定開始。你之後可以在「個人方案」標籤頁中變更。",
     "Yes, load {name}": "是，載入「{name}」",
     "Use the settings of my other games": "使用我其他遊戲的設定",
     "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "此遊戲現在使用你其他遊戲的設定。點擊「儲存並重新命名所有路線」後，路線才會改變。",
@@ -404,5 +404,5 @@ T.update({
     "Takes a loaded setup off. The setup stays in the list.": "取消已載入的方案。方案仍保留在清單中。",
     "Settings of my other games": "我其他遊戲的設定",
     "Loading them also turns on Same settings in every game.": "載入時也會開啟「所有遊戲使用相同設定」。",
-    "You already saved settings in this game. To load a setup, use the Setups tab.": "你已在此遊戲中儲存過設定。如需載入方案，請使用「方案」標籤頁。",
+    "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "你已在此遊戲中儲存過設定。如需載入方案，請使用「個人方案」標籤頁。",
 })

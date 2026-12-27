@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the mod.io cards, 1920x1080, in src/kesso247_line_name_studio/_metadata/:
 0.png (cover) and 1.png (first gallery image, the same card), then one feature card each for
-Line names, setups, own roles and rules, arrows and long names, roles and names, vehicles and colors, and the line window.
+Line names, personal setups, own roles and rules, arrows and long names, roles and names, vehicles and colors, and the line window.
 Same look as Line Insights and Warehouse Transfer: blue gradient, Lato, amber bar, Kesso247
 logo bottom-left (24 px in). The cover has no line of facts.
 
@@ -44,8 +44,8 @@ SHOTS = {
     "vehicles": ("vehicles.png", (1132, 372, 3500, 1396), "Studio, Vehicle names tab"),
     "colors":   ("colors.png", (145, 440, 3040, 1500), "Studio, Colors tab"),
     "switches": ("settings.png", (190, 656, 1390, 940), "Options tab, Line Manager switches"),
-    "setups":   ("setups.png", (76, 78, 2980, 900), "Studio, Setups tab"),
-    "setupbtn": ("setups.png", (84, 314, 1578, 438), "The two buttons of the Setups tab"),
+    "setups":   ("setups.png", (76, 78, 2980, 900), "Studio, Personal Setups tab"),
+    "setupbtn": ("setups.png", (84, 314, 1578, 438), "The two buttons of the Personal Setups tab"),
     # from the role buttons down to the nickname
     "panel":    ("panel.png", (198, 343, 1085, 893), "Line window: roles, locks and nickname"),
 }
@@ -208,7 +208,7 @@ CARDS = [
      "The preview shows your own lines with their new names before anything is renamed.",
      ("studio", 16 / 9),
      [("blocks", 2.4, "Blocks"), ("via", 10, "With Via"), ("preview", 2.4, "Preview")]),
-    ("Setups",
+    ("Personal Setups",
      "Save your settings under a name, as many as you like, and load them in any game. Kesso's choice comes "
      "with the mod: the settings I play with. You can go back to the default settings at any time.",
      ("setups", 3.5), [("setupbtn", 12, "Save yours, or go back")]),

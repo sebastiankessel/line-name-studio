@@ -8,7 +8,7 @@ placeholder with its file name.
 | --- | --- | --- |
 | `0.png`, `1.png` | Line Name Studio (cover) | `studio`, `names` |
 | `2.png` | Line names | `studio`; tiles `blocks`, `via`, `preview` |
-| `3.png` | Setups | `setups`; below it `setupbtn` |
+| `3.png` | Personal Setups | `setups`; below it `setupbtn` |
 | `4.png` | Your own roles and rules | `rule`; below it `rulelist` |
 | `5.png` | Arrows and long names | `manager`; below it `switches` |
 | `6.png` | Roles and names | `short` |
@@ -44,8 +44,9 @@ a new crop. Taken 2026-12-23 on the v1.2.0 build, unless it says otherwise.
 11. `via.png`: the Line Manager with IC-R-003, whose pattern has the Via block. Same day and build. Only the
     name is used.
 
-12. `setups.png`: Setups tab. Taken 2026-12-27 on revision 11 and edited at Seb's request to look like revision 12:
-    "Modder's choice" now says "Kesso's choice", and the button **Back to the default settings** was added where the
+12. `setups.png`: Personal Setups tab. Taken 2026-12-27 on revision 11 and edited at Seb's request to look like revision 12:
+    the tab "Setups" now says "Personal Setups" (the tabs beside it moved as the code would move them), "Modder's choice"
+    says "Kesso's choice", and the button **Back to the default settings** was added where the
     code puts it (the art is a button of the game, the text is Lato). Replace it when there is a shot of the new build.
 
 Close every other window first (such as the Loading Report): the studio is see-through, and its text shows on the cards.

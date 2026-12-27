@@ -367,7 +367,7 @@ T.update({
 
 # 2.2: setups
 T.update({
-    "Setups": "Configurazioni",
+    "Personal Setups": "Configurazioni personali",
     "Setup": "Configurazione",
     "Loaded": "Caricata",
     "Load": "Carica",
@@ -393,7 +393,7 @@ T.update({
     "Your current settings are not saved as a setup.": "Le impostazioni attuali non sono salvate come configurazione.",
     "Your current settings are the setup {name}.": "Le impostazioni attuali sono la configurazione {name}.",
     "Kesso's choice": "Scelta di Kesso",
-    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "Vuoi iniziare con {name}, la configurazione con cui gioca l'autore di questa mod? Altrimenti la mod inizia con le impostazioni predefinite. Puoi cambiarlo più tardi nella scheda Configurazioni.",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Personal Setups tab.": "Vuoi iniziare con {name}, la configurazione con cui gioca l'autore di questa mod? Altrimenti la mod inizia con le impostazioni predefinite. Puoi cambiarlo più tardi nella scheda Configurazioni personali.",
     "Yes, load {name}": "Sì, carica {name}",
     "Use the settings of my other games": "Usa le impostazioni delle altre partite",
     "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "Questa partita ha le impostazioni delle altre partite. Le linee cambiano quando premi Salva e rinomina tutte.",
@@ -404,5 +404,5 @@ T.update({
     "Takes a loaded setup off. The setup stays in the list.": "Toglie una configurazione caricata. La configurazione resta nell'elenco.",
     "Settings of my other games": "Impostazioni delle altre partite",
     "Loading them also turns on Same settings in every game.": "Caricandole si attiva anche Stesse impostazioni in ogni partita.",
-    "You already saved settings in this game. To load a setup, use the Setups tab.": "Hai già salvato le impostazioni in questa partita. Per caricare una configurazione usa la scheda Configurazioni.",
+    "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "Hai già salvato le impostazioni in questa partita. Per caricare una configurazione usa la scheda Configurazioni personali.",
 })

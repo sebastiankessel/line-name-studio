@@ -5,7 +5,7 @@ mod's name shows only X.Y; the full vX.Y.Z goes here and in each description's c
 
 ## v2.2.0 (minor), revision 12
 
-- A Setups tab. Save your settings under a name, keep as many setups as you like, and load them in any game.
+- A Personal Setups tab. Save your settings under a name, keep as many setups as you like, and load them in any game.
 - Kesso's choice, a setup with the settings I play with, my subway role included. You can load it and save your own version of it.
 - Go back from a loaded setup to the default settings.
 - A new game now starts with the default settings, and a message offers Kesso's choice or the settings of your other games. You can also choose one setup that new games start with.

@@ -367,7 +367,7 @@ T.update({
 
 # 2.2: setups
 T.update({
-    "Setups": "Konfiguracje",
+    "Personal Setups": "Własne konfiguracje",
     "Setup": "Konfiguracja",
     "Loaded": "Wczytana",
     "Load": "Wczytaj",
@@ -393,7 +393,7 @@ T.update({
     "Your current settings are not saved as a setup.": "Bieżące ustawienia nie są zapisane jako konfiguracja.",
     "Your current settings are the setup {name}.": "Bieżące ustawienia to konfiguracja {name}.",
     "Kesso's choice": "Wybór Kesso",
-    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "Czy chcesz zacząć od konfiguracji {name}, z którą gra autor tego moda? W przeciwnym razie mod zacznie od ustawień domyślnych. Możesz to później zmienić w karcie Konfiguracje.",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Personal Setups tab.": "Czy chcesz zacząć od konfiguracji {name}, z którą gra autor tego moda? W przeciwnym razie mod zacznie od ustawień domyślnych. Możesz to później zmienić w karcie Własne konfiguracje.",
     "Yes, load {name}": "Tak, wczytaj {name}",
     "Use the settings of my other games": "Użyj ustawień z moich innych gier",
     "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "Ta gra ma ustawienia z innych gier. Linie zmienią się, gdy naciśniesz Zapisz i zmień wszystkie nazwy.",
@@ -404,5 +404,5 @@ T.update({
     "Takes a loaded setup off. The setup stays in the list.": "Zdejmuje wczytaną konfigurację. Konfiguracja zostaje na liście.",
     "Settings of my other games": "Ustawienia z moich innych gier",
     "Loading them also turns on Same settings in every game.": "Wczytanie włącza też opcję Te same ustawienia w każdej grze.",
-    "You already saved settings in this game. To load a setup, use the Setups tab.": "W tej grze są już zapisane ustawienia. Konfigurację wczytasz w karcie Konfiguracje.",
+    "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "W tej grze są już zapisane ustawienia. Konfigurację wczytasz w karcie Własne konfiguracje.",
 })

@@ -90,7 +90,7 @@ local function offerRows(line, picked)
 	local function choose(id, label, start, message)
 		return ui.button(sure == id and tr("Drop my changes") or label, function()
 			if store.started() then
-				picked:set({ text = tr("You already saved settings in this game. To load a setup, use the Setups tab."), color = ui.AMBER })
+				picked:set({ text = tr("You already saved settings in this game. To load a setup, use the Personal Setups tab."), color = ui.AMBER })
 			elseif sure ~= id and store.hasEdits() then
 				picked:set({ sure = id })
 			elseif start() then
@@ -104,7 +104,7 @@ local function offerRows(line, picked)
 	local name = tr("Kesso's choice")
 	local rows = {
 		ui.gap(1, 14),
-		line(tr("Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.", { name = name })),
+		line(tr("Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Personal Setups tab.", { name = name })),
 		ui.gap(1, 8),
 		choose("kesso", tr("Yes, load {name}", { name = name }), function() return store.startWith(setups.kesso()) end,
 			tr("{name} is loaded. Your lines change when you press Save and rename all lines.", { name = name })),

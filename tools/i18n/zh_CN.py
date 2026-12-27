@@ -367,7 +367,7 @@ T.update({
 
 # 2.2: setups
 T.update({
-    "Setups": "方案",
+    "Personal Setups": "个人方案",
     "Setup": "方案",
     "Loaded": "已载入",
     "Load": "载入",
@@ -393,7 +393,7 @@ T.update({
     "Your current settings are not saved as a setup.": "当前设置尚未保存为方案。",
     "Your current settings are the setup {name}.": "当前设置就是方案“{name}”。",
     "Kesso's choice": "Kesso 之选",
-    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "要以“{name}”开始吗？这是本模组作者自己使用的方案。否则模组将以默认设置开始。你以后可以在“方案”标签页中更改。",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Personal Setups tab.": "要以“{name}”开始吗？这是本模组作者自己使用的方案。否则模组将以默认设置开始。你以后可以在“个人方案”标签页中更改。",
     "Yes, load {name}": "是，载入“{name}”",
     "Use the settings of my other games": "使用我其他游戏的设置",
     "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "此游戏现在使用你其他游戏的设置。点击“保存并重命名所有线路”后，线路才会改变。",
@@ -404,5 +404,5 @@ T.update({
     "Takes a loaded setup off. The setup stays in the list.": "取消已载入的方案。方案仍保留在列表中。",
     "Settings of my other games": "我其他游戏的设置",
     "Loading them also turns on Same settings in every game.": "载入时也会开启“所有游戏使用相同设置”。",
-    "You already saved settings in this game. To load a setup, use the Setups tab.": "你已在此游戏中保存过设置。如需载入方案，请使用“方案”标签页。",
+    "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "你已在此游戏中保存过设置。如需载入方案，请使用“个人方案”标签页。",
 })

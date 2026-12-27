@@ -367,7 +367,7 @@ T.update({
 
 # 2.2: setups
 T.update({
-    "Setups": "Configuraties",
+    "Personal Setups": "Persoonlijke configuraties",
     "Setup": "Configuratie",
     "Loaded": "Geladen",
     "Load": "Laden",
@@ -393,7 +393,7 @@ T.update({
     "Your current settings are not saved as a setup.": "Je huidige instellingen zijn niet als configuratie opgeslagen.",
     "Your current settings are the setup {name}.": "Je huidige instellingen zijn de configuratie {name}.",
     "Kesso's choice": "Kesso's keuze",
-    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "Wil je beginnen met {name}, de configuratie waarmee de maker van deze mod speelt? Anders begint de mod met de standaardinstellingen. Je kunt dit later wijzigen op het tabblad Configuraties.",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Personal Setups tab.": "Wil je beginnen met {name}, de configuratie waarmee de maker van deze mod speelt? Anders begint de mod met de standaardinstellingen. Je kunt dit later wijzigen op het tabblad Persoonlijke configuraties.",
     "Yes, load {name}": "Ja, laad {name}",
     "Use the settings of my other games": "De instellingen van mijn andere spellen gebruiken",
     "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "Dit spel heeft de instellingen van je andere spellen. Je lijnen veranderen wanneer je op Opslaan en alles hernoemen klikt.",
@@ -404,5 +404,5 @@ T.update({
     "Takes a loaded setup off. The setup stays in the list.": "Haalt een geladen configuratie weg. De configuratie blijft in de lijst.",
     "Settings of my other games": "Instellingen van mijn andere spellen",
     "Loading them also turns on Same settings in every game.": "Als je ze laadt, gaat ook Dezelfde instellingen in elk spel aan.",
-    "You already saved settings in this game. To load a setup, use the Setups tab.": "Je hebt in dit spel al instellingen opgeslagen. Een configuratie laad je op het tabblad Configuraties.",
+    "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "Je hebt in dit spel al instellingen opgeslagen. Een configuratie laad je op het tabblad Persoonlijke configuraties.",
 })

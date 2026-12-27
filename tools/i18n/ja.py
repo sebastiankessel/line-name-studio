@@ -367,7 +367,7 @@ T.update({
 
 # 2.2: setups
 T.update({
-    "Setups": "構成",
+    "Personal Setups": "個人の構成",
     "Setup": "構成",
     "Loaded": "読み込み済み",
     "Load": "読み込む",
@@ -393,7 +393,7 @@ T.update({
     "Your current settings are not saved as a setup.": "現在の設定は構成として保存されていません。",
     "Your current settings are the setup {name}.": "現在の設定は構成「{name}」と同じです。",
     "Kesso's choice": "Kessoのおすすめ",
-    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Setups tab.": "このModの作者が使っている構成「{name}」で始めますか？使わない場合は、Modの初期設定で始まります。あとで「構成」タブで変更できます。",
+    "Do you want to start with {name}, the setup the author of this mod plays with? Otherwise the mod starts with its default settings. You can change this later on the Personal Setups tab.": "このModの作者が使っている構成「{name}」で始めますか？使わない場合は、Modの初期設定で始まります。あとで「個人の構成」タブで変更できます。",
     "Yes, load {name}": "はい、「{name}」を読み込む",
     "Use the settings of my other games": "ほかのゲームの設定を使う",
     "This game has the settings of your other games. Your lines change when you press Save and rename all lines.": "このゲームの設定は、ほかのゲームと同じになりました。「保存してすべての名前を変更」を押すと路線が変わります。",
@@ -404,5 +404,5 @@ T.update({
     "Takes a loaded setup off. The setup stays in the list.": "読み込んだ構成を外します。構成は一覧に残ります。",
     "Settings of my other games": "ほかのゲームの設定",
     "Loading them also turns on Same settings in every game.": "読み込むと「すべてのゲームで同じ設定を使う」もオンになります。",
-    "You already saved settings in this game. To load a setup, use the Setups tab.": "このゲームにはすでに保存した設定があります。構成は「構成」タブで読み込めます。",
+    "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "このゲームにはすでに保存した設定があります。構成は「個人の構成」タブで読み込めます。",
 })

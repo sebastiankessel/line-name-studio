@@ -76,7 +76,7 @@ function setups.hasFile(file)
 end
 
 --- Kesso's choice, then the player's own setups by name: { id, name (nil: Kesso's choice), fixed, v, settings }.
--- Reads every file, so the Setups tab keeps the list until something changes.
+-- Reads every file, so the Personal Setups tab keeps the list until something changes.
 function setups.list()
 	local own = {}
 	for _i, file in ipairs(files()) do

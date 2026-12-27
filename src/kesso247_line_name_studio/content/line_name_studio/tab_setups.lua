@@ -1,4 +1,4 @@
---- The Setups tab: named copies of the settings (setups.lua). Load puts one into the window; like every other change
+--- The Personal Setups tab: named copies of the settings (setups.lua). Load puts one into the window; like every other change
 -- there, it reaches the lines with Save and rename all lines.
 local MOD = "kesso247_line_name_studio"
 local ui = require(MOD .. "::/line_name_studio/ui.lua")
