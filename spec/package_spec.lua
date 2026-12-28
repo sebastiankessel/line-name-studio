@@ -93,7 +93,7 @@ describe("modinfo.json", function()
 			-- 2026-12-27: Seb wants 2.2.0, 2.1.0 and 2.0.0 under the latest patch in the descriptions, and no older patch
 			local versions = {}
 			for v in e.description:gmatch("<strong>(v%d[%d%.]*)") do versions[#versions + 1] = v end
-			assert.equal("v2.2.2 v2.2.0 v2.1.0 v2.0.0", table.concat(versions, " "), lang .. " versions listed")
+			assert.equal("v2.3.0 v2.2.0 v2.1.0 v2.0.0", table.concat(versions, " "), lang .. " versions listed")
 			if newest then assert.equal(shown, newest:match("^v(%d+%.%d+)")) end
 		end
 	end)

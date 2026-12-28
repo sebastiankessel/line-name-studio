@@ -110,6 +110,116 @@ describe("undo of the last rename", function()
 		assert.falsy(m.store.settings().vehicle.on)
 	end)
 
+	it("lists what the last rename changed: names, roles, colors and vehicles", function()
+		local m = named()
+		assert.same({}, m.undo.changes())
+		local before = names()
+		api.res.modelRep = { get = function() return {} end }
+		mock.world.setParts(1010, { -1, -1 })
+		mock.world.setParts(1011, { 0.2, 0.6 })
+		local was = m.undo.capture()
+		local s = m.settings.copy(m.store.settings())
+		s.vehicle.on = true
+		m.store.saveSettings(s)
+		m.auto.renameAll(m.facts.lines(), nil, was, { [12] = "EX" })
+		run(m)
+		local function check()
+			local by, vehicles = {}, {}
+			for _i, l in ipairs(m.undo.changes()) do
+				by[l.entity] = l
+				for _j, v in ipairs(l.vehicles) do vehicles[v.entity] = v end
+			end
+			assert.equal("EX", by[12].role.now)
+			assert.truthy(by[12].role.was ~= "EX")
+			assert.truthy(by[12].renamed)
+			assert.equal(before[3], by[12].was)
+			assert.equal(mock.world.names[12], by[12].name)
+			assert.equal("Vehicle A", vehicles[1010].was)
+			assert.equal(mock.world.names[1010], vehicles[1010].name)
+			assert.equal("none", vehicles[1010].color.was)
+			assert.is_nil(vehicles[1011].color.was) -- its cars had different colors
+			assert.truthy(vehicles[1011].color.now)
+			if by[10] then assert.is_nil(by[10].role); assert.falsy(by[10].renamed) end
+		end
+		check()
+		m.store.write()
+		m.store.reset()
+		check()
+		m.auto.undoLast()
+		run(m)
+		assert.same({}, m.undo.changes())
+	end)
+
+	it("shows the changes from the message after a rename and from Tools", function()
+		local m = named()
+		local before = names()
+		m.studio.open()
+		press(m, "Tools")
+		assert.falsy(mock.find(show(m), "Show changes").meta.enabled)
+		press(m, "Line names")
+		local d = m.settings.copy(m.store.settings())
+		d.patterns.pax = { { b = "role", as = "code" }, { b = "number", width = 2 } }
+		d.patterns.freight = m.blocks.copy(d.patterns.pax)
+		d.vehicle.on = true
+		m.store.saveDraft(d)
+		mock.hooks.list = {}
+		press(m, "Save and rename")
+		show(m)
+		run(m)
+		for _i, step in ipairs(mock.steps) do step() end
+		press(m, "Show changes")
+		local text = mock.texts(show(m))
+		assert.falsy(text:find("hit an error", 1, true), text)
+		assert.truthy(text:find("Old name", 1, true), text)
+		assert.truthy(text:find(before[1], 1, true), text)
+		assert.truthy(text:find("XF01", 1, true), text)
+		assert.falsy(text:find("Done. New names", 1, true), text)
+		press(m, " changed")
+		text = mock.texts(show(m))
+		assert.falsy(text:find("hit an error", 1, true), text)
+		assert.truthy(text:find("Vehicles of ", 1, true), text)
+		press(m, "Back to the lines")
+		press(m, "Back")
+		text = mock.texts(show(m))
+		assert.truthy(text:find("Done. New names", 1, true), text)
+		assert.truthy(text:find("Preview", 1, true), text) -- the tab it was opened on
+		press(m, "Tools")
+		press(m, "Show changes")
+		press(m, "Undo")
+		run(m)
+		assert.same(before, names())
+		assert.is_nil(m.undo.available())
+		assert.falsy(mock.texts(show(m)):find("Old name", 1, true))
+	end)
+
+	it("closes the list of changes when another rename takes its place, and shows errors beside it", function()
+		local m = named()
+		shorter(m)
+		m.studio.open()
+		press(m, "Tools"); press(m, "Show changes")
+		assert.truthy(mock.texts(show(m)):find("Old name", 1, true))
+		local s = m.settings.copy(m.store.settings())
+		s.limit = 30
+		m.store.saveSettings(s)
+		mock.world.names[10] = "Other"
+		m.store.line(10).name = "Other"
+		m.auto.renameAll(m.facts.lines())
+		run(m)
+		assert.falsy(mock.texts(show(m)):find("Old name", 1, true))
+		press(m, "Show changes")
+		m.studio.open()
+		local d = m.settings.copy(m.store.settings())
+		d.limit = 40
+		m.store.saveDraft(d)
+		mock.hooks.list = {}
+		press(m, "Tools"); press(m, "Show changes")
+		m.store.saveDraft = function() return false end
+		press(m, "Discard changes"); press(m, "Click again to discard")
+		local text = mock.texts(show(m))
+		assert.truthy(text:find("Old name", 1, true), text)
+		assert.truthy(text:find("Could not save your changes", 1, true), text)
+	end)
+
 	it("goes on after the save is loaded again", function()
 		local m = named()
 		local before = names()

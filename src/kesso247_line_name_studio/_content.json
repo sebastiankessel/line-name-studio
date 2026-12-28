@@ -6,6 +6,7 @@
         "line_name_studio/blocks.lua",
         "line_name_studio/button.res.lua",
         "line_name_studio/button.script.lua",
+        "line_name_studio/changes_view.lua",
         "line_name_studio/engine.lua",
         "line_name_studio/facts.lua",
         "line_name_studio/glide.lua",

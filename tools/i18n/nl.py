@@ -405,4 +405,17 @@ T.update({
     "Settings of my other games": "Instellingen van mijn andere spellen",
     "Loading them also turns on Same settings in every game.": "Als je ze laadt, gaat ook Dezelfde instellingen in elk spel aan.",
     "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "Je hebt in dit spel al instellingen opgeslagen. Een configuratie laad je op het tabblad Persoonlijke configuraties.",
+    # Show changes
+    "Lists every line the last rename changed: names, roles, colors and vehicles, old next to new.": "Toont elke lijn die de laatste hernoeming heeft gewijzigd: namen, rollen, kleuren en voertuigen, oud naast nieuw.",
+    "Old name": "Oude naam",
+    "New name": "Nieuwe naam",
+    "Vehicles of {line}": "Voertuigen van {line}",
+    "Back to the lines": "Terug naar de lijnen",
+    "Vehicles": "Voertuigen",
+    "{n} changed": "{n} gewijzigd",
+    "Shows the vehicles of this line, old names next to new ones.": "Toont de voertuigen van deze lijn, oude namen naast nieuwe.",
+    "Lines the last rename changed: {n}. What is new in a name is yellow.": "Lijnen die de laatste hernoeming heeft gewijzigd: {n}. Wat nieuw is in een naam, is geel.",
+    "The last rename changed no name, role or color.": "De laatste hernoeming heeft geen naam, rol of kleur gewijzigd.",
+    "Back": "Terug",
+    "Show changes": "Wijzigingen tonen",
 })

@@ -505,6 +505,112 @@ local function vehicleNamer(entity, f, rec, s, lang, lineName)
 	end, pattern
 end
 
+-- The place a vehicle's name was written for, when it is just what the mod writes for that place with any year; nil
+-- when it is another name. i: the place to try first; model: the model the name was written for.
+local function writtenPlace(write, name, i, model, count)
+	local function fits(place)
+		for year in name:gmatch("%d+") do
+			if write(place, { model = model, year = year }) == name then return true end
+		end
+		return write(place, { model = model }) == name
+	end
+	if fits(i) then return i end
+	for digits in name:gmatch("%d+") do
+		local place = tonumber(digits)
+		if place ~= i and place >= 1 and place <= count and fits(place) then return place end
+	end
+	return nil
+end
+
+-- The numbers that names of one shape have where they differ from each other: when a line gets another number or
+-- pattern, its vehicles' old names don't fit the new pattern, but they still tell which number each vehicle had.
+-- places gets the number of each such vehicle; names: { [i] = name }; count: how many vehicles the line has.
+local function readNumbers(names, count, places)
+	local shapes = {}
+	for i = 1, count do
+		if names[i] then
+			local shape, digits = names[i]:gsub("%d+", "0"), {}
+			for d in names[i]:gmatch("%d+") do digits[#digits + 1] = tonumber(d) end
+			local group = shapes[shape] or {}
+			shapes[shape] = group
+			group[#group + 1] = { i = i, digits = digits }
+		end
+	end
+	for _shape, group in pairs(shapes) do
+		-- (one name alone does not tell which of its numbers is the vehicle's)
+		local best, most, tie = nil, 0, false
+		for c = 1, #group > 1 and #group[1].digits or 0 do
+			local seen, distinct, fit = {}, true, 0
+			for _i, v in ipairs(group) do
+				local n = v.digits[c]
+				if seen[n] then distinct = false; break end
+				seen[n] = true
+				if n >= 1 and n <= count then fit = fit + 1 end
+			end
+			if distinct and fit > most then best, most, tie = c, fit, false
+			elseif distinct and fit == most then tie = true end
+		end
+		if best and not tie then
+			for _i, v in ipairs(group) do places[v.i] = v.digits[best] end
+		end
+	end
+end
+
+-- The numbers a line's vehicles had when they were last named: { [vehicle id as text] = number, or false for one on
+-- the line whose number is not on record (named before 2.3.0) }. rec.vnum has them in the order of rec.vsig.
+local function numbersOf(rec)
+	local out, numbers = {}, {}
+	for n in (rec.vnum or ""):gmatch("%d+") do numbers[#numbers + 1] = tonumber(n) end
+	local i = 0
+	for id in (rec.vsig or ""):gmatch("[^,]+") do i = i + 1; out[id] = numbers[i] or false end
+	if i ~= #numbers then for id in pairs(out) do out[id] = false end end
+	return out
+end
+
+local function noteNumbers(rec, numbers)
+	local out = {}
+	for id in (rec.vsig or ""):gmatch("[^,]+") do
+		if not numbers[id] then rec.vnum = nil; return end
+		out[#out + 1] = tostring(numbers[id])
+	end
+	rec.vnum = #out > 0 and table.concat(out, ",") or nil
+end
+
+-- The place each vehicle's name is written for. A vehicle keeps its number, because the game lists a line's vehicles
+-- in another order from time to time; the others get the numbers that are free, in the game's order. had: numbersOf
+-- the line before.
+local function placesOf(write, vehicles, infos, had)
+	local count = #vehicles
+	local places, others = {}, {}
+	local out, taken = {}, {}
+	local function take(who)
+		for i = 1, count do
+			local n = places[i]
+			if out[i] == nil and n and n >= 1 and n <= count and not taken[n] and (who == nil or who(tostring(vehicles[i]))) then
+				out[i], taken[n] = n, true
+			end
+		end
+	end
+	for i, v in ipairs(vehicles) do places[i] = had[tostring(v)] or nil end
+	take()
+	for i, v in ipairs(vehicles) do if out[i] == nil then
+		local name = facts.name(v) or ""
+		places[i] = writtenPlace(write, name, i, infos[i].model, count)
+		if places[i] == nil then others[i] = name end
+	end end
+	take(function(id) return had[id] ~= nil end) -- the ones that were on the line go before one that joins
+	take() -- names by today's pattern go first
+	if next(others) then readNumbers(others, count, places); take() end
+	local free = 1
+	for i = 1, count do
+		if out[i] == nil then
+			while taken[free] do free = free + 1 end
+			out[i], taken[free] = free, true
+		end
+	end
+	return out
+end
+
 -- Gives a vehicle a name; the one it has already gets no command.
 local function nameVehicle(v, name)
 	if name ~= "" and name ~= facts.name(v) then facts.setName(v, name) end
@@ -517,11 +623,24 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName, lineColor, joi
 	local vehicles = facts.vehicles(entity)
 	if vehicles == nil then return end
 	local before = "," .. (joinedOnly and rec.vsig or "") .. ","
-	rec.vsig = facts.vehicleSignature(vehicles)
+	local had = numbersOf(rec)
+	rec.vsig, rec.vnum = facts.vehicleSignature(vehicles), nil
 	local toPaint = {}
-	local write = s.vehicle.on and vehicleNamer(entity, f, rec, s, lang, lineName)
+	local write, pattern, infos, places
+	if s.vehicle.on then
+		write, pattern = vehicleNamer(entity, f, rec, s, lang, lineName)
+		infos = {}
+		for i, v in ipairs(vehicles) do infos[i] = facts.vehicleInfo(v) end
+		-- (worked out before the first name is written)
+		places = blocks.has(pattern, "vehicle_number") and placesOf(write, vehicles, infos, had) or nil
+		if places then
+			local numbers = {}
+			for i, v in ipairs(vehicles) do numbers[tostring(v)] = places[i] end
+			noteNumbers(rec, numbers)
+		end
+	end
 	for i, v in ipairs(vehicles) do
-		if write then nameVehicle(v, write(i, facts.vehicleInfo(v))) end
+		if write then nameVehicle(v, write(places and places[i] or i, infos[i])) end
 		due[v] = nil
 		if not before:find("," .. tostring(v) .. ",", 1, true) then toPaint[#toPaint + 1] = v end
 	end
@@ -551,23 +670,6 @@ local function readForVehicles(entity, rec)
 		f.typeCode, f.typeName = rec.t, def and i18n.tr(def.name) or rec.t
 	end
 	return f
-end
-
--- The place a vehicle's name was written for, when it is just what the mod writes for that place with any year; nil
--- when it is another name. i: the place to try first; model: the model the name was written for.
-local function writtenPlace(write, name, i, model, count)
-	local function fits(place)
-		for year in name:gmatch("%d+") do
-			if write(place, { model = model, year = year }) == name then return true end
-		end
-		return write(place, { model = model }) == name
-	end
-	if fits(i) then return i end
-	for digits in name:gmatch("%d+") do
-		local place = tonumber(digits)
-		if place ~= i and place >= 1 and place <= count and fits(place) then return place end
-	end
-	return nil
 end
 
 -- A place no other vehicle's name has: i when it is free. (The game can list the vehicles in another order than when
@@ -621,6 +723,14 @@ local function nameDue(entity, rec, vehicles)
 		local place = writtenPlace(write, old, i, d.replaced and d.model or info.model, #vehicles)
 		if place == nil and d.replaced then place = numbered and freePlace(write, vehicles, i) or i end
 		local name = place and write(place, info) or old
+		if place and numbered and rec.vnum then
+			local numbers = numbersOf(rec)
+			if numbers[tostring(v)] ~= place then
+				numbers[tostring(v)] = place
+				noteNumbers(rec, numbers)
+				store.touch()
+			end
+		end
 		if name ~= old then
 			nameVehicle(v, name)
 			undo.vehicleRenamed(entity, v, old, name)

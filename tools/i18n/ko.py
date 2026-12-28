@@ -405,4 +405,17 @@ T.update({
     "Settings of my other games": "내 다른 게임의 설정",
     "Loading them also turns on Same settings in every game.": "불러오면 '모든 게임에 같은 설정 사용'도 켜집니다.",
     "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "이 게임에는 이미 저장한 설정이 있습니다. 구성은 개인 구성 탭에서 불러올 수 있습니다.",
+    # Show changes
+    "Lists every line the last rename changed: names, roles, colors and vehicles, old next to new.": "마지막 이름 변경으로 바뀐 모든 노선을 표시합니다. 이름, 역할, 색, 운송 수단의 이전 값과 새 값을 나란히 보여 줍니다.",
+    "Old name": "이전 이름",
+    "New name": "새 이름",
+    "Vehicles of {line}": "{line}의 운송 수단",
+    "Back to the lines": "노선으로 돌아가기",
+    "Vehicles": "운송 수단",
+    "{n} changed": "변경: {n}",
+    "Shows the vehicles of this line, old names next to new ones.": "이 노선의 운송 수단을 이전 이름과 새 이름을 나란히 표시합니다.",
+    "Lines the last rename changed: {n}. What is new in a name is yellow.": "마지막 이름 변경으로 바뀐 노선: {n}. 이름에서 새로운 부분은 노란색입니다.",
+    "The last rename changed no name, role or color.": "마지막 이름 변경으로 바뀐 이름, 역할, 색이 없습니다.",
+    "Back": "뒤로",
+    "Show changes": "변경 사항 보기",
 })

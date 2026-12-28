@@ -405,4 +405,17 @@ T.update({
     "Settings of my other games": "ほかのゲームの設定",
     "Loading them also turns on Same settings in every game.": "読み込むと「すべてのゲームで同じ設定を使う」もオンになります。",
     "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "このゲームにはすでに保存した設定があります。構成は「個人の構成」タブで読み込めます。",
+    # Show changes
+    "Lists every line the last rename changed: names, roles, colors and vehicles, old next to new.": "前回の名前変更で変わったすべての路線を表示します。名前、役割、色、車両の変更前と変更後が並びます。",
+    "Old name": "変更前の名前",
+    "New name": "変更後の名前",
+    "Vehicles of {line}": "{line} の車両",
+    "Back to the lines": "路線に戻る",
+    "Vehicles": "車両",
+    "{n} changed": "変更: {n}",
+    "Shows the vehicles of this line, old names next to new ones.": "この路線の車両を、変更前と変更後の名前を並べて表示します。",
+    "Lines the last rename changed: {n}. What is new in a name is yellow.": "前回の名前変更で変わった路線: {n}。名前の新しい部分は黄色で表示されます。",
+    "The last rename changed no name, role or color.": "前回の名前変更では、名前、役割、色は変わりませんでした。",
+    "Back": "戻る",
+    "Show changes": "変更を表示",
 })
