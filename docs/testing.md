@@ -402,3 +402,5 @@ Revision 12 (new games, Kesso's choice):
 - [ ] Y3. With vehicle names on, **N changed** in a row opens the vehicles of that line. **Back to the lines** goes to the same page and search.
 - [ ] Y4. **Back** goes to the tab you came from. **Undo** in the list takes the rename back and closes the list.
 - [ ] Y5. Tools, **Show changes** opens the same list, also after the save is loaded again. After Undo it is gray.
+- [ ] Y6. FR-T-018 (San Isidro, Logs) and the other lines whose vehicle numbers moved by one: Rename and recolor all lines now, twice, some minutes apart. Show changes lists no vehicle whose only change is its number.
+- [ ] Y7. Sell the vehicle with number 02 of a line: the last number takes 02, the others keep theirs. Buy one: it gets the next number.
