@@ -25,6 +25,7 @@ local tabNames = require(MOD .. "::/line_name_studio/tab_names.lua")
 local tabShort = require(MOD .. "::/line_name_studio/tab_short.lua")
 local tabColors = require(MOD .. "::/line_name_studio/tab_colors.lua")
 local tabSetups = require(MOD .. "::/line_name_studio/tab_setups.lua")
+local changesView = require(MOD .. "::/line_name_studio/changes_view.lua")
 local tabSettings = require(MOD .. "::/line_name_studio/tab_settings.lua")
 local text = require(MOD .. "::/line_name_studio/text.lua")
 local client = require(MOD .. "::/line_name_studio/k247_client.lua")
@@ -199,6 +200,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 	local switches = react.useState(store.switches) -- the switches of K247 Control Panel this window has
 
 	local locks = react.useState(nil) -- Tools, Locks: the list of locked lines (naming.locked), as it was when it opened
+	local shown = react.useState(nil) -- what the last rename changed (changes_view.lua), nil while the list is closed
 
 	if react.onStep and steps then
 		react.onStep(function()
@@ -229,18 +231,33 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		local d = draft:old()
 		-- a role of the player's own can be gone (removed, discarded, undone)
 		local known = { old = function() return roles.get(target:old(), d.ownRoles) and target:old() or nil end, set = function(_s, v) target:set(v) end }
-		local st = { kind = kind, target = known, rule = rule, repick = repick, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm, how = how, locks = locks }
+		local st = { kind = kind, target = known, rule = rule, repick = repick, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm, how = how, locks = locks, changes = shown }
 		local ctx = {
 			d = d, lang = lang, st = st,
 			note = function(m) note:set(m) end,
 			repick = function(picked)
 				ui.commitTyping()
+				shown:set(nil)
 				save(session.draft or draft:old(), note, draft, picked)
 			end,
 			showLocks = function()
 				page:set(1); search:set(""); repick:set(false); confirm:set(false)
 				locks:set(naming.locked())
+				shown:set(nil)
 				tab:set("tools")
+			end,
+			showChanges = function()
+				ui.commitTyping()
+				page:set(1); search:set(""); repick:set(false); confirm:set(false); confirmDiscard:set(false)
+				locks:set(nil)
+				shown:set({ items = undo.changes(), from = tab:old() })
+				tab:set("tools")
+			end,
+			hideChanges = function()
+				local s = shown:old()
+				page:set(1); search:set("")
+				shown:set(nil)
+				if s and s.from then tab:set(s.from) end
 			end,
 			unsaved = not settings.same(d, store.draft() or store.settings()),
 			current = function() ui.commitTyping(); return session.draft or draft:old() end,
@@ -271,7 +288,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 					log.info("K247 Control Panel did not open; the switches show here")
 				end
 				tab:set(t.key); sel:set(1); confirm:set(false); confirmDiscard:set(false); repick:set(false)
-				locks:set(nil); page:set(1); search:set("")
+				locks:set(nil); shown:set(nil); page:set(1); search:set("")
 				tabSetups.reset()
 			end, { class = selected and "lns-tab-on" or "lns-tab", width = widths[i],
 				icon = opens and ICON_WINDOW or nil, iconColor = selected and ui.WHITE or ui.MUTED,
@@ -285,7 +302,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			tabRow[#tabRow + 1] = ui.button(tr("Save as a new setup"), function()
 				ui.commitTyping()
 				tab:set("setups"); sel:set(1); confirm:set(false); confirmDiscard:set(false); repick:set(false)
-				locks:set(nil); page:set(1); search:set("")
+				locks:set(nil); shown:set(nil); page:set(1); search:set("")
 				tabSetups.reset(); tabSetups.begin()
 			end, { width = SAVE_W, tooltip = tabSetups.saveTip() })
 		end
@@ -293,7 +310,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		elseif which == "short" then body = tabShort.render(ctx)
 		elseif which == "colors" then body = tabColors.render(ctx)
 		elseif which == "setups" then body = ui.scroll(tabSetups.render(ctx), tabSettings.WIDTH, tabSettings.BODY_H)
-		elseif which == "tools" then body = tabSettings.tools(ctx)
+		elseif which == "tools" then body = shown:old() and changesView.render(ctx) or tabSettings.tools(ctx)
 		elseif which == "options" then body = tabSettings.options(ctx)
 		else ctx.mode = "line"; body = tabNames.render(ctx) end
 
@@ -341,7 +358,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 			ui.button(tr("Save without renaming"), function() ui.commitTyping(); confirmDiscard:set(false); saveOnly(session.draft or d, note, draft) end, { width = 200, enabled = unsaved,
 				tooltip = tr("Keeps your changes for later, the next time you save the game too. No line changes, and new lines still use the settings from before.") }),
 			ui.gap(8, 1),
-			ui.button(saveLabel, function() ui.commitTyping(); confirmDiscard:set(false); save(session.draft or d, note, draft) end,
+			ui.button(saveLabel, function() ui.commitTyping(); confirmDiscard:set(false); shown:set(nil); save(session.draft or d, note, draft) end,
 				{ primary = true, width = 260, tooltip = saveTip, enabled = total == 0 and (dirty or n > 0 or not store.started()) }),
 		})
 
@@ -349,10 +366,11 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		rows[#rows + 1] = body
 		rows[#rows + 1] = ui.gap(1, 12)
 		local msg = note:old()
-		if msg then
+		if msg and not shown:old() then
 			local line = ui.text(msg.text, msg.color)
 			if msg.undo and undo.fresh and undo.available() and total == 0 then
-				line = ui.hbox({ line, ui.gap(12, 1), ui.button(tr("Undo"), ctx.undo, { tooltip = ui.wrap(undo.help(), 80) }) })
+				line = ui.hbox({ line, ui.gap(12, 1), ui.button(tr("Show changes"), ctx.showChanges, { enabled = undo.available() > 0, tooltip = changesView.tip() }),
+					ui.gap(8, 1), ui.button(tr("Undo"), ctx.undo, { tooltip = ui.wrap(undo.help(), 80) }) })
 			end
 			rows[#rows + 1] = line
 			rows[#rows + 1] = ui.gap(1, 6)

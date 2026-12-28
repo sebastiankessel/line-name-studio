@@ -394,3 +394,11 @@ Revision 12 (new games, Kesso's choice):
 - [ ] X6. SH-B-007 (General Rodríguez to its station) is not in the list. SH-B-004 and SH-B-006 (Napaleofú) are, as Local.
 - [ ] X7. After Save and rename all lines, DL-R-008, DL-R-017, DL-R-018, DL-R-022, XF-H-002 and XF-R-002 say Monte Hermoso, not
       Hermoso (the ones with a new role have its code).
+
+## Y. Show changes
+
+- [ ] Y1. Change a pattern, press **Save and rename all lines**. When it is done, **Show changes** is next to Undo. It opens a list: old name, new name (what is new in yellow), role, color, vehicles.
+- [ ] Y2. The count above the list fits what changed, and search and the page buttons work. Long names use two lines and are not cut off.
+- [ ] Y3. With vehicle names on, **N changed** in a row opens the vehicles of that line. **Back to the lines** goes to the same page and search.
+- [ ] Y4. **Back** goes to the tab you came from. **Undo** in the list takes the rename back and closes the list.
+- [ ] Y5. Tools, **Show changes** opens the same list, also after the save is loaded again. After Undo it is gray.

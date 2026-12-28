@@ -8,6 +8,7 @@ local facts = require(MOD .. "::/line_name_studio/facts.lua")
 local naming = require(MOD .. "::/line_name_studio/naming.lua")
 local auto = require(MOD .. "::/line_name_studio/auto.lua")
 local undo = require(MOD .. "::/line_name_studio/undo.lua")
+local changesView = require(MOD .. "::/line_name_studio/changes_view.lua")
 local list = require(MOD .. "::/line_name_studio/list_view.lua")
 
 local tr = i18n.tr
@@ -109,6 +110,9 @@ function M.tools(ctx)
 			ui.small(undo.available() and tr("Lines it changed: {n}. A vehicle whose cars had different colors keeps its new color.", { n = undo.available() })
 				or tr("There is no rename to undo."), ui.MUTED),
 		}),
+		ui.gap(1, 6),
+		ui.button(tr("Show changes"), ctx.showChanges, { width = 320, enabled = total == 0 and (undo.available() or 0) > 0,
+			tooltip = changesView.tip() }),
 	}))
 
 	local names, colors = naming.lockCounts()
