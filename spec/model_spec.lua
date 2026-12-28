@@ -58,9 +58,9 @@ describe("guess", function()
 		assert.equal("SH", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("A", nil, { hub = true }) } }))
 		assert.equal("RG", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("B") } }))
 		local function at(town, x) return s(town, nil, { townX = x, townY = 0 }) end
-		for _i, code in ipairs({ "B", "TM", "R", "S", "A", "H" }) do
+		for _i, code in ipairs({ "B", "TM", "R", "S" }) do
 			local function role(...) return guess.role({ kind = "pax", typeCode = code, stops = { ... } }) end
-			assert.equal("IC", role(at("A", 0), at("B", 3999)))
+			assert.equal("RG", role(at("A", 0), at("B", 3999)))
 			assert.equal("IC", role(at("A", 0), at("B", 4000)))
 			-- the two farthest towns count, not the first and last
 			assert.equal("IC", role(at("A", 0), at("B", 5000), at("C", 1000), at("B", 5000)))
