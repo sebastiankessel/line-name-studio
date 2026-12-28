@@ -5,7 +5,7 @@
 -- Save data: { v = 1, started = true once the player pressed Save, settings = {...},
 --   lines = { [lineKey] = { role, guessed (the mod guessed the role: the sig it guessed from), t (type
 --   code), n (number), g (the town the number counts in, nil: the whole map), nick (nickname), nameLock, colorLock, name (last name the mod wrote), prev (the name before it),
---   sig (stops and cargo when last named), vsig (its vehicles when they were last named), vcol (the
+--   sig (stops and cargo when last named), vsig (its vehicles when they were last named), vnum (their numbers, in the order of vsig), vcol (the
 --   line color they were last painted in, with Follow the line), planned (the Auto-Rename dialog asked for name; true until the line has it), load (what its vehicles are for:
 --   pax, freight or both), ran (what its vehicles are: a type code),
 --   light (was it light rail when it was named; nil: named before 2.1, which did not look) } }, sharedAt,

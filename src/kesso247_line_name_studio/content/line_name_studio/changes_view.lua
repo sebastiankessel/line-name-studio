@@ -1,6 +1,7 @@
 --- What the last rename changed (undo.changes): one row per line, the old name next to the new one, with its role,
 -- color and vehicles. The button in the Vehicles column opens the vehicles of that line.
--- The state (ctx.st.changes): { items, from (the tab it was opened on), line (whose vehicles show, or nil),
+-- The state (ctx.st.changes): { items, step (the undo step they are from; studio.lua closes the list when another
+--   rename replaces it), from (the tab it was opened on), line (whose vehicles show, or nil),
 --   page, search (of the list of lines, while the vehicles show) }.
 local MOD = "kesso247_line_name_studio"
 local ui = require(MOD .. "::/line_name_studio/ui.lua")

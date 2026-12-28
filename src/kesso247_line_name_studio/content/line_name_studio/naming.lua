@@ -556,23 +556,49 @@ local function readNumbers(names, count, places)
 	end
 end
 
--- The place each vehicle's name is written for. A vehicle keeps the number its name has, because the game lists a
--- line's vehicles in another order from time to time; the others get the numbers that are free, in the game's order.
-local function placesOf(write, vehicles, infos)
+-- The numbers a line's vehicles had when they were last named: { [vehicle id as text] = number, or false for one on
+-- the line whose number is not on record (named before 2.3.1) }. rec.vnum has them in the order of rec.vsig.
+local function numbersOf(rec)
+	local out, numbers = {}, {}
+	for n in (rec.vnum or ""):gmatch("%d+") do numbers[#numbers + 1] = tonumber(n) end
+	local i = 0
+	for id in (rec.vsig or ""):gmatch("[^,]+") do i = i + 1; out[id] = numbers[i] or false end
+	if i ~= #numbers then for id in pairs(out) do out[id] = false end end
+	return out
+end
+
+local function noteNumbers(rec, numbers)
+	local out = {}
+	for id in (rec.vsig or ""):gmatch("[^,]+") do
+		if not numbers[id] then rec.vnum = nil; return end
+		out[#out + 1] = tostring(numbers[id])
+	end
+	rec.vnum = #out > 0 and table.concat(out, ",") or nil
+end
+
+-- The place each vehicle's name is written for. A vehicle keeps its number, because the game lists a line's vehicles
+-- in another order from time to time; the others get the numbers that are free, in the game's order. had: numbersOf
+-- the line before.
+local function placesOf(write, vehicles, infos, had)
 	local count = #vehicles
 	local places, others = {}, {}
-	for i, v in ipairs(vehicles) do
+	local out, taken = {}, {}
+	local function take(who)
+		for i = 1, count do
+			local n = places[i]
+			if out[i] == nil and n and n >= 1 and n <= count and not taken[n] and (who == nil or who(tostring(vehicles[i]))) then
+				out[i], taken[n] = n, true
+			end
+		end
+	end
+	for i, v in ipairs(vehicles) do places[i] = had[tostring(v)] or nil end
+	take()
+	for i, v in ipairs(vehicles) do if out[i] == nil then
 		local name = facts.name(v) or ""
 		places[i] = writtenPlace(write, name, i, infos[i].model, count)
 		if places[i] == nil then others[i] = name end
-	end
-	local out, taken = {}, {}
-	local function take()
-		for i = 1, count do
-			local n = places[i]
-			if out[i] == nil and n and n >= 1 and n <= count and not taken[n] then out[i], taken[n] = n, true end
-		end
-	end
+	end end
+	take(function(id) return had[id] ~= nil end) -- the ones that were on the line go before one that joins
 	take() -- names by today's pattern go first
 	if next(others) then readNumbers(others, count, places); take() end
 	local free = 1
@@ -597,7 +623,8 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName, lineColor, joi
 	local vehicles = facts.vehicles(entity)
 	if vehicles == nil then return end
 	local before = "," .. (joinedOnly and rec.vsig or "") .. ","
-	rec.vsig = facts.vehicleSignature(vehicles)
+	local had = numbersOf(rec)
+	rec.vsig, rec.vnum = facts.vehicleSignature(vehicles), nil
 	local toPaint = {}
 	local write, pattern, infos, places
 	if s.vehicle.on then
@@ -605,7 +632,12 @@ function naming.updateVehicles(entity, f, rec, s, lang, lineName, lineColor, joi
 		infos = {}
 		for i, v in ipairs(vehicles) do infos[i] = facts.vehicleInfo(v) end
 		-- (worked out before the first name is written)
-		places = blocks.has(pattern, "vehicle_number") and placesOf(write, vehicles, infos) or nil
+		places = blocks.has(pattern, "vehicle_number") and placesOf(write, vehicles, infos, had) or nil
+		if places then
+			local numbers = {}
+			for i, v in ipairs(vehicles) do numbers[tostring(v)] = places[i] end
+			noteNumbers(rec, numbers)
+		end
 	end
 	for i, v in ipairs(vehicles) do
 		if write then nameVehicle(v, write(places and places[i] or i, infos[i])) end
@@ -691,6 +723,14 @@ local function nameDue(entity, rec, vehicles)
 		local place = writtenPlace(write, old, i, d.replaced and d.model or info.model, #vehicles)
 		if place == nil and d.replaced then place = numbered and freePlace(write, vehicles, i) or i end
 		local name = place and write(place, info) or old
+		if place and numbered and rec.vnum then
+			local numbers = numbersOf(rec)
+			if numbers[tostring(v)] ~= place then
+				numbers[tostring(v)] = place
+				noteNumbers(rec, numbers)
+				store.touch()
+			end
+		end
 		if name ~= old then
 			nameVehicle(v, name)
 			undo.vehicleRenamed(entity, v, old, name)

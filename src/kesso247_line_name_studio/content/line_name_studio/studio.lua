@@ -231,6 +231,9 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		local d = draft:old()
 		-- a role of the player's own can be gone (removed, discarded, undone)
 		local known = { old = function() return roles.get(target:old(), d.ownRoles) and target:old() or nil end, set = function(_s, v) target:set(v) end }
+		-- the list of changes closes when another rename takes the place of the one it shows: Undo would not fit it
+		local view = shown:old()
+		if view and view.step ~= store.data().undo then view = nil end
 		local st = { kind = kind, target = known, rule = rule, repick = repick, sel = sel, shortTab = shortTab, page = page, search = search, confirm = confirm, how = how, locks = locks, changes = shown }
 		local ctx = {
 			d = d, lang = lang, st = st,
@@ -250,7 +253,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 				ui.commitTyping()
 				page:set(1); search:set(""); repick:set(false); confirm:set(false); confirmDiscard:set(false)
 				locks:set(nil)
-				shown:set({ items = undo.changes(), from = tab:old() })
+				shown:set({ items = undo.changes(), step = store.data().undo, from = tab:old() })
 				tab:set("tools")
 			end,
 			hideChanges = function()
@@ -310,7 +313,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		elseif which == "short" then body = tabShort.render(ctx)
 		elseif which == "colors" then body = tabColors.render(ctx)
 		elseif which == "setups" then body = ui.scroll(tabSetups.render(ctx), tabSettings.WIDTH, tabSettings.BODY_H)
-		elseif which == "tools" then body = shown:old() and changesView.render(ctx) or tabSettings.tools(ctx)
+		elseif which == "tools" then body = view and changesView.render(ctx) or tabSettings.tools(ctx)
 		elseif which == "options" then body = tabSettings.options(ctx)
 		else ctx.mode = "line"; body = tabNames.render(ctx) end
 
@@ -366,7 +369,7 @@ local Content = react.RegisterRecipe("Kesso247LineNameStudioContent", function()
 		rows[#rows + 1] = body
 		rows[#rows + 1] = ui.gap(1, 12)
 		local msg = note:old()
-		if msg and not shown:old() then
+		if msg and not (view and msg.undo) then -- the list has its own Undo
 			local line = ui.text(msg.text, msg.color)
 			if msg.undo and undo.fresh and undo.available() and total == 0 then
 				line = ui.hbox({ line, ui.gap(12, 1), ui.button(tr("Show changes"), ctx.showChanges, { enabled = undo.available() > 0, tooltip = changesView.tip() }),

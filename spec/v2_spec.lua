@@ -192,6 +192,34 @@ describe("undo of the last rename", function()
 		assert.falsy(mock.texts(show(m)):find("Old name", 1, true))
 	end)
 
+	it("closes the list of changes when another rename takes its place, and shows errors beside it", function()
+		local m = named()
+		shorter(m)
+		m.studio.open()
+		press(m, "Tools"); press(m, "Show changes")
+		assert.truthy(mock.texts(show(m)):find("Old name", 1, true))
+		local s = m.settings.copy(m.store.settings())
+		s.limit = 30
+		m.store.saveSettings(s)
+		mock.world.names[10] = "Other"
+		m.store.line(10).name = "Other"
+		m.auto.renameAll(m.facts.lines())
+		run(m)
+		assert.falsy(mock.texts(show(m)):find("Old name", 1, true))
+		press(m, "Show changes")
+		m.studio.open()
+		local d = m.settings.copy(m.store.settings())
+		d.limit = 40
+		m.store.saveDraft(d)
+		mock.hooks.list = {}
+		press(m, "Tools"); press(m, "Show changes")
+		m.store.saveDraft = function() return false end
+		press(m, "Discard changes"); press(m, "Click again to discard")
+		local text = mock.texts(show(m))
+		assert.truthy(text:find("Old name", 1, true), text)
+		assert.truthy(text:find("Could not save your changes", 1, true), text)
+	end)
+
 	it("goes on after the save is loaded again", function()
 		local m = named()
 		local before = names()

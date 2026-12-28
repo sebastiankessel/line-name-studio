@@ -1027,6 +1027,32 @@ describe("vehicles the player replaced", function()
 		assert.truthy(w.names[1010]:find(" / #", 1, true), w.names[1010])
 		assert.same({ a, b, c }, { number(w, 1010), number(w, 3011), number(w, 3012) })
 	end)
+	it("keep their numbers with mixed models, and when one with the same name joins first", function()
+		local m, w = start(function(s)
+			s.vehicle.pax = { { b = "line_number", width = 1 }, { b = "sep", text = " " }, { b = "model" }, { b = "sep", text = " #" }, { b = "vehicle_number", width = 2 } }
+			s.vehicle.freight = s.vehicle.pax
+		end)
+		api.res.modelRep = { get = function(id) return { metadata = { description = { name = "Type " .. tostring(id) } } } end }
+		w.setParts(1010, { { -1, 3 } }); w.setParts(3011, { { -1, 1 } }); w.setParts(3012, { { -1, 2 } })
+		m.auto.renameAll(m.facts.lines())
+		scan(m)
+		local list = w.vehicles[10]
+		local before = {}
+		for _i, v in ipairs(list) do before[v] = number(w, v) end
+		m.store.write()
+		m.store.reset()
+		w.vehicles[10] = { list[2], list[3], list[1] }
+		m.store.line(10).n = 7
+		m.auto.renameAll(m.facts.lines())
+		scan(m)
+		for v, n in pairs(before) do assert.equal(n, number(w, v)) end
+		w.setParts(3099, { { -1, 3 } })
+		w.names[3099] = w.names[list[1]]
+		w.vehicles[10] = { 3099, list[2], list[3], list[1] }
+		scan(m)
+		for v, n in pairs(before) do assert.equal(n, number(w, v)) end
+		assert.equal("04", number(w, 3099))
+	end)
 	it("change only what must when one leaves or joins", function()
 		local m, w = start()
 		m.auto.renameAll(m.facts.lines())
