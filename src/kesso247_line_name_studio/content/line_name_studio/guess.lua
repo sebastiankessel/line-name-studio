@@ -118,7 +118,7 @@ local function workersOnTheWay(facts)
 	return false
 end
 
---- What the rules see in a line that those of revision 12 and before did not, as text for the key of a guess (naming.lua): "" for most
+--- What the rules see in a line that those of revision 13 and before did not, as text for the key of a guess (naming.lua): "" for most
 -- lines, so their guesses stay as they are.
 function guess.bothEnds(facts)
 	local first, last = endsOf(facts.stops)
