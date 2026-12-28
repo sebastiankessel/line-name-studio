@@ -557,7 +557,7 @@ local function readNumbers(names, count, places)
 end
 
 -- The numbers a line's vehicles had when they were last named: { [vehicle id as text] = number, or false for one on
--- the line whose number is not on record (named before 2.3.1) }. rec.vnum has them in the order of rec.vsig.
+-- the line whose number is not on record (named before 2.3.0) }. rec.vnum has them in the order of rec.vsig.
 local function numbersOf(rec)
 	local out, numbers = {}, {}
 	for n in (rec.vnum or ""):gmatch("%d+") do numbers[#numbers + 1] = tonumber(n) end
