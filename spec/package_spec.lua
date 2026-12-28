@@ -90,10 +90,10 @@ describe("modinfo.json", function()
 			assert.falsy(e.description:find("<strong>v1.0.0</strong>", 1, true), lang .. " lists the first release")
 			local listed = e.description:match("<h4>" .. headings[lang] .. "</h4><p><strong>(v[^<]+)</strong></p><ul>")
 			assert.equal(newest and newest .. " (" .. types[lang][kind] .. ")", listed, lang .. " changelog")
-			-- 2026-12-27: Seb wants only the 2.0 changes under the latest version in the descriptions
+			-- 2026-12-27: Seb wants 2.2.0, 2.1.0 and 2.0.0 under the latest patch in the descriptions, and no older patch
 			local versions = {}
 			for v in e.description:gmatch("<strong>(v%d[%d%.]*)") do versions[#versions + 1] = v end
-			assert.equal("v2.2.2 v2.0.0", table.concat(versions, " "), lang .. " versions listed")
+			assert.equal("v2.2.2 v2.2.0 v2.1.0 v2.0.0", table.concat(versions, " "), lang .. " versions listed")
 			if newest then assert.equal(shown, newest:match("^v(%d+%.%d+)")) end
 		end
 	end)
