@@ -110,6 +110,46 @@ describe("undo of the last rename", function()
 		assert.falsy(m.store.settings().vehicle.on)
 	end)
 
+	it("lists what the last rename changed: names, roles, colors and vehicles", function()
+		local m = named()
+		assert.same({}, m.undo.changes())
+		local before = names()
+		api.res.modelRep = { get = function() return {} end }
+		mock.world.setParts(1010, { -1, -1 })
+		mock.world.setParts(1011, { 0.2, 0.6 })
+		local was = m.undo.capture()
+		local s = m.settings.copy(m.store.settings())
+		s.vehicle.on = true
+		m.store.saveSettings(s)
+		m.auto.renameAll(m.facts.lines(), nil, was, { [12] = "EX" })
+		run(m)
+		local function check()
+			local by, vehicles = {}, {}
+			for _i, l in ipairs(m.undo.changes()) do
+				by[l.entity] = l
+				for _j, v in ipairs(l.vehicles) do vehicles[v.entity] = v end
+			end
+			assert.equal("EX", by[12].role.now)
+			assert.truthy(by[12].role.was ~= "EX")
+			assert.truthy(by[12].renamed)
+			assert.equal(before[3], by[12].was)
+			assert.equal(mock.world.names[12], by[12].name)
+			assert.equal("Vehicle A", vehicles[1010].was)
+			assert.equal(mock.world.names[1010], vehicles[1010].name)
+			assert.equal("none", vehicles[1010].color.was)
+			assert.is_nil(vehicles[1011].color.was) -- its cars had different colors
+			assert.truthy(vehicles[1011].color.now)
+			if by[10] then assert.is_nil(by[10].role); assert.falsy(by[10].renamed) end
+		end
+		check()
+		m.store.write()
+		m.store.reset()
+		check()
+		m.auto.undoLast()
+		run(m)
+		assert.same({}, m.undo.changes())
+	end)
+
 	it("goes on after the save is loaded again", function()
 		local m = named()
 		local before = names()

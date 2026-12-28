@@ -88,6 +88,53 @@ function undo.available()
 	return u and u.n or nil
 end
 
+-- { was, now } when the two differ, else nil
+local function pair(was, now)
+	if was == now then return nil end
+	return { was = was, now = now }
+end
+
+--- What the last rename changed, for a list, sorted by the lines' new names: { { entity, name (now), was (the name before),
+-- renamed, role = { was, now }, color = { was, now }, vehicles = { { entity, name, was, renamed, color } } } }.
+-- A part that did not change is nil. Colors are hex; a vehicle's can also be "none" (no paint of its own),
+-- or was = nil when its cars had different colors. Lines where only a number behind the scenes changed are left out.
+function undo.changes()
+	local u = store.data().undo
+	local out = {}
+	for key, entry in pairs(u and u.lines or {}) do
+		local vehicles = {}
+		for vkey, v in pairs(entry.v or {}) do
+			local e = tonumber(vkey) or vkey
+			local renamed = v.n and pair(v.n.was, v.n.now) ~= nil or false
+			local color = v.c and pair(v.c.was, v.c.now) or nil
+			if renamed or color then
+				local name = v.n and v.n.now or facts.name(e)
+				vehicles[#vehicles + 1] = { entity = e, name = name, was = v.n and v.n.was or name, renamed = renamed, color = color }
+			end
+		end
+		table.sort(vehicles, function(a, b)
+			local x, y = tostring(a.name), tostring(b.name)
+			if x ~= y then return x < y end
+			return tostring(a.entity) < tostring(b.entity)
+		end)
+		local item = {
+			entity = tonumber(key) or key,
+			name = entry.now or entry.was, was = entry.was,
+			renamed = entry.now ~= nil and entry.now ~= entry.was,
+			role = pair(entry.rec and entry.rec.role or nil, entry.role),
+			color = entry.color and pair(entry.color.was, entry.color.now) or nil,
+			vehicles = vehicles,
+		}
+		if item.renamed or item.role or item.color or #vehicles > 0 then out[#out + 1] = item end
+	end
+	table.sort(out, function(a, b)
+		local x, y = tostring(a.name), tostring(b.name)
+		if x ~= y then return x < y end
+		return tostring(a.entity) < tostring(b.entity)
+	end)
+	return out
+end
+
 --- Puts the settings back and returns the lines to give back (undo.restore), and the settings that were undone
 -- (nil when they did not change).
 function undo.start()
