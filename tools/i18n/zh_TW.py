@@ -405,4 +405,17 @@ T.update({
     "Settings of my other games": "我其他遊戲的設定",
     "Loading them also turns on Same settings in every game.": "載入時也會開啟「所有遊戲使用相同設定」。",
     "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "你已在此遊戲中儲存過設定。如需載入方案，請使用「個人方案」標籤頁。",
+    # Show changes
+    "Lists every line the last rename changed: names, roles, colors and vehicles, old next to new.": "列出上次重新命名變更的所有路線：名稱、角色、顏色和車輛，新舊並排顯示。",
+    "Old name": "舊名稱",
+    "New name": "新名稱",
+    "Vehicles of {line}": "{line} 的車輛",
+    "Back to the lines": "返回路線列表",
+    "Vehicles": "車輛",
+    "{n} changed": "已變更：{n}",
+    "Shows the vehicles of this line, old names next to new ones.": "顯示此路線的車輛，新舊名稱並排顯示。",
+    "Lines the last rename changed: {n}. What is new in a name is yellow.": "上次重新命名變更的路線：{n}。名稱中的新內容顯示為黃色。",
+    "The last rename changed no name, role or color.": "上次重新命名沒有變更任何名稱、角色或顏色。",
+    "Back": "返回",
+    "Show changes": "顯示變更",
 })

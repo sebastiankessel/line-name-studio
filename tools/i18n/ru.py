@@ -405,4 +405,17 @@ T.update({
     "Settings of my other games": "Настройки других моих игр",
     "Loading them also turns on Same settings in every game.": "При загрузке также включается «Одни настройки во всех играх».",
     "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "В этой игре уже сохранены настройки. Загрузить набор можно на вкладке «Личные наборы».",
+    # Show changes
+    "Lists every line the last rename changed: names, roles, colors and vehicles, old next to new.": "Показывает все маршруты, измененные последним переименованием: названия, роли, цвета и транспорт, старое рядом с новым.",
+    "Old name": "Старое название",
+    "New name": "Новое название",
+    "Vehicles of {line}": "Транспорт маршрута {line}",
+    "Back to the lines": "Назад к маршрутам",
+    "Vehicles": "Транспорт",
+    "{n} changed": "Изменено: {n}",
+    "Shows the vehicles of this line, old names next to new ones.": "Показывает транспорт этого маршрута, старые названия рядом с новыми.",
+    "Lines the last rename changed: {n}. What is new in a name is yellow.": "Маршруты, измененные последним переименованием: {n}. Новое в названии выделено желтым.",
+    "The last rename changed no name, role or color.": "Последнее переименование не изменило ни названий, ни ролей, ни цветов.",
+    "Back": "Назад",
+    "Show changes": "Показать изменения",
 })

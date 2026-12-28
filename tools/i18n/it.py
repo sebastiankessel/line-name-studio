@@ -405,4 +405,17 @@ T.update({
     "Settings of my other games": "Impostazioni delle altre partite",
     "Loading them also turns on Same settings in every game.": "Caricandole si attiva anche Stesse impostazioni in ogni partita.",
     "You already saved settings in this game. To load a setup, use the Personal Setups tab.": "Hai già salvato le impostazioni in questa partita. Per caricare una configurazione usa la scheda Configurazioni personali.",
+    # Show changes
+    "Lists every line the last rename changed: names, roles, colors and vehicles, old next to new.": "Mostra ogni linea modificata dall'ultima rinomina: nomi, ruoli, colori e veicoli, il vecchio accanto al nuovo.",
+    "Old name": "Nome precedente",
+    "New name": "Nuovo nome",
+    "Vehicles of {line}": "Veicoli di {line}",
+    "Back to the lines": "Torna alle linee",
+    "Vehicles": "Veicoli",
+    "{n} changed": "Modificati: {n}",
+    "Shows the vehicles of this line, old names next to new ones.": "Mostra i veicoli di questa linea, i vecchi nomi accanto ai nuovi.",
+    "Lines the last rename changed: {n}. What is new in a name is yellow.": "Linee modificate dall'ultima rinomina: {n}. Le parti nuove di un nome sono in giallo.",
+    "The last rename changed no name, role or color.": "L'ultima rinomina non ha modificato nomi, ruoli o colori.",
+    "Back": "Indietro",
+    "Show changes": "Mostra modifiche",
 })
