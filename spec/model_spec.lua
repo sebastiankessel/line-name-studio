@@ -60,7 +60,7 @@ describe("guess", function()
 		local function at(town, x) return s(town, nil, { townX = x, townY = 0 }) end
 		for _i, code in ipairs({ "B", "TM", "R", "S", "A", "H" }) do
 			local function role(...) return guess.role({ kind = "pax", typeCode = code, stops = { ... } }) end
-			assert.equal("RG", role(at("A", 0), at("B", 3999)))
+			assert.equal("IC", role(at("A", 0), at("B", 3999)))
 			assert.equal("IC", role(at("A", 0), at("B", 4000)))
 			-- the two farthest towns count, not the first and last
 			assert.equal("IC", role(at("A", 0), at("B", 5000), at("C", 1000), at("B", 5000)))
@@ -130,6 +130,20 @@ describe("guess", function()
 		assert.equal("LC", role(s("A"), named(true), s("A"))) -- a warehouse
 		assert.equal("LC", role(s("A"), s("A", "Oil Well"), s("A"))) -- a street near one
 		assert.equal("RG", role(s("A"), named(), s("B")))
+	end)
+	it("calls a plane or helicopter Express or Intercity by the distance, never Regional", function()
+		local function role(code, km, limit)
+			local far = s("B"); far.townX, far.townY = km * 1000, 0
+			local near = s("A"); near.townX, near.townY = 0, 0
+			return guess.role({ kind = "pax", typeCode = code, stops = { near, far } }, limit)
+		end
+		for _i, code in ipairs({ "A", "H" }) do
+			assert.equal("IC", role(code, 3.5))
+			assert.equal("EX", role(code, 4))
+			assert.equal("IC", role(code, 5, 6000)) -- the player's distance
+		end
+		assert.equal("RG", role("R", 3.5))
+		assert.equal("IC", role("S", 5))
 	end)
 	it("guesses freight roles", function()
 		assert.equal("FR", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mine"), s(nil, "Mill") } }))

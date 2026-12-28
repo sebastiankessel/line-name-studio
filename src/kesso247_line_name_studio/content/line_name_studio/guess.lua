@@ -13,6 +13,8 @@ local FAST = { R = true, A = true, H = true }
 -- In Seb's Argentina save the lines between neighboring towns end at 3.9 km and the next one spans 5.3 km.
 guess.INTERCITY = 4000
 
+local AIR = { A = true, H = true } -- planes and helicopters: Express from that distance, else Intercity
+
 --- How many towns a line stops in.
 function guess.townCount(stops)
 	local seen, n = {}, 0
@@ -120,7 +122,9 @@ end
 -- lines, so their guesses stay as they are.
 function guess.bothEnds(facts)
 	local first, last = endsOf(facts.stops)
-	if facts.kind ~= "freight" then return workersOnTheWay(facts) and ",work" or "" end
+	if facts.kind ~= "freight" then
+		return workersOnTheWay(facts) and ",work" or AIR[facts.typeCode] and guess.townCount(facts.stops) > 1 and ",air" or ""
+	end
 	return (first.passing and ",passing" or "") .. (last.passing and ",passes" or "") .. (inTown(first) and not inTown(last) and ",city" or "")
 end
 
@@ -159,7 +163,9 @@ function guess.role(facts, intercity)
 		return "LC"
 	end
 	if facts.typeCode == "R" and towns >= 3 and #stops <= towns then return "EX" end
-	return guess.span(stops) >= (intercity or guess.INTERCITY) and "IC" or "RG"
+	local long = guess.span(stops) >= (intercity or guess.INTERCITY)
+	if AIR[facts.typeCode] then return long and "EX" or "IC" end -- never Regional
+	return long and "IC" or "RG"
 end
 
 return guess
