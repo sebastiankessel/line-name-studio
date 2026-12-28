@@ -392,3 +392,5 @@ Revision 12 (new games, Kesso's choice):
 - [ ] X4. RG-B-007 (Calle Necochea to The Glassworks) is in the list as Workers.
 - [ ] X5. EX-A-001, EX-A-002 and EX-H-001 are not in the list. RG-H-001 (Coronel Dorrego to Castelli) is, as Intercity.
 - [ ] X6. SH-B-007 (General Rodríguez to its station) is not in the list. SH-B-004 and SH-B-006 (Napaleofú) are, as Local.
+- [ ] X7. After Save and rename all lines, DL-R-008, DL-R-017, DL-R-018, DL-R-022, XF-H-002 and XF-R-002 say Monte Hermoso, not
+      Hermoso (the ones with a new role have its code).
