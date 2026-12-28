@@ -58,7 +58,7 @@ describe("guess", function()
 		assert.equal("SH", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("A", nil, { hub = true }) } }))
 		assert.equal("RG", guess.role({ kind = "pax", typeCode = "B", stops = { s("A"), s("B") } }))
 		local function at(town, x) return s(town, nil, { townX = x, townY = 0 }) end
-		for _i, code in ipairs({ "B", "TM", "R", "S", "A", "H" }) do
+		for _i, code in ipairs({ "B", "TM", "R", "S" }) do
 			local function role(...) return guess.role({ kind = "pax", typeCode = code, stops = { ... } }) end
 			assert.equal("RG", role(at("A", 0), at("B", 3999)))
 			assert.equal("IC", role(at("A", 0), at("B", 4000)))
@@ -101,6 +101,59 @@ describe("guess", function()
 			assert.equal("SH", role(code, "cw", s("A"), s("A"), s("B", nil, hub))) -- across towns
 			assert.equal("WK", role(code, "cw", s("A"), s("A", nil, hub), s("A", nil, { workplace = true }))) -- Workers goes first
 		end
+	end)
+	it("calls a loop inside one town a Shuttle when it takes people from homes to a hub", function()
+		local function role(typeCode, direction, homes, ...)
+			return guess.role({ kind = "pax", typeCode = typeCode, direction = direction, homesToHub = function() return homes end, stops = { ... } })
+		end
+		local hub = { hub = true }
+		assert.equal("SH", role("B", "ccw", true, s("A"), s("A"), s("A", nil, hub)))
+		assert.equal("LC", role("B", "ccw", false, s("A"), s("A"), s("A", nil, hub)))
+		assert.equal("SH", role("B", nil, false, s("A"), s("A"), s("A", nil, hub))) -- no loop: as before
+		assert.equal("WK", role("B", "ccw", true, s("A"), s("A", nil, hub), s("A", nil, { workplace = true })))
+	end)
+	it("gives a line the same role whichever end it was built from", function()
+		local function both(expected, kind, ...)
+			local there, back = { ... }, {}
+			for i = #there, 1, -1 do back[#back + 1] = there[i] end
+			for _i, stops in ipairs({ there, back }) do
+				assert.equal(expected, guess.role({ kind = kind, typeCode = kind == "pax" and "B" or "T", stops = stops }))
+			end
+		end
+		local function p(group, industry, extra) extra = extra or {}; extra.group = group; return s("A", industry, extra) end
+		local mine, city = p(1, "Mine", { townGoods = false }), p(2, nil, { townGoods = true })
+		local depot = p(3, "W1", { warehouse = true, townGoods = true })
+		both("DL", "freight", mine, city)
+		both("DL", "freight", mine, city, p(4, nil, { townGoods = true }))
+		both("DL", "freight", depot, city)
+		both("FR", "freight", mine, depot)
+		both("FR", "freight", mine, p(5, "Mill", { townGoods = true })) -- a mill in the town that takes the goods
+		both("DL", "freight", mine, p(5, "Farm", { townGoods = true, passing = true })) -- one that has nothing to do with them
+		both("XF", "freight", depot, p(5, "Farm", { townGoods = false, passing = true }))
+		both("XF", "freight", depot, p(6, "W2", { warehouse = true }))
+		both("WK", "pax", p(1, nil), p(2, "Mine", { workplace = true, workplaceNamed = true }))
+	end)
+	it("calls a line inside one town Workers when a stop on the way has an industry's name", function()
+		local function named(warehouse) return s("A", "Oil Well", { warehouse = warehouse, workplaceNamed = not warehouse }) end
+		local function role(...) return guess.role({ kind = "pax", typeCode = "B", direction = "cw", stops = { ... } }) end
+		assert.equal("WK", role(s("A"), named(), s("A")))
+		assert.equal("LC", role(s("A"), named(true), s("A"))) -- a warehouse
+		assert.equal("LC", role(s("A"), s("A", "Oil Well"), s("A"))) -- a street near one
+		assert.equal("RG", role(s("A"), named(), s("B")))
+	end)
+	it("calls a plane or helicopter Express or Intercity by the distance, never Regional", function()
+		local function role(code, km, limit)
+			local far = s("B"); far.townX, far.townY = km * 1000, 0
+			local near = s("A"); near.townX, near.townY = 0, 0
+			return guess.role({ kind = "pax", typeCode = code, stops = { near, far } }, limit)
+		end
+		for _i, code in ipairs({ "A", "H" }) do
+			assert.equal("IC", role(code, 3.5))
+			assert.equal("EX", role(code, 4))
+			assert.equal("IC", role(code, 5, 6000)) -- the player's distance
+		end
+		assert.equal("RG", role("R", 3.5))
+		assert.equal("IC", role("S", 5))
 	end)
 	it("guesses freight roles", function()
 		assert.equal("FR", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mine"), s(nil, "Mill") } }))

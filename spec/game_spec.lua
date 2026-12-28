@@ -123,7 +123,8 @@ describe("the last stop of a freight line", function()
 	it("is in a town only when it reaches town buildings", function()
 		local m = load()
 		assert.is_true(m.facts.line(10).stops[3].townGoods)
-		assert.is_nil(m.facts.line(10).stops[1].townGoods)
+		assert.is_true(m.facts.line(10).stops[1].townGoods) -- both ends: the line may have been built from the town
+		assert.is_nil(m.facts.line(10).stops[2].townGoods)
 		mock.world.catch[302] = {}
 		assert.is_false(m.facts.line(10).stops[3].townGoods)
 		local kept = api.type.ComponentType.TOWN_BUILDING
@@ -132,9 +133,78 @@ describe("the last stop of a freight line", function()
 		api.type.ComponentType.TOWN_BUILDING = kept -- every world shares this table
 		assert.is_nil(unknown)
 	end)
+	it("passes an industry that has nothing to do with the line's cargo", function()
+		local m = load()
+		local w = mock.world
+		w.addLine(21, "Truck", { 203, 202 }, w.MODES.TRUCK, { 1 })
+		w.setIndustry(703, {}, { 1 }) -- the first stop's makes the line's fuel
+		local function ends() w.catch[302] = { 702, 900 }; local f = m.facts.line(21); return f.stops[1].passing, f.stops[2].passing, m.guess.role(f) end
+		w.names[702] = "Farm"
+		w.setIndustry(702, { 2 }, { 3 })
+		local first, last, role = ends()
+		assert.is_nil(first)
+		assert.is_true(last)
+		assert.equal("DL", role)
+		w.setIndustry(702, { 2, 1 }, {}) -- now it takes fuel
+		first, last, role = ends()
+		assert.is_nil(last)
+		assert.equal("FR", role)
+		w.components[5702] = nil -- the game can't say: as before, an industry is an industry
+		first, last, role = ends()
+		assert.is_nil(last)
+		assert.equal("FR", role)
+	end)
+	it("guesses again when a town grows around a first stop that passes an industry, but not when the cargo is switched off", function()
+		local m = load()
+		local w = mock.world
+		w.addLine(21, "Truck", { 203, 202 }, w.MODES.TRUCK, { 1 })
+		w.setIndustry(703, { 2 }, { 3 }) -- nothing to do with the line's fuel
+		w.catch[302] = {}
+		m.store.saveSettings(m.store.settings())
+		m.naming.update(21, { force = true })
+		assert.equal("XF", m.store.line(21).role)
+		w.catch[303] = { 703, 900 } -- the town grew
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
+		local read = m.facts.line
+		m.facts.line = function(...) local f = read(...); f.cargos, f.stops[1].passing = {}, nil; return f end
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
+		m.facts.line = read
+	end)
+	it("knows a line that takes people from homes to a station by the homes at its other stops", function()
+		local m = load()
+		local w, PERSONS = mock.world, api.type.ComponentType.PERSON_CAPACITY
+		w.components[801] = { [PERSONS] = { type = 0, capacity = 500 } }
+		w.components[802] = { [PERSONS] = { type = 1, capacity = 400 } }
+		w.components[803] = { [PERSONS] = { type = 2, capacity = 100 } }
+		local function toHub() return m.facts.line(12).homesToHub() end
+		w.people[306] = { 801, 802 }
+		assert.is_true(toHub())
+		w.people[306] = { 801, 802, 803 } -- as many shops and workplaces as homes
+		assert.is_false(toHub())
+		w.people[306] = {}
+		assert.is_false(toHub())
+		w.people[306] = { 801 }
+		w.addLine(21, "Bus", { 206, 202 }, w.MODES.BUS, { 0 }) -- no hub
+		w.setLoad(21, { 0 })
+		assert.is_false(m.facts.line(21).homesToHub())
+	end)
+	it("knows a stop on the way by the name of any industry it reaches", function()
+		local m = load()
+		local w = mock.world
+		w.names[702], w.names[703] = "Farm", "Oil Well"
+		w.setIndustry(702, {}, {}); w.setIndustry(703, {}, {})
+		w.addLine(21, "Bus", { 200, 202, 201 }, w.MODES.BUS, { 0 })
+		w.catch[302] = { 702, 703 }
+		w.names[202] = "Oil Well 2"
+		assert.is_true(m.facts.line(21).stops[2].workplaceNamed)
+		w.names[202] = "Main Street"
+		assert.is_false(m.facts.line(21).stops[2].workplaceNamed)
+	end)
 	it("changes a role an older version guessed when the line is named again, not before", function()
 		local m = load()
-		mock.world.catch[302] = {}
+		mock.world.catch[302], mock.world.catch[300] = {}, {}
 		mock.world.addLine(21, "DL-T-001", { 200, 202 }, mock.world.MODES.TRUCK, { 1 })
 		m.store.saveSettings(m.store.settings())
 		m.naming.update(21)
@@ -150,6 +220,12 @@ describe("the last stop of a freight line", function()
 		m.naming.update(21, { force = true })
 		assert.equal("DL", m.store.line(21).role)
 		mock.world.catch[302] = {}
+		m.naming.update(21, { force = true })
+		assert.equal("XF", m.store.line(21).role)
+		mock.world.catch[300] = { 900 } -- and around its first: which end is which does not matter
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
+		mock.world.catch[300] = {}
 		m.naming.setRole(21, "DL") -- the player's own choice stays
 		m.naming.update(21, { force = true })
 		assert.equal("DL", m.store.line(21).role)
@@ -757,6 +833,181 @@ describe("vehicles that join a line later", function()
 		w.names[1099] = "Bought later"
 		scan(m)
 		assert.equal("Bought later", w.names[1099])
+	end)
+end)
+
+describe("vehicles the player replaced", function()
+	-- line 10 with three vehicles bought in 1906, named by the mod; setParts' third value is the year they were bought
+	local function start(change)
+		local m = load()
+		local w = mock.world
+		local s = m.store.settings()
+		s.vehicle.on, s.auto.nameNew, s.auto.follow = true, false, false
+		if change then change(s) end
+		m.store.saveSettings(s)
+		api.engine.util.getCalendarDate = function(t) return { year = t } end
+		api.res.modelRep = { get = function() return { metadata = { description = { name = "Tram" } } } end }
+		w.vehicles[10] = { 1010, 3011, 3012 }
+		for _i, v in ipairs(w.vehicles[10]) do w.setParts(v, { -1 }, 1906); w.names[v] = "Vehicle" end
+		m.naming.update(10)
+		return m, w
+	end
+	local function scan(m) for _i = 1, m.auto.SCAN_EVERY do m.auto.tick() end end
+	local function year(w, v) return w.names[v]:match("%d+$") end
+
+	it("get their name again, with the new year, and the others keep theirs", function()
+		local m, w = start()
+		assert.equal("1906", year(w, 3011))
+		local before = w.names[3011]
+		scan(m)
+		w.names[1010] = "My tram"
+		w.setParts(3011, { -1 }, 1950)
+		scan(m)
+		assert.equal((before:gsub("1906", "1950")), w.names[3011])
+		assert.equal("My tram", w.names[1010])
+		assert.equal("1906", year(w, 3012))
+	end)
+	it("get it with Game colors and with Color locked too", function()
+		local m, w = start(function(s) s.colors.vehicle = "game" end)
+		scan(m)
+		w.setParts(3011, { -1 }, 1950)
+		scan(m)
+		assert.equal("1950", year(w, 3011))
+		m, w = start()
+		m.store.line(10).colorLock = true
+		scan(m)
+		w.setParts(3011, { -1 }, 1950)
+		scan(m)
+		assert.equal("1950", year(w, 3011))
+		assert.equal(-1, api.engine.getComponent(3011, api.type.ComponentType.TRANSPORT_VEHICLE).transportVehicleConfig.vehicles[1].part.color.x)
+	end)
+	it("before the game was loaded lose the old year, and names of the player's own stay", function()
+		local m, w = start()
+		w.names[3012] = "Old 1906"
+		w.setParts(3011, { -1 }, 1950) -- the mod has not looked at them yet
+		w.setParts(3012, { -1 }, 1950)
+		scan(m)
+		assert.equal("1950", year(w, 3011))
+		assert.equal("Old 1906", w.names[3012])
+	end)
+	it("before the game was loaded keep their number when the game lists them in another order", function()
+		local m, w = start()
+		local before = w.names[3011]
+		w.setParts(3011, { -1 }, 1950)
+		w.vehicles[10] = { 3011, 1010, 3012 }
+		scan(m)
+		assert.equal((before:gsub("1906", "1950")), w.names[3011])
+		assert.equal("1906", year(w, 1010))
+	end)
+	it("keep their names while Name vehicles too is off", function()
+		local m, w = start(function(s) s.vehicle.on = false end)
+		scan(m)
+		w.setParts(3011, { -1 }, 1950)
+		scan(m)
+		assert.equal("Vehicle", w.names[3011])
+	end)
+	it("never share a name when the game lists them in another order", function()
+		local m, w = start()
+		scan(m)
+		w.setParts(1010, { -1 }, 1906.5)
+		api.engine.util.getCalendarDate = function(t) return { year = math.floor(t) } end
+		w.vehicles[10] = { 3011, 3012, 1010 }
+		scan(m)
+		local a, b, c = w.names[1010], w.names[3011], w.names[3012]
+		assert.truthy(a ~= b and b ~= c and a ~= c, a .. " " .. b .. " " .. c)
+	end)
+	it("wait for the next look when the line can't be read", function()
+		local m, w = start()
+		scan(m)
+		w.setParts(3011, { -1 }, 1950)
+		local read = m.naming.read
+		m.naming.read = function() return nil end
+		scan(m)
+		m.naming.read = read
+		assert.equal("1906", year(w, 3011))
+		scan(m)
+		assert.equal("1950", year(w, 3011))
+	end)
+	it("keep their number, whatever order the game lists them in", function()
+		local m, w = start()
+		scan(m)
+		local before = w.names[1010]
+		w.names[3012] = "My tram"
+		w.vehicles[10] = { 3011, 3012, 1010 }
+		w.setParts(1010, { -1 }, 1950)
+		scan(m)
+		assert.equal((before:gsub("1906", "1950")), w.names[1010])
+		assert.equal("My tram", w.names[3012])
+	end)
+	it("get a free number when their own name had none", function()
+		local m, w = start()
+		scan(m)
+		w.names[1010] = "My tram"
+		w.vehicles[10] = { 3011, 3012, 1010 } -- place 3 is taken by 3012
+		w.setParts(1010, { -1 }, 1950)
+		scan(m)
+		assert.truthy(w.names[1010]:find("#01", 1, true), w.names[1010])
+		assert.equal("1950", year(w, 1010))
+	end)
+	it("of an earlier session are looked at again when the line can't be read", function()
+		local m, w = start()
+		w.setParts(3011, { -1 }, 1950)
+		local read = m.naming.read
+		m.naming.read = function() return nil end
+		scan(m)
+		m.naming.read = read
+		assert.equal("1906", year(w, 3011))
+		scan(m)
+		assert.equal("1950", year(w, 3011))
+	end)
+	it("get their name from before back with Undo", function()
+		local m, w = start()
+		local undo = require(MOD_ID .. "::/line_name_studio/undo.lua")
+		for _i, v in ipairs(w.vehicles[10]) do w.names[v] = "Before " .. v end
+		m.auto.renameAll(m.facts.lines(), nil, undo.capture())
+		scan(m)
+		w.setParts(3011, { -1 }, 1950)
+		scan(m); scan(m)
+		assert.equal("1950", year(w, 3011))
+		m.auto.undoLast()
+		scan(m)
+		assert.equal("Before 1010", w.names[1010])
+		assert.equal("Before 3011", w.names[3011])
+	end)
+	it("wait while the Auto-Rename dialog planned a name the line does not have", function()
+		local m, w = start()
+		scan(m)
+		local rec = m.store.line(10)
+		local name, n = rec.name, rec.n
+		rec.planned, rec.n, rec.name = true, 99, "Planned"
+		w.setParts(3011, { -1 }, 1950)
+		scan(m); scan(m)
+		assert.equal("1906", year(w, 3011))
+		rec.planned, rec.n, rec.name = nil, n, name
+		scan(m)
+		assert.equal("1950", year(w, 3011))
+		assert.falsy(w.names[3011]:find("099", 1, true))
+	end)
+	it("lose the old model too, when the names have it", function()
+		local m, w = start(function(s)
+			s.vehicle.pax = { { b = "model" }, { b = "sep", text = " " }, { b = "vehicle_number", width = 2 }, { b = "sep", text = " " }, { b = "year", digits = "4" } }
+			s.vehicle.freight = s.vehicle.pax
+		end)
+		api.res.modelRep = { get = function(id) return { metadata = { description = { name = id == 2 and "Bus" or "Tram" } } } end }
+		scan(m)
+		w.vehicles[10] = { 3012, 1010, 3011 }
+		w.setParts(3011, { { -1, 2 } }, 1950)
+		scan(m)
+		assert.equal("Bus 02 1950", w.names[3011])
+	end)
+	it("cause no commands once they are named", function()
+		local m, w = start()
+		scan(m)
+		w.setParts(3011, { -1 }, 1950)
+		scan(m); scan(m)
+		local sent = #w.sent
+		scan(m); scan(m)
+		assert.equal(sent, #w.sent)
 	end)
 end)
 

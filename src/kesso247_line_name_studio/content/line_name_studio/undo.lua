@@ -117,6 +117,14 @@ end
 -- Has something still the value the rename gave it (or, for a moment, the one before)?
 local function untouched(now, pair) return now ~= nil and (now == pair.now or now == pair.was) end
 
+--- The mod gave a vehicle another name after the rename (it was replaced): Undo still gives it the one from before.
+function undo.vehicleRenamed(line, vehicle, from, to)
+	local u = store.data().undo
+	local entry = u and u.lines[store.key(line)]
+	local v = entry and entry.v and entry.v[store.key(vehicle)]
+	if v and v.n and untouched(from, v.n) then v.n.now = to; store.touch() end
+end
+
 local function restoreVehicles(entry, colors)
 	for key, v in pairs(entry.v or {}) do
 		local e = tonumber(key) or key

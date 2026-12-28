@@ -2,7 +2,8 @@
 -- facts.lua collects (engine.lua describes them; direction is set for a loop, by k247_loop.lua), plus per stop: hub (a station, airport or port of
 -- another kind of transport), warehouse (the stop serves a warehouse), workplace (passenger lines:
 -- the stop is there for an industry's workers), workplaceNamed (it carries the industry's name),
--- townGoods (freight lines, the stop at guess.farEnd: it reaches town buildings that take goods; nil when unknown),
+-- townGoods (freight lines, the two ends: it reaches town buildings that take goods; nil when unknown),
+-- passing (freight lines, the two ends: the industries it reaches neither take the line's cargo nor give it here),
 -- townX, townY (where its town's center is; the stop's own x, y stand in when the game can't say).
 local guess = {}
 
@@ -11,6 +12,8 @@ local FAST = { R = true, A = true, H = true }
 --- From this distance between a line's two farthest towns (meters on the map) it is Intercity, else Regional.
 -- In Seb's Argentina save the lines between neighboring towns end at 3.9 km and the next one spans 5.3 km.
 guess.INTERCITY = 4000
+
+local AIR = { A = true, H = true } -- planes and helicopters: Express from that distance, else Intercity
 
 --- How many towns a line stops in.
 function guess.townCount(stops)
@@ -94,7 +97,39 @@ local function feedsHub(stops)
 	return far.hub or last.hub or false
 end
 
---- A bus or tram line that goes round inside one town: Local, also when it passes a station, airport or port.
+-- A freight line's two ends: its first stop and where it turns. Which one the player built first says nothing.
+local function endsOf(stops) return stops[1] or {}, stops[guess.farEnd(stops)] or {} end
+
+-- Is this end at an industry (no warehouse) that has to do with the line's cargo?
+local function atIndustry(stop) return stop.industry and not stop.warehouse and not stop.passing end
+
+-- Is this end in a town: it reaches town buildings that take goods, and no warehouse or industry for this cargo? Its
+-- town alone says nothing: the game gives every station one, also a terminal in the countryside.
+local function inTown(stop)
+	if stop.warehouse or atIndustry(stop) then return false end
+	if stop.townGoods == nil then return stop.town ~= nil and not stop.passing end
+	return stop.townGoods
+end
+
+-- A line inside one town with a stop on the way that has an industry's name, such as a loop that begins in the town.
+local function workersOnTheWay(facts)
+	if guess.townCount(facts.stops) > 1 then return false end
+	for _i, s in ipairs(facts.stops) do if s.workplaceNamed then return true end end
+	return false
+end
+
+--- What the rules see in a line that those of revision 13 and before did not, as text for the key of a guess (naming.lua): "" for most
+-- lines, so their guesses stay as they are.
+function guess.bothEnds(facts)
+	local first, last = endsOf(facts.stops)
+	if facts.kind ~= "freight" then
+		return workersOnTheWay(facts) and ",work" or AIR[facts.typeCode] and guess.townCount(facts.stops) > 1 and ",air" or ""
+	end
+	return (first.passing and ",passing" or "") .. (last.passing and ",passes" or "") .. (inTown(first) and not inTown(last) and ",city" or "")
+end
+
+--- A bus or tram line that goes round inside one town: Local, also when it passes a station, airport or port. Unless it
+-- takes people from their homes to one (facts.homesToHub): that is a Shuttle.
 function guess.townLoop(facts)
 	if facts.kind ~= "pax" or facts.direction == nil or (facts.typeCode ~= "B" and facts.typeCode ~= "TM") then return false end
 	for _i, s in ipairs(facts.stops) do if not (s.townKey or s.town) then return false end end
@@ -106,15 +141,10 @@ function guess.role(facts, intercity)
 	local stops = facts.stops or {}
 	local first, last = stops[1] or {}, stops[#stops] or {}
 	if facts.kind == "freight" then
-		last = stops[guess.farEnd(stops)] or last -- a line that comes back the way it went delivers where it turns
-		local firstTerminal = first.warehouse or not first.industry
-		local lastTerminal = last.warehouse or not last.industry
-		-- the last stop reaches town buildings and supplies no industry: goods go into the town. Its town alone
-		-- says nothing: the game gives every station one, also a terminal in the countryside.
-		local intoTown = last.townGoods
-		if intoTown == nil then intoTown = last.town ~= nil end
-		if intoTown and not last.industry then return "DL" end
-		if firstTerminal and lastTerminal then return "XF" end
+		-- a town at either end: goods for the town, whichever way round the line was built
+		first, last = endsOf(stops)
+		if inTown(first) or inTown(last) then return "DL" end
+		if not atIndustry(first) and not atIndustry(last) then return "XF" end
 		return "FR"
 	end
 	local towns = guess.townCount(stops)
@@ -125,7 +155,8 @@ function guess.role(facts, intercity)
 	last = stops[guess.farEnd(stops)] or last
 	if (last.industry and not last.town) or (first.industry and not first.town) then return "WK" end
 	if (forWorkers(last) or forWorkers(first)) and (towns <= 1 or not FAST[facts.typeCode]) then return "WK" end
-	if guess.townLoop(facts) then return "LC" end
+	if workersOnTheWay(facts) then return "WK" end
+	if guess.townLoop(facts) then return facts.homesToHub and facts.homesToHub() and "SH" or "LC" end
 	local street = facts.typeCode == "B" or facts.typeCode == "TM"
 	if street and feedsHub(stops) then return "SH" end
 	if towns <= 1 then
@@ -133,7 +164,9 @@ function guess.role(facts, intercity)
 		return "LC"
 	end
 	if facts.typeCode == "R" and towns >= 3 and #stops <= towns then return "EX" end
-	return guess.span(stops) >= (intercity or guess.INTERCITY) and "IC" or "RG"
+	local long = guess.span(stops) >= (intercity or guess.INTERCITY)
+	if AIR[facts.typeCode] then return long and "EX" or "IC" end -- never Regional
+	return long and "IC" or "RG"
 end
 
 return guess

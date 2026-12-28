@@ -122,17 +122,36 @@ local function stopTown(stop, useShort, short)
 	return stop.town
 end
 
+-- Does a name belong to another town than t, one whose name starts with t's: "Monte Hermoso Station" and "Monte"?
+-- towns: set of town names.
+local function longerTown(name, t, towns)
+	for l in pairs(towns) do
+		if #l > #t and l:sub(1, #t + 1) == t .. " " and (name == l or name:sub(1, #l + 1) == l .. " ") then return true end
+	end
+	return false
+end
+
+-- Does a text show town t, and not only as the start of a longer town's name?
+local function showsTown(shown, t, towns)
+	local at = shown:find(t, 1, true)
+	while at do
+		if not longerTown(shown:sub(at), t, towns) then return true end
+		at = shown:find(t, at + 1, true)
+	end
+	return false
+end
+
 -- each town once: drops an item another item already shows, and a town name at the start of a
 -- stop name when that town is in the route too ("Córdoba – Córdoba Aserradero" gives
--- "Córdoba – Aserradero")
-local function dedupe(items)
+-- "Córdoba – Aserradero"). towns: set of the names of the line's towns, which stay whole.
+local function dedupe(items, towns)
 	local out, seen = {}, {}
 	for _i, v in ipairs(items) do
 		if not seen[v] then seen[v] = true; out[#out + 1] = v end
 	end
 	for i, v in ipairs(out) do
 		for j, w in ipairs(out) do
-			if i ~= j and #v > #w + 1 and v:sub(1, #w + 1) == w .. " " then
+			if i ~= j and #v > #w + 1 and v:sub(1, #w + 1) == w .. " " and not longerTown(v, w, towns) then
 				out[i] = v:sub(#w + 2)
 				break
 			end
@@ -221,7 +240,13 @@ local function routeItems(b, facts, short, over, ctx)
 		else v = stopTown(s, useShort, short) or nameOf(s.name, useShort, short) end
 		if v and v ~= "" then items[#items + 1] = v end
 	end
-	if once then items = dedupe(items) end
+	if once then
+		local towns = {}
+		for _i, s in ipairs(facts.stops) do
+			if s.town and s.town ~= "" then towns[s.town] = true; towns[stopTown(s, true, short)] = true end
+		end
+		items = dedupe(items, towns)
+	end
 	if #items == 0 then return nil end
 	return items
 end
@@ -403,10 +428,10 @@ local function townOnce(pattern, facts, values)
 		local v = values[i]
 		if NAMED_STOP[b.b] and v then
 			for t in pairs(towns) do
-				if #v > #t + 1 and v:sub(1, #t + 1) == t .. " " then
+				if #v > #t + 1 and v:sub(1, #t + 1) == t .. " " and not longerTown(v, t, towns) then
 					local elsewhere = false
 					for j, w in pairs(values) do
-						if j ~= i and w and w:find(t, 1, true) then elsewhere = true end
+						if j ~= i and w and showsTown(w, t, towns) then elsewhere = true end
 					end
 					if elsewhere then values[i] = v:sub(#t + 2); break end
 				end

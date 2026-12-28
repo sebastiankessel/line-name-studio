@@ -4,7 +4,7 @@
 -- their state per recipe call order.
 local mock = {}
 
-local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8, PERSON_CAPACITY = 9, TOWN_BUILDING = 11, TRANSPORT_NETWORK = 12, BASE_EDGE = 13 }
+local CT = { LINE = 1, STATION_GROUP = 2, INDUSTRY = 3, WAREHOUSE = 4, TOWN = 5, COLOR = 6, TRANSPORT_VEHICLE = 7, STATION = 8, PERSON_CAPACITY = 9, TOWN_BUILDING = 11, TRANSPORT_NETWORK = 12, BASE_EDGE = 13, STOCK_LIST = 14 }
 local MODES = { TRAM = 10, TRAIN = 11, BUS = 12, TRUCK = 13, SHIP = 14, TRAM_TRACK = 15, ELECTRIC_TRAM_TRACK = 16 }
 local CARRIER = { ROAD = 0, RAIL = 1, TRAM = 2 }
 
@@ -66,6 +66,14 @@ function mock.reset()
 	line(10, "XF-TM-002 | Santa Cruz", { 200, 201, 202 }, MODES.TRAM, { 1, 2, 3 })
 	line(11, "Line 11", { 203, 204 }, MODES.TRAIN, { 4, 1 })
 	line(12, "Bus line", { 205, 206 }, MODES.BUS, { 0 })
+	-- setIndustry(industry, takes, makes): the cargo ids it needs and produces, as the game's stock list says it
+	w.setIndustry = function(e, takes, makes)
+		local stocks, input, output = {}, {}, {}
+		for i, id in ipairs(takes) do stocks[i] = { cargoType = id }; input[i] = 1 end
+		for _i, id in ipairs(makes) do output[id] = 1 end
+		add(e, CT.INDUSTRY, { stockList = e + 5000 })
+		add(e + 5000, CT.STOCK_LIST, { stocks = stocks, rules = { { input = { input }, output = output } } })
+	end
 	w.addLine = line -- addLine(entity, name, stopGroups, mode, cargoIds)
 	w.MODES = MODES
 	-- setLoad(line, cargoIds): its two vehicles can carry these; nil sells every vehicle

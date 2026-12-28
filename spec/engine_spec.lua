@@ -183,6 +183,27 @@ describe("route: hubs and repeated town names", function()
 		p[1].once = false
 		assert.equal("Entre Ríos – Entre Ríos-Entre Ríos Granja de cultivos", (engine.render(p, f, ctx())))
 	end)
+	it("keeps a town's whole name when it starts with another town's", function()
+		local function f(...) return { kind = "pax", typeCode = "R", stops = { ... } } end
+		local station, hermoso = stop("Monte Station", "Monte", "7"), stop("Monte Hermoso Station", "Monte Hermoso", "8")
+		local route = { { b = "route", source = "towns", span = "ends", once = true } }
+		assert.equal("Monte – Monte Hermoso", (engine.render(route, f(station, hermoso), ctx())))
+		assert.equal("Monte Hermoso – Monte", (engine.render(route, f(hermoso, station), ctx())))
+		-- a stop's name loses its own town, not a piece of it
+		route[1].source = "stops"
+		assert.equal("Monte Station – Monte Hermoso Station", (engine.render(route, f(station, hermoso), ctx())))
+		assert.equal("Monte – Monte Hermoso Station", (engine.render(route, f(stop("Monte", "Monte", "7"), hermoso), ctx())))
+		assert.equal("Monte – Station Branch", (engine.render(route, f(stop("Monte", "Monte", "7"), stop("Monte Station Branch", "Monte", "7")), ctx())))
+		-- with the player's own short names, too
+		local c = ctx()
+		c.short.towns = { ["8"] = { short = "Monte H." } }
+		route[1].source, route[1].short = "towns", true
+		assert.equal("Monte – Monte H.", (engine.render(route, f(station, hermoso), c)))
+		local ends = { { b = "first_town" }, { b = "sep", text = " - " }, { b = "last_stop" } }
+		assert.equal("Monte - Monte Hermoso Station", (engine.render(ends, f(station, hermoso), ctx())))
+		assert.equal("Monte Hermoso - Monte Station", (engine.render(ends, f(hermoso, station), ctx())))
+		assert.equal("Monte Hermoso - South", (engine.render(ends, f(hermoso, stop("Monte Hermoso South", "Monte Hermoso", "8")), ctx())))
+	end)
 	it("keeps a separator at the end", function()
 		local f = { kind = "pax", typeCode = "B", stops = {} }
 		local p = { { b = "line_name" }, { b = "sep", text = "(" }, { b = "vehicle_number", width = 2 }, { b = "sep", text = ")" } }

@@ -288,6 +288,41 @@ local function industryAt(station)
 	return found.name, found.warehouse
 end
 
+-- What an industry takes and makes: two sets of cargo type ids, or nil when the game can't say.
+local function cargoOf(industry)
+	local ok, takes, makes = pcall(function()
+		local list = api.engine.getComponent(api.engine.getComponent(industry, ct().INDUSTRY).stockList, ct().STOCK_LIST)
+		local inputs, outputs = {}, {}
+		for _i, rule in ipairs(list.rules) do
+			for _j, input in ipairs(rule.input) do
+				for i = 1, #input do if input[i] > 0 then inputs[list.stocks[i].cargoType] = true end end
+			end
+			for cargo, n in pairs(rule.output) do if n > 0 then outputs[cargo] = true end end
+		end
+		return inputs, outputs
+	end)
+	if ok then return takes, makes end
+	return nil
+end
+
+-- Has a stop that reaches industries nothing to do with them: does none take a cargo of the line, nor make one the line
+-- loads here? cargos: the line's; loaded: the ids this stop loads. False when the game can't say.
+local function passesIndustry(station, cargos, loaded)
+	local list = station and try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, true)
+	if not list or #cargos == 0 then return false end
+	local found = false
+	for i = 1, #list do
+		if try(api.engine.getComponent, list[i], ct().INDUSTRY) then
+			found = true
+			local takes, makes = cargoOf(list[i])
+			if takes == nil then return false end
+			for _k, c in ipairs(cargos) do if takes[c.id] then return false end end
+			for _k, id in ipairs(loaded) do if makes[id] then return false end end
+		end
+	end
+	return found
+end
+
 --- Does a station reach town buildings that take goods? nil when the game can't say.
 local function townGoodsAt(station)
 	local building = ct().TOWN_BUILDING
@@ -324,6 +359,43 @@ local function workplaceAt(station, stopName)
 		end
 	end
 	return industry and (named or (homesRead and not homes)), named
+end
+
+-- Does a stop on the way have the name of an industry (no warehouse) it reaches? It can reach several.
+local function namedForIndustry(station, stopName)
+	local list = try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, true) or {}
+	for i = 1, #list do
+		local e = list[i]
+		if try(api.engine.getComponent, e, ct().INDUSTRY) and not try(api.engine.getComponent, e, ct().WAREHOUSE) then
+			local n = facts.name(e)
+			if n and n ~= "" and stopName:find(n, 1, true) then return true end
+		end
+	end
+	return false
+end
+
+-- Does a station reach more homes than shops and workplaces? False when the game can't say.
+local function amongHomes(station)
+	local home = api.type.enum and api.type.enum.LandUseType and api.type.enum.LandUseType.RESIDENTIAL
+	local list = station and home ~= nil and try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, false)
+	if not list then return false end
+	local homes, others = 0, 0
+	for i = 1, #list do
+		local people = try(api.engine.getComponent, list[i], ct().PERSON_CAPACITY)
+		local n = people and tonumber(people.capacity) or 0
+		if people and people.type == home then homes = homes + n else others = others + n end
+	end
+	return homes > others
+end
+
+-- Does a line take people from their homes to a station, airport or port: it stops at one, and each of its other stops
+-- is among homes? raw: the stops as facts.outline has them.
+local function homesToHub(stops, raw)
+	local hub, others = false, 0
+	for _i, s in ipairs(stops) do if s.hub then hub = true else others = others + 1 end end
+	if not hub or others == 0 then return false end
+	for i, s in ipairs(stops) do if not s.hub and not amongHomes(raw[i].station) then return false end end
+	return true
 end
 
 --- Where a station is on the map: x, y of its first catchment area (nil when unknown).
@@ -544,9 +616,13 @@ function facts.readLine(entity, lastLoad, lastType)
 		}
 		local industry, warehouse = industryAt(r.station)
 		s.industry, s.warehouse = industry, warehouse
-		if kind == "pax" and (i == 1 or i == far) then s.workplace, s.workplaceNamed = workplaceAt(r.station, s.name) end
+		if kind == "pax" and (i == 1 or i == far) then s.workplace, s.workplaceNamed = workplaceAt(r.station, s.name)
+		elseif kind == "pax" and industry then s.workplaceNamed = namedForIndustry(r.station, s.name) end
 		if kind == "pax" then s.townX, s.townY = centerOf(t) end
-		if kind == "freight" and i == far then s.townGoods = townGoodsAt(r.station) end
+		if kind == "freight" and (i == 1 or i == far) then
+			s.townGoods = townGoodsAt(r.station)
+			if industry and not warehouse then s.passing = passesIndustry(r.station, o.cargos, loads(r.stop)) or nil end
+		end
 		s.x, s.y = positionOf(r.station)
 		s.hubName = hubNear(s.group, s.x, s.y)
 		s.hub = s.hubName ~= nil
@@ -573,6 +649,8 @@ function facts.readLine(entity, lastLoad, lastType)
 		typeName = typeDef and i18n.tr(typeDef.name) or typeCode,
 		stops = stops,
 		cargos = o.cargos,
+		-- read when the guess asks: only a loop inside one town needs it
+		homesToHub = function() return homesToHub(stops, o.raw) end,
 	}
 end
 
@@ -632,16 +710,30 @@ function facts.vehicleSignature(vehicles)
 end
 
 --- What a vehicle is made of, to see that the player replaced it: the game keeps its id then. nil when
--- the game does not say.
+-- the game does not say. Also returns when its oldest part was bought (facts.yearOf).
 function facts.partsKey(vehicle)
-	local ok, key = pcall(function()
-		local out = {}
+	local ok, key, bought = pcall(function()
+		local out, oldest = {}, nil
 		for i, p in ipairs(api.engine.getComponent(vehicle, ct().TRANSPORT_VEHICLE).transportVehicleConfig.vehicles) do
 			out[i] = tostring(p.part.modelId) .. ":" .. tostring(p.purchaseTime)
+			if oldest == nil or p.purchaseTime < oldest then oldest = p.purchaseTime end
 		end
-		return table.concat(out, ",")
+		return table.concat(out, ","), oldest
 	end)
-	return ok and key or nil
+	if ok then return key, bought end
+	return nil
+end
+
+--- The year of a game time, as text; nil when the game does not say.
+function facts.yearOf(time)
+	local date = time and try(api.engine.util.getCalendarDate, time)
+	return date and date.year and tostring(date.year) or nil
+end
+
+--- A model's name, as the game's vehicle list shows it; nil when the game does not say.
+function facts.modelName(modelId)
+	local ok, name = pcall(function() return api.res.modelRep.get(modelId).metadata.description.name end)
+	return ok and type(name) == "string" and name ~= "" and name or nil
 end
 
 --- What a vehicle is: { model = the model's name (first car or engine), year = the year the
@@ -653,13 +745,10 @@ function facts.vehicleInfo(vehicle)
 		local parts = tv and tv.transportVehicleConfig and tv.transportVehicleConfig.vehicles
 		if not parts or not parts[1] then return end
 		local first = parts[1]
-		local model = api.res.modelRep.get(first.part.modelId)
-		local desc = model and model.metadata and model.metadata.description
-		if desc and type(desc.name) == "string" and desc.name ~= "" then out.model = desc.name end
+		out.model = facts.modelName(first.part.modelId)
 		local t = first.purchaseTime
 		for i = 2, #parts do if parts[i].purchaseTime < t then t = parts[i].purchaseTime end end
-		local date = api.engine.util.getCalendarDate(t)
-		if date and date.year then out.year = tostring(date.year) end
+		out.year = facts.yearOf(t)
 	end)
 	return out
 end
