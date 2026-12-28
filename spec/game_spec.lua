@@ -172,6 +172,24 @@ describe("the last stop of a freight line", function()
 		assert.equal("DL", m.store.line(21).role)
 		m.facts.line = read
 	end)
+	it("knows a line that takes people from homes to a station by the homes at its other stops", function()
+		local m = load()
+		local w, PERSONS = mock.world, api.type.ComponentType.PERSON_CAPACITY
+		w.components[801] = { [PERSONS] = { type = 0, capacity = 500 } }
+		w.components[802] = { [PERSONS] = { type = 1, capacity = 400 } }
+		w.components[803] = { [PERSONS] = { type = 2, capacity = 100 } }
+		local function toHub() return m.facts.line(12).homesToHub() end
+		w.people[306] = { 801, 802 }
+		assert.is_true(toHub())
+		w.people[306] = { 801, 802, 803 } -- as many shops and workplaces as homes
+		assert.is_false(toHub())
+		w.people[306] = {}
+		assert.is_false(toHub())
+		w.people[306] = { 801 }
+		w.addLine(21, "Bus", { 206, 202 }, w.MODES.BUS, { 0 }) -- no hub
+		w.setLoad(21, { 0 })
+		assert.is_false(m.facts.line(21).homesToHub())
+	end)
 	it("knows a stop on the way by the name of any industry it reaches", function()
 		local m = load()
 		local w = mock.world

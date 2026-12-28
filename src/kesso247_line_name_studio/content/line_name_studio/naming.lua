@@ -82,7 +82,8 @@ end
 -- guessed is guessed again the next time its line is named. So is a freight role when a town grew around
 -- the line's far end, or left it, and the role of a loop inside one town that passes a hub: 1.x called it a Shuttle.
 -- And a line that begins in a town, or has an end near an industry that has nothing to do with its cargo. And a
--- plane or helicopter between towns: it could not be Express.
+-- plane or helicopter between towns: it could not be Express. The homes around a loop's stops are not in it: they change
+-- all the time, and a line should not get another name with every new shop. Pick every role again looks at them.
 local function guessKey(f, rec)
 	local far = f.stops[guess.farEnd(f.stops)]
 	local loop = false

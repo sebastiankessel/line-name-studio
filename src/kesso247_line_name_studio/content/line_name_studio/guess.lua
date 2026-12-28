@@ -128,7 +128,8 @@ function guess.bothEnds(facts)
 	return (first.passing and ",passing" or "") .. (last.passing and ",passes" or "") .. (inTown(first) and not inTown(last) and ",city" or "")
 end
 
---- A bus or tram line that goes round inside one town: Local, also when it passes a station, airport or port.
+--- A bus or tram line that goes round inside one town: Local, also when it passes a station, airport or port. Unless it
+-- takes people from their homes to one (facts.homesToHub): that is a Shuttle.
 function guess.townLoop(facts)
 	if facts.kind ~= "pax" or facts.direction == nil or (facts.typeCode ~= "B" and facts.typeCode ~= "TM") then return false end
 	for _i, s in ipairs(facts.stops) do if not (s.townKey or s.town) then return false end end
@@ -155,7 +156,7 @@ function guess.role(facts, intercity)
 	if (last.industry and not last.town) or (first.industry and not first.town) then return "WK" end
 	if (forWorkers(last) or forWorkers(first)) and (towns <= 1 or not FAST[facts.typeCode]) then return "WK" end
 	if workersOnTheWay(facts) then return "WK" end
-	if guess.townLoop(facts) then return "LC" end
+	if guess.townLoop(facts) then return facts.homesToHub and facts.homesToHub() and "SH" or "LC" end
 	local street = facts.typeCode == "B" or facts.typeCode == "TM"
 	if street and feedsHub(stops) then return "SH" end
 	if towns <= 1 then

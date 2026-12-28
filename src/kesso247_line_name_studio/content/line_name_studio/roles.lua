@@ -9,7 +9,7 @@ roles.LIST = {
 	{ key = "LC", kind = "pax", color = "3f9a5c", name = "Local", help = "short trips within one town",
 		detect = "All stops are in one town, and neither Shuttle nor Workers fits." },
 	{ key = "SH", kind = "pax", color = "1aa3a8", name = "Shuttle", help = "links a town to its station, airport or port",
-		detect = "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. Not a loop inside one town." },
+		detect = "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. A loop inside one town only when all its other stops are mostly among homes." },
 	{ key = "RG", kind = "pax", color = "3a78c4", name = "Regional", help = "connects neighboring towns",
 		detect = "Any other line between towns, when its two farthest towns are less than {km} km apart. Never a plane or helicopter." },
 	{ key = "IC", kind = "pax", color = "2a2f8f", name = "Intercity", help = "long trips between cities",

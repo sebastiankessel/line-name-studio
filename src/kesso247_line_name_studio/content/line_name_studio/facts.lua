@@ -374,6 +374,30 @@ local function namedForIndustry(station, stopName)
 	return false
 end
 
+-- Does a station reach more homes than shops and workplaces? False when the game can't say.
+local function amongHomes(station)
+	local home = api.type.enum and api.type.enum.LandUseType and api.type.enum.LandUseType.RESIDENTIAL
+	local list = station and home ~= nil and try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, false)
+	if not list then return false end
+	local homes, others = 0, 0
+	for i = 1, #list do
+		local people = try(api.engine.getComponent, list[i], ct().PERSON_CAPACITY)
+		local n = people and tonumber(people.capacity) or 0
+		if people and people.type == home then homes = homes + n else others = others + n end
+	end
+	return homes > others
+end
+
+-- Does a line take people from their homes to a station, airport or port: it stops at one, and each of its other stops
+-- is among homes? raw: the stops as facts.outline has them.
+local function homesToHub(stops, raw)
+	local hub, others = false, 0
+	for _i, s in ipairs(stops) do if s.hub then hub = true else others = others + 1 end end
+	if not hub or others == 0 then return false end
+	for i, s in ipairs(stops) do if not s.hub and not amongHomes(raw[i].station) then return false end end
+	return true
+end
+
 --- Where a station is on the map: x, y of its first catchment area (nil when unknown).
 local function positionOf(station)
 	if station == nil then return nil end
@@ -625,6 +649,8 @@ function facts.readLine(entity, lastLoad, lastType)
 		typeName = typeDef and i18n.tr(typeDef.name) or typeCode,
 		stops = stops,
 		cargos = o.cargos,
+		-- read when the guess asks: only a loop inside one town needs it
+		homesToHub = function() return homesToHub(stops, o.raw) end,
 	}
 end
 

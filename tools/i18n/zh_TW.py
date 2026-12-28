@@ -131,7 +131,7 @@ T.update({
     "your own role, works like {role}": "你自己的角色，用法與「{role}」相同",
     "One of your rules gives it to a line, or you click it in the line window.": "由你的某條規則指派給路線，或由你在路線視窗中點選。",
     "All stops are in one town, and neither Shuttle nor Workers fits.": "所有停靠站都在同一城鎮內，且「接駁」和「通勤」都不適用。",
-    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. Not a loop inside one town.": "一端位於車站、機場或港口的公車或電車路線，或在單一城鎮內停靠這類地點的路線。單一城鎮內的環狀路線除外。",
+    "A bus or tram line with one end at a station, airport or port, or a stop at one within a single town. A loop inside one town only when all its other stops are mostly among homes.": "一端位於車站、機場或港口的公車或電車路線，或在單一城鎮內停靠這類地點的路線。單一城鎮內的環狀路線，僅在其他各站都主要位於住宅區時才算。",
     "Any other line between towns, when its two farthest towns are less than {km} km apart. Never a plane or helicopter.": "其他城鎮間路線，其中相距最遠的兩個城鎮不到 {km} 公里。不含飛機和直升機。",
     "Any other line between towns, when its two farthest towns are {km} km or more apart. A plane or helicopter, when they are closer than that.": "其他城鎮間路線，其中相距最遠的兩個城鎮達到或超過 {km} 公里。飛機或直升機則為距離更近時。",
     "A train through three or more towns, with no more than one stop for each town. Or a plane or helicopter between towns {km} km or more apart.": "經過三個以上城鎮、每個城鎮最多停一站的列車。或連接相距 {km} 公里或以上城鎮的飛機或直升機。",

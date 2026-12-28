@@ -391,3 +391,4 @@ Revision 12 (new games, Kesso's choice):
 - [ ] X3. In Patagonia, DL-S-009 (fish to a port next to a canning factory) is in the list as Freight: that factory takes the fish.
 - [ ] X4. RG-B-007 (Calle Necochea to The Glassworks) is in the list as Workers.
 - [ ] X5. EX-A-001, EX-A-002 and EX-H-001 are not in the list. RG-H-001 (Coronel Dorrego to Castelli) is, as Intercity.
+- [ ] X6. SH-B-007 (General Rodríguez to its station) is not in the list. SH-B-004 and SH-B-006 (Napaleofú) are, as Local.

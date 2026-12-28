@@ -102,6 +102,16 @@ describe("guess", function()
 			assert.equal("WK", role(code, "cw", s("A"), s("A", nil, hub), s("A", nil, { workplace = true }))) -- Workers goes first
 		end
 	end)
+	it("calls a loop inside one town a Shuttle when it takes people from homes to a hub", function()
+		local function role(typeCode, direction, homes, ...)
+			return guess.role({ kind = "pax", typeCode = typeCode, direction = direction, homesToHub = function() return homes end, stops = { ... } })
+		end
+		local hub = { hub = true }
+		assert.equal("SH", role("B", "ccw", true, s("A"), s("A"), s("A", nil, hub)))
+		assert.equal("LC", role("B", "ccw", false, s("A"), s("A"), s("A", nil, hub)))
+		assert.equal("SH", role("B", nil, false, s("A"), s("A"), s("A", nil, hub))) -- no loop: as before
+		assert.equal("WK", role("B", "ccw", true, s("A"), s("A", nil, hub), s("A", nil, { workplace = true })))
+	end)
 	it("gives a line the same role whichever end it was built from", function()
 		local function both(expected, kind, ...)
 			local there, back = { ... }, {}
