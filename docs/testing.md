@@ -397,6 +397,8 @@ Revision 12 (new games, Kesso's choice):
 
 ## Y. Show changes
 
+2026-12-28: Seb tested it in the game and approved it, without going through the boxes one by one.
+
 - [ ] Y1. Change a pattern, press **Save and rename all lines**. When it is done, **Show changes** is next to Undo. It opens a list: old name, new name (what is new in yellow), role, color, vehicles.
 - [ ] Y2. The count above the list fits what changed, and search and the page buttons work. Long names use two lines and are not cut off.
 - [ ] Y3. With vehicle names on, **N changed** in a row opens the vehicles of that line. **Back to the lines** goes to the same page and search.
