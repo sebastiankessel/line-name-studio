@@ -361,6 +361,19 @@ local function workplaceAt(station, stopName)
 	return industry and (named or (homesRead and not homes)), named
 end
 
+-- Does a stop on the way have the name of an industry (no warehouse) it reaches? It can reach several.
+local function namedForIndustry(station, stopName)
+	local list = try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, true) or {}
+	for i = 1, #list do
+		local e = list[i]
+		if try(api.engine.getComponent, e, ct().INDUSTRY) and not try(api.engine.getComponent, e, ct().WAREHOUSE) then
+			local n = facts.name(e)
+			if n and n ~= "" and stopName:find(n, 1, true) then return true end
+		end
+	end
+	return false
+end
+
 --- Where a station is on the map: x, y of its first catchment area (nil when unknown).
 local function positionOf(station)
 	if station == nil then return nil end
@@ -579,7 +592,8 @@ function facts.readLine(entity, lastLoad, lastType)
 		}
 		local industry, warehouse = industryAt(r.station)
 		s.industry, s.warehouse = industry, warehouse
-		if kind == "pax" and (i == 1 or i == far) then s.workplace, s.workplaceNamed = workplaceAt(r.station, s.name) end
+		if kind == "pax" and (i == 1 or i == far) then s.workplace, s.workplaceNamed = workplaceAt(r.station, s.name)
+		elseif kind == "pax" and industry then s.workplaceNamed = namedForIndustry(r.station, s.name) end
 		if kind == "pax" then s.townX, s.townY = centerOf(t) end
 		if kind == "freight" and (i == 1 or i == far) then
 			s.townGoods = townGoodsAt(r.station)

@@ -112,18 +112,16 @@ end
 -- A line inside one town with a stop on the way that has an industry's name, such as a loop that begins in the town.
 local function workersOnTheWay(facts)
 	if guess.townCount(facts.stops) > 1 then return false end
-	for _i, s in ipairs(facts.stops) do
-		if s.industry and not s.warehouse and s.name and s.name:find(s.industry, 1, true) then return true end
-	end
+	for _i, s in ipairs(facts.stops) do if s.workplaceNamed then return true end end
 	return false
 end
 
---- What the rules see in a line that those before 2.3 did not, as text for the key of a guess (naming.lua): "" for most
+--- What the rules see in a line that those of revision 12 and before did not, as text for the key of a guess (naming.lua): "" for most
 -- lines, so their guesses stay as they are.
 function guess.bothEnds(facts)
 	local first, last = endsOf(facts.stops)
 	if facts.kind ~= "freight" then return workersOnTheWay(facts) and ",work" or "" end
-	return (first.passing or last.passing) and ",passing" or inTown(first) and not inTown(last) and ",city" or ""
+	return (first.passing and ",passing" or "") .. (last.passing and ",passes" or "") .. (inTown(first) and not inTown(last) and ",city" or "")
 end
 
 --- A bus or tram line that goes round inside one town: Local, also when it passes a station, airport or port.

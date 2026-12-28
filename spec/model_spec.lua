@@ -124,7 +124,7 @@ describe("guess", function()
 		both("WK", "pax", p(1, nil), p(2, "Mine", { workplace = true, workplaceNamed = true }))
 	end)
 	it("calls a line inside one town Workers when a stop on the way has an industry's name", function()
-		local function named(warehouse) local x = s("A", "Oil Well", { warehouse = warehouse }); x.name = "Oil Well 2"; return x end
+		local function named(warehouse) return s("A", "Oil Well", { warehouse = warehouse, workplaceNamed = not warehouse }) end
 		local function role(...) return guess.role({ kind = "pax", typeCode = "B", direction = "cw", stops = { ... } }) end
 		assert.equal("WK", role(s("A"), named(), s("A")))
 		assert.equal("LC", role(s("A"), named(true), s("A"))) -- a warehouse

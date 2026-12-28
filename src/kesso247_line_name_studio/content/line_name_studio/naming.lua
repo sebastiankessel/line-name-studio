@@ -90,9 +90,13 @@ local function guessKey(f, rec)
 end
 
 --- Did a line change since the mod guessed its role? A guess made while the line was being built can
--- be wrong. A role the player chose, or a line with Name locked, never changes by itself.
-local function guessAgain(f, rec)
-	return rec.guessed and not rec.nameLock and f ~= nil and #f.stops >= 2 and guessKey(f, rec) ~= rec.guessed
+-- be wrong. A role the player chose, or a line with Name locked, never changes by itself. Nor does that of a
+-- freight line with no cargo ticked: which industries have to do with it can't be said.
+local function guessAgain(f, rec, own)
+	if f == nil then return false end
+	local role = roles.get(rec.role, own)
+	if f.kind == "freight" and #f.cargos == 0 and role and role.kind == "freight" then return false end
+	return rec.guessed and not rec.nameLock and #f.stops >= 2 and guessKey(f, rec) ~= rec.guessed
 end
 
 --- The role a line has: its record's, else the code its name starts with, else the guess. Returns the
@@ -100,7 +104,7 @@ end
 -- nil for a line with fewer than two stops: it is still being built, too early for a guess.
 function naming.roleOf(entity, f, rec, s)
 	if rec and rec.role and roles.get(rec.role, s.ownRoles) then
-		if guessAgain(f, rec) then return naming.pick(f, s), "guess" end
+		if guessAgain(f, rec, s.ownRoles) then return naming.pick(f, s), "guess" end
 		return rec.role, rec.guessed and "kept" or "set"
 	end
 	-- a record with a role that is gone (an own one the player removed): the mod picks again

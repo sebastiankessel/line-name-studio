@@ -154,6 +154,36 @@ describe("the last stop of a freight line", function()
 		assert.is_nil(last)
 		assert.equal("FR", role)
 	end)
+	it("guesses again when a town grows around a first stop that passes an industry, but not when the cargo is switched off", function()
+		local m = load()
+		local w = mock.world
+		w.addLine(21, "Truck", { 203, 202 }, w.MODES.TRUCK, { 1 })
+		w.setIndustry(703, { 2 }, { 3 }) -- nothing to do with the line's fuel
+		w.catch[302] = {}
+		m.store.saveSettings(m.store.settings())
+		m.naming.update(21, { force = true })
+		assert.equal("XF", m.store.line(21).role)
+		w.catch[303] = { 703, 900 } -- the town grew
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
+		local read = m.facts.line
+		m.facts.line = function(...) local f = read(...); f.cargos, f.stops[1].passing = {}, nil; return f end
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
+		m.facts.line = read
+	end)
+	it("knows a stop on the way by the name of any industry it reaches", function()
+		local m = load()
+		local w = mock.world
+		w.names[702], w.names[703] = "Farm", "Oil Well"
+		w.setIndustry(702, {}, {}); w.setIndustry(703, {}, {})
+		w.addLine(21, "Bus", { 200, 202, 201 }, w.MODES.BUS, { 0 })
+		w.catch[302] = { 702, 703 }
+		w.names[202] = "Oil Well 2"
+		assert.is_true(m.facts.line(21).stops[2].workplaceNamed)
+		w.names[202] = "Main Street"
+		assert.is_false(m.facts.line(21).stops[2].workplaceNamed)
+	end)
 	it("changes a role an older version guessed when the line is named again, not before", function()
 		local m = load()
 		mock.world.catch[302], mock.world.catch[300] = {}, {}
