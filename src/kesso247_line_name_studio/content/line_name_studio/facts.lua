@@ -288,6 +288,41 @@ local function industryAt(station)
 	return found.name, found.warehouse
 end
 
+-- What an industry takes and makes: two sets of cargo type ids, or nil when the game can't say.
+local function cargoOf(industry)
+	local ok, takes, makes = pcall(function()
+		local list = api.engine.getComponent(api.engine.getComponent(industry, ct().INDUSTRY).stockList, ct().STOCK_LIST)
+		local inputs, outputs = {}, {}
+		for _i, rule in ipairs(list.rules) do
+			for _j, input in ipairs(rule.input) do
+				for i = 1, #input do if input[i] > 0 then inputs[list.stocks[i].cargoType] = true end end
+			end
+			for cargo, n in pairs(rule.output) do if n > 0 then outputs[cargo] = true end end
+		end
+		return inputs, outputs
+	end)
+	if ok then return takes, makes end
+	return nil
+end
+
+-- Has a stop that reaches industries nothing to do with them: does none take a cargo of the line, nor make one the line
+-- loads here? cargos: the line's; loaded: the ids this stop loads. False when the game can't say.
+local function passesIndustry(station, cargos, loaded)
+	local list = station and try(api.engine.system.catchmentAreaSystem.getStationCatchables, station, true)
+	if not list or #cargos == 0 then return false end
+	local found = false
+	for i = 1, #list do
+		if try(api.engine.getComponent, list[i], ct().INDUSTRY) then
+			found = true
+			local takes, makes = cargoOf(list[i])
+			if takes == nil then return false end
+			for _k, c in ipairs(cargos) do if takes[c.id] then return false end end
+			for _k, id in ipairs(loaded) do if makes[id] then return false end end
+		end
+	end
+	return found
+end
+
 --- Does a station reach town buildings that take goods? nil when the game can't say.
 local function townGoodsAt(station)
 	local building = ct().TOWN_BUILDING
@@ -546,7 +581,10 @@ function facts.readLine(entity, lastLoad, lastType)
 		s.industry, s.warehouse = industry, warehouse
 		if kind == "pax" and (i == 1 or i == far) then s.workplace, s.workplaceNamed = workplaceAt(r.station, s.name) end
 		if kind == "pax" then s.townX, s.townY = centerOf(t) end
-		if kind == "freight" and i == far then s.townGoods = townGoodsAt(r.station) end
+		if kind == "freight" and (i == 1 or i == far) then
+			s.townGoods = townGoodsAt(r.station)
+			if industry and not warehouse then s.passing = passesIndustry(r.station, o.cargos, loads(r.stop)) or nil end
+		end
 		s.x, s.y = positionOf(r.station)
 		s.hubName = hubNear(s.group, s.x, s.y)
 		s.hub = s.hubName ~= nil

@@ -21,9 +21,9 @@ roles.LIST = {
 	{ key = "FR", kind = "freight", color = "8a5a3c", name = "Freight", help = "supplies industries",
 		detect = "Every other freight line, such as one from an industry to another or to a warehouse." },
 	{ key = "XF", kind = "freight", color = "e7c13a", name = "Transfer", help = "moves goods between terminals",
-		detect = "The first stop reaches a warehouse, or no industry. The last stop reaches a warehouse, or neither industry nor town buildings." },
+		detect = "Neither end is in a town or at an industry for the line's cargo, such as a line between two warehouses." },
 	{ key = "DL", kind = "freight", color = "7a34b8", name = "Distribution", help = "delivers goods into a town",
-		detect = "The last stop reaches town buildings that take goods, and no industry or warehouse." },
+		detect = "Either end reaches town buildings that take goods, and no warehouse or industry for the line's cargo. The direction does not matter." },
 }
 
 roles.BY_KEY = {}

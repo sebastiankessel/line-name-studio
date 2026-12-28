@@ -383,3 +383,10 @@ Revision 12 (new games, Kesso's choice):
       still in the list. After Save and rename all lines, the lines follow.
 - [ ] S17. In a game that keeps its settings to itself, while other games share theirs: the Personal Setups list has **Settings of my
       other games**. Load it, then Save and rename all lines: both games have the same settings.
+
+## X. Roles from both ends (Pick every role again)
+
+- [ ] X1. A truck line from a street stop in a town to a factory, built town first, is Distribution. Built factory first, too.
+- [ ] X2. In Patagonia, DL-T-051 (vegetables to Ascensión Station East, next to a crop farm) is not in the list: it stays Distribution.
+- [ ] X3. In Patagonia, DL-S-009 (fish to a port next to a canning factory) is in the list as Freight: that factory takes the fish.
+- [ ] X4. RG-B-007 (Calle Necochea to The Glassworks) is in the list as Workers.

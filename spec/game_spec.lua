@@ -123,7 +123,8 @@ describe("the last stop of a freight line", function()
 	it("is in a town only when it reaches town buildings", function()
 		local m = load()
 		assert.is_true(m.facts.line(10).stops[3].townGoods)
-		assert.is_nil(m.facts.line(10).stops[1].townGoods)
+		assert.is_true(m.facts.line(10).stops[1].townGoods) -- both ends: the line may have been built from the town
+		assert.is_nil(m.facts.line(10).stops[2].townGoods)
 		mock.world.catch[302] = {}
 		assert.is_false(m.facts.line(10).stops[3].townGoods)
 		local kept = api.type.ComponentType.TOWN_BUILDING
@@ -132,9 +133,30 @@ describe("the last stop of a freight line", function()
 		api.type.ComponentType.TOWN_BUILDING = kept -- every world shares this table
 		assert.is_nil(unknown)
 	end)
+	it("passes an industry that has nothing to do with the line's cargo", function()
+		local m = load()
+		local w = mock.world
+		w.addLine(21, "Truck", { 203, 202 }, w.MODES.TRUCK, { 1 })
+		w.setIndustry(703, {}, { 1 }) -- the first stop's makes the line's fuel
+		local function ends() w.catch[302] = { 702, 900 }; local f = m.facts.line(21); return f.stops[1].passing, f.stops[2].passing, m.guess.role(f) end
+		w.names[702] = "Farm"
+		w.setIndustry(702, { 2 }, { 3 })
+		local first, last, role = ends()
+		assert.is_nil(first)
+		assert.is_true(last)
+		assert.equal("DL", role)
+		w.setIndustry(702, { 2, 1 }, {}) -- now it takes fuel
+		first, last, role = ends()
+		assert.is_nil(last)
+		assert.equal("FR", role)
+		w.components[5702] = nil -- the game can't say: as before, an industry is an industry
+		first, last, role = ends()
+		assert.is_nil(last)
+		assert.equal("FR", role)
+	end)
 	it("changes a role an older version guessed when the line is named again, not before", function()
 		local m = load()
-		mock.world.catch[302] = {}
+		mock.world.catch[302], mock.world.catch[300] = {}, {}
 		mock.world.addLine(21, "DL-T-001", { 200, 202 }, mock.world.MODES.TRUCK, { 1 })
 		m.store.saveSettings(m.store.settings())
 		m.naming.update(21)
@@ -150,6 +172,12 @@ describe("the last stop of a freight line", function()
 		m.naming.update(21, { force = true })
 		assert.equal("DL", m.store.line(21).role)
 		mock.world.catch[302] = {}
+		m.naming.update(21, { force = true })
+		assert.equal("XF", m.store.line(21).role)
+		mock.world.catch[300] = { 900 } -- and around its first: which end is which does not matter
+		m.naming.update(21, { force = true })
+		assert.equal("DL", m.store.line(21).role)
+		mock.world.catch[300] = {}
 		m.naming.setRole(21, "DL") -- the player's own choice stays
 		m.naming.update(21, { force = true })
 		assert.equal("DL", m.store.line(21).role)

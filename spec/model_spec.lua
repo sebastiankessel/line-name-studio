@@ -102,6 +102,35 @@ describe("guess", function()
 			assert.equal("WK", role(code, "cw", s("A"), s("A", nil, hub), s("A", nil, { workplace = true }))) -- Workers goes first
 		end
 	end)
+	it("gives a line the same role whichever end it was built from", function()
+		local function both(expected, kind, ...)
+			local there, back = { ... }, {}
+			for i = #there, 1, -1 do back[#back + 1] = there[i] end
+			for _i, stops in ipairs({ there, back }) do
+				assert.equal(expected, guess.role({ kind = kind, typeCode = kind == "pax" and "B" or "T", stops = stops }))
+			end
+		end
+		local function p(group, industry, extra) extra = extra or {}; extra.group = group; return s("A", industry, extra) end
+		local mine, city = p(1, "Mine", { townGoods = false }), p(2, nil, { townGoods = true })
+		local depot = p(3, "W1", { warehouse = true, townGoods = true })
+		both("DL", "freight", mine, city)
+		both("DL", "freight", mine, city, p(4, nil, { townGoods = true }))
+		both("DL", "freight", depot, city)
+		both("FR", "freight", mine, depot)
+		both("FR", "freight", mine, p(5, "Mill", { townGoods = true })) -- a mill in the town that takes the goods
+		both("DL", "freight", mine, p(5, "Farm", { townGoods = true, passing = true })) -- one that has nothing to do with them
+		both("XF", "freight", depot, p(5, "Farm", { townGoods = false, passing = true }))
+		both("XF", "freight", depot, p(6, "W2", { warehouse = true }))
+		both("WK", "pax", p(1, nil), p(2, "Mine", { workplace = true, workplaceNamed = true }))
+	end)
+	it("calls a line inside one town Workers when a stop on the way has an industry's name", function()
+		local function named(warehouse) local x = s("A", "Oil Well", { warehouse = warehouse }); x.name = "Oil Well 2"; return x end
+		local function role(...) return guess.role({ kind = "pax", typeCode = "B", direction = "cw", stops = { ... } }) end
+		assert.equal("WK", role(s("A"), named(), s("A")))
+		assert.equal("LC", role(s("A"), named(true), s("A"))) -- a warehouse
+		assert.equal("LC", role(s("A"), s("A", "Oil Well"), s("A"))) -- a street near one
+		assert.equal("RG", role(s("A"), named(), s("B")))
+	end)
 	it("guesses freight roles", function()
 		assert.equal("FR", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mine"), s(nil, "Mill") } }))
 		assert.equal("DL", guess.role({ kind = "freight", typeCode = "T", stops = { s(nil, "Mill"), s("A") } }))
